@@ -50,8 +50,7 @@ No pretrained model is required. Datasets, trained checkpoints and measured cali
 **Get the code.** Install the system tools, then clone this repository:
 
 ```bash
-sudo apt update
-sudo apt install -y git openssh-client rsync network-manager iproute2 ffmpeg
+sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
 git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
@@ -107,112 +106,88 @@ Finish the installation and tests while the PC has Internet access, before joini
 
 ## 2. Connect over Wi-Fi (default)
 
-The PC communicates with the Raspberry Pi over the robot's own Wi-Fi hotspot. ZeroMQ carries observations and commands; SSH is used for setup and management. No ROS or rosbridge is required.
+The PC connects directly to the Raspberry Pi hotspot. ZeroMQ carries robot data and commands; SSH is used for setup and management. No external router, ROS or rosbridge is needed.
 
-### 2.1 Configure the Pi hotspot once
+### 2.1 Connect to the existing robot hotspot
 
-Power on the robot. Access a terminal **on the Pi** using its existing hotspot (connect to the vendor hotspot first and use its current SSH address) or a local console. A LAN cable is not required. The vendor `wifi.service` can regenerate the hotspot at boot, so configure a persistent NetworkManager access point instead.
+1. Turn on SpiderPi Pro and wait about 40 seconds for the Pi to boot.
+2. On the Ubuntu PC, open the Wi-Fi menu and join the robot network `HW-xxxxxxxx` (the suffix is specific to your robot).
+3. Enter the robot's current Wi-Fi password (for example, `hiwonder` if it is still the factory password). The Pi SSH login is separate.
+4. Open a PC terminal and connect to the Pi via SSH. Use `ssh pi@192.168.149.1` if that is its current address; if not, use the address shown in the robot's existing network configuration.
 
-On the Pi, list the connection profiles:
+The SSH session is the terminal on the Pi. You do not need a separate screen, keyboard or LAN cable to configure it if the existing hotspot works.
 
-```bash
-nmcli -f NAME,TYPE,DEVICE connection show
-```
+### 2.2 Make the Pi hotspot persistent (once per robot)
 
-Identify the existing robot hotspot profile (not a client Wi-Fi profile). Enter its exact name when prompted:
-
-```bash
-read -r -p "Hotspot connection profile: " C
-```
-
-Choose a strong WPA2 password (8–63 characters). Enter it when prompted; do not share it in a repository or log.
-
-```bash
-read -r -s -p "Hotspot WPA2 password: " PSK; echo
-```
+This is the Wi-Fi setup used by the [original carry guide](docs/CARRY_GUIDE.md#2-network-and-ssh). The vendor `wifi.service` can regenerate the hotspot on reboot, changing its security, channel or address. Keep the existing hotspot profile and password while making the address and settings persistent. If the robot has already been configured this way, skip this subsection.
 
 > [!IMPORTANT]
-> Changing the hotspot can disconnect SSH. Prefer a local Pi console when available, and keep a recovery path. Confirm the selected profile and password before running the next block. If it fails, stop and repair the hotspot instead of proceeding.
+> Run the following blocks **inside the Pi SSH session**, not on Ubuntu PC. Keep a recovery path in case Wi-Fi disconnects. The profile-selection command below takes the first wireless profile; check that it is the robot hotspot. If the profile is missing or incorrect, stop rather than modifying another network.
+
+Disable the vendor hotspot startup service, identify the existing profile and check its password:
+
+```bash
+# On the Pi
+sudo systemctl disable wifi.service
+C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
+sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # if empty, add: wifi-sec.psk '<password>'
+```
+
+The password check prints the existing password locally; do not share its output. If it is empty, set a WPA2 password before continuing: use `sudo nmcli con modify "$C" wifi-sec.psk '<password>'`, replacing `<password>` with your chosen password. If a valid password is already set, keep it. Do not change it just to follow this guide.
+
+In the **same Pi terminal** (so `C` is still defined), apply the original fixed hotspot settings:
 
 ```bash
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
-  wifi-sec.psk "$PSK" wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes &&
-sudo systemctl disable wifi.service
-unset PSK
+  wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
 ```
 
-If both commands succeeded, activate the profile (the Wi-Fi connection may drop):
+Activate the profile only if the modification succeeds:
 
 ```bash
-sudo nmcli con up "$C"
+sudo nmcli con up "$C"          # Wi-Fi drops for about 10 s, then comes back
 ```
 
-### 2.2 Connect the PC
+The Wi-Fi connection may drop for about 10 seconds; reconnect to `HW-xxxxxxxx` with its existing password. After this step, the Pi hotspot address is `192.168.149.1`. If the connection does not return, stop and recover the robot network before continuing.
 
-Return to the PC terminal in the repository root with the `spiderpi` environment active. Use the Ubuntu Wi-Fi menu to join the robot's hotspot with the password you configured. Alternatively, use the following terminal commands.
+### 2.3 Connect the PC and disable Wi-Fi power saving (once per PC)
 
-List available networks and Wi-Fi interfaces:
+Return to the **PC terminal**, in the repository root with the `spiderpi` environment active. Rejoin the hotspot using the Ubuntu Wi-Fi menu. If you prefer Terminal, run `ip -br link` to identify the Wi-Fi interface and use the original command template `nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>`. Replace the SSID and interface with the real values before running it.
 
-```bash
-nmcli dev wifi list
-ip -br link
-```
+Disable power saving and set the auto-connect priority on the robot's PC connection profile. The original command template is `nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10`. Replace `HW-xxxxxxxx` with the actual saved connection profile name (normally the SSID). Do not run the literal placeholder.
 
-If you already joined through the Wi-Fi menu, skip the connection block below. Otherwise enter the robot's SSID and the PC Wi-Fi interface name when prompted:
+### 2.4 Set up SSH authentication (once per PC)
 
-```bash
-read -r -p "Robot hotspot SSID: " SSID
-read -r -p "PC Wi-Fi interface: " WIFI_IF
-```
-
-```bash
-nmcli --ask dev wifi connect "$SSID" ifname "$WIFI_IF"
-```
-
-Identify the active Wi-Fi connection profile (it may have a different name from the SSID):
-
-```bash
-nmcli -f NAME,TYPE,DEVICE connection show --active
-```
-
-```bash
-read -r -p "PC robot Wi-Fi profile: " WIFI_PROFILE
-```
-
-```bash
-nmcli con modify "$WIFI_PROFILE" 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-```
-
-### 2.3 Configure SSH once on the PC
-
-The default Pi username is `pi`. If you do not already have an SSH key, create one with the inline command `ssh-keygen -t ed25519` (do not overwrite an existing key). Install your public key on the Pi before running discovery:
+If the PC does not already have an SSH key, create one with `ssh-keygen -t ed25519`; do not overwrite an existing key. Install the public key using the fixed Pi address:
 
 ```bash
 ssh-copy-id pi@192.168.149.1
 ```
 
+Verify that key-based authentication succeeds:
+
 ```bash
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 
-Proceed only if the second command succeeds. If the robot username differs, set `PI_HOST` to the matching user/address in `kit5_arm_act/config.env` and use that user in the SSH commands.
+Do not continue until SSH authentication works. If you use a non-default username or IP, update `PI_HOST` in `kit5_arm_act/config.env` and substitute the corresponding address in the commands.
 
-### 2.4 Discover and verify the robot (each session)
+### 2.5 Find and verify the Pi (every session)
 
-After power-on, allow the Pi to boot and reconnect the PC to its hotspot. Run from the repository root:
+Power on the robot, wait about 40 seconds, and reconnect the PC to the hotspot. From the repository root, run:
 
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-This checks SSH, detects the camera and updates `PI_HOST` / `CAMERA_INDEX` in `kit5_arm_act/config.env`. It attempts to synchronise the Pi clock if it differs by more than 2 s. Resolve connectivity, clock or camera errors before Step 3. If you use another hotspot address, use that address consistently instead.
+The script checks SSH, updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and attempts to synchronise the Pi clock when it differs from the PC by more than 2 seconds. Resolve connectivity, clock and camera errors before Step 3. Run it again after switching network connections.
 
 > [!NOTE]
-> **Optional: Ethernet (LAN).** Use LAN instead of Steps 2.1–2.4 if Wi-Fi is unavailable or lower latency is needed. Connect the cable, set `PI_MAC` in `kit5_arm_act/config.env`, and follow the LAN profile and SSH setup in [the Ethernet instructions](docs/CARRY_GUIDE.md#2-network-and-ssh). After SSH key authentication works, run `bash kit5_arm_act/scripts/00_find_pi.sh` from the repository root. Then continue at Step 3. Do not configure or run the LAN path in addition to the default Wi-Fi path.
+> **Optional: Ethernet (LAN).** Use LAN instead of Steps 2.1–2.5 if Wi-Fi is unavailable or a lower-latency connection is required. Follow the [original LAN and SSH instructions](docs/CARRY_GUIDE.md#2-network-and-ssh), set `PI_MAC` in `kit5_arm_act/config.env`, and run `bash kit5_arm_act/scripts/00_find_pi.sh` after SSH key authentication is working. Continue at Step 3. For any later command that explicitly uses the Pi IP, substitute the LAN address instead of `192.168.149.1`. Do not run both connection paths.
 
 > [!NOTE]
-> For multiple robots, use different 2.4 GHz channels (1, 6 or 11). Avoid competing auto-connect profiles on the PC. The Pi hotspot may not provide Internet access; finish dependency downloads first. To restore the vendor hotspot service on the Pi, use `sudo systemctl enable wifi.service` and reboot. Ethernet can be preferable if Wi-Fi latency or dropouts affect safe control.
+> For multiple robots, use different 2.4 GHz channels (1, 6 or 11). Turn off auto-connect for competing Wi-Fi networks on the PC. Finish Internet-dependent installation before connecting to the hotspot. To restore the vendor hotspot startup service on the Pi, run `sudo systemctl enable wifi.service` and reboot.
 
 ## 3. Robot setup: deploy, calibrate, HOME
 
@@ -264,13 +239,10 @@ bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5w
 bash scripts/04_start_host.sh --bg
 ```
 
-```bash
-source ../kit5_arm_act/config.env
-read -r -p "Carry goal (base,shoulder,elbow,wrist,gripper): " CARRY_GOAL
-```
+Use the following original command with the example goal only if it is within your calibrated limits and suitable for your robot. Otherwise replace the five values (base, shoulder, elbow, wrist, gripper) with your own safe goal before running. For LAN or a different Pi address, replace the IP. If you changed `ROBOT_ID` from its default, add `--robot-id` with your actual ID.
 
 ```bash
-python tools/carry_set_home.py --ip "${PI_HOST#*@}" --robot-id "$ROBOT_ID" --goal "$CARRY_GOAL"
+python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
 ```
 
 After the tool finishes (including on failure), stop the host:
@@ -355,8 +327,9 @@ Set the dataset name once in the terminal; `build`, `train` and `select` all rea
 ```bash
 export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
-# -> data/spiderpi_carry_team1_intent_nogaitstate (LeRobot v3.0, all recorded episodes)
 ```
+
+Generated training dataset: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0).
 
 This runs two tools on all recorded episodes:
 
