@@ -50,8 +50,7 @@ Không cần model đã train sẵn. Dataset, checkpoint và file hiệu chuẩn
 **Lấy mã nguồn.** Cài công cụ hệ thống, rồi clone repository này:
 
 ```bash
-sudo apt update
-sudo apt install -y git openssh-client rsync network-manager iproute2 ffmpeg
+sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
 git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
@@ -107,112 +106,88 @@ Hoàn tất cài đặt và test khi PC còn kết nối Internet, trước khi 
 
 ## 2. Kết nối qua Wi-Fi (mặc định)
 
-PC giao tiếp với Raspberry Pi qua hotspot Wi-Fi riêng của robot. ZeroMQ truyền observation và command; SSH dùng để cài đặt và quản lý. Không cần ROS hay rosbridge.
+PC kết nối trực tiếp vào hotspot Raspberry Pi. ZeroMQ truyền dữ liệu robot và command; SSH dùng để cài đặt và quản lý. Không cần router ngoài, ROS hay rosbridge.
 
-### 2.1 Cấu hình hotspot trên Pi một lần
+### 2.1 Kết nối vào hotspot có sẵn của robot
 
-Bật robot. Mở terminal **trên Pi** bằng hotspot hiện có (kết nối hotspot của hãng trước và dùng địa chỉ SSH hiện tại) hoặc console trực tiếp. Không bắt buộc có dây LAN. Dịch vụ `wifi.service` của hãng có thể tạo lại hotspot khi boot, vì vậy cấu hình access point cố định bằng NetworkManager.
+1. Bật SpiderPi Pro và chờ khoảng 40 giây để Pi khởi động.
+2. Trên Ubuntu PC, mở menu Wi-Fi và kết nối mạng robot `HW-xxxxxxxx` (phần cuối tùy robot).
+3. Nhập mật khẩu Wi-Fi hiện tại của robot (ví dụ `hiwonder` nếu vẫn dùng mật khẩu xuất xưởng). Mật khẩu đăng nhập SSH của Pi là riêng.
+4. Mở Terminal trên PC và SSH vào Pi. Dùng `ssh pi@192.168.149.1` nếu đây là IP hiện tại; nếu khác, dùng địa chỉ trong cấu hình mạng hiện có của robot.
 
-Trên Pi, liệt kê các profile kết nối:
+Phiên SSH chính là terminal trên Pi. Không cần màn hình, bàn phím riêng hay dây LAN để cấu hình nếu hotspot hiện tại hoạt động.
 
-```bash
-nmcli -f NAME,TYPE,DEVICE connection show
-```
+### 2.2 Cố định hotspot trên Pi (một lần mỗi robot)
 
-Xác định đúng profile hotspot của robot (không chọn profile Wi-Fi client). Nhập chính xác tên khi được hỏi:
-
-```bash
-read -r -p "Hotspot connection profile: " C
-```
-
-Chọn mật khẩu WPA2 mạnh (8–63 ký tự). Nhập khi được hỏi; không chia sẻ trong repository hoặc log.
-
-```bash
-read -r -s -p "Hotspot WPA2 password: " PSK; echo
-```
+Đây là cấu hình Wi-Fi trong [hướng dẫn carry gốc](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Dịch vụ `wifi.service` của hãng có thể tạo lại hotspot khi khởi động, làm thay đổi bảo mật, kênh hoặc IP. Giữ profile hotspot và mật khẩu hiện có, đồng thời cố định địa chỉ và các thiết lập. Nếu robot đã được cấu hình như vậy, bỏ qua mục này.
 
 > [!IMPORTANT]
-> Đổi cấu hình hotspot có thể ngắt SSH. Ưu tiên console Pi trực tiếp nếu có và chuẩn bị cách khôi phục. Kiểm tra đúng profile và mật khẩu trước khi chạy block tiếp theo. Nếu lỗi, dừng và sửa hotspot trước.
+> Chạy các block dưới đây **trong phiên SSH trên Pi**, không chạy trên Ubuntu PC. Chuẩn bị cách khôi phục nếu Wi-Fi mất kết nối. Lệnh chọn profile bên dưới lấy profile wireless đầu tiên; kiểm tra đó đúng là hotspot robot. Nếu profile không tồn tại hoặc không đúng, dừng lại, không sửa nhầm mạng khác.
+
+Tắt dịch vụ khởi động hotspot của hãng, xác định profile hiện có và kiểm tra mật khẩu:
+
+```bash
+# Trên Pi
+sudo systemctl disable wifi.service
+C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
+sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # trống thì thêm: wifi-sec.psk '<mật khẩu>'
+```
+
+Lệnh kiểm tra hiển thị mật khẩu hiện có tại terminal; không chia sẻ output. Nếu mật khẩu trống, đặt mật khẩu WPA2 trước khi tiếp tục: dùng `sudo nmcli con modify "$C" wifi-sec.psk '<mật khẩu>'`, thay `<mật khẩu>` bằng mật khẩu bạn chọn. Nếu đã có mật khẩu hợp lệ thì giữ nguyên, không cần đổi chỉ để theo hướng dẫn.
+
+Trong **cùng terminal trên Pi** (để biến `C` còn tồn tại), áp dụng đúng cấu hình hotspot cố định gốc:
 
 ```bash
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
-  wifi-sec.psk "$PSK" wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes &&
-sudo systemctl disable wifi.service
-unset PSK
+  wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
 ```
 
-Nếu cả hai lệnh thành công, kích hoạt profile (Wi-Fi có thể ngắt):
+Chỉ kích hoạt profile khi lệnh cấu hình thành công:
 
 ```bash
-sudo nmcli con up "$C"
+sudo nmcli con up "$C"          # Wi-Fi rớt khoảng 10 s rồi lên lại
 ```
 
-### 2.2 Kết nối PC
+Wi-Fi có thể ngắt khoảng 10 giây; kết nối lại `HW-xxxxxxxx` bằng mật khẩu hiện có. Sau bước này, địa chỉ hotspot Pi là `192.168.149.1`. Nếu kết nối không trở lại, dừng và khôi phục mạng robot trước khi tiếp tục.
 
-Quay lại terminal PC tại thư mục gốc repo, với môi trường `spiderpi` đã activate. Dùng menu Wi-Fi Ubuntu để vào hotspot của robot bằng mật khẩu đã cấu hình, hoặc dùng các lệnh Terminal dưới đây.
+### 2.3 Kết nối PC và tắt Wi-Fi power saving (một lần mỗi PC)
 
-Liệt kê mạng và card Wi-Fi:
+Quay lại **terminal PC**, tại thư mục gốc repo với môi trường `spiderpi` đã activate. Kết nối lại hotspot bằng menu Wi-Fi Ubuntu. Nếu muốn dùng Terminal, chạy `ip -br link` để xác định card Wi-Fi và dùng mẫu lệnh gốc `nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>`. Thay SSID và tên card bằng giá trị thật trước khi chạy.
 
-```bash
-nmcli dev wifi list
-ip -br link
-```
+Tắt power saving và đặt độ ưu tiên tự kết nối cho profile robot trên PC. Mẫu lệnh gốc là `nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10`. Thay `HW-xxxxxxxx` bằng tên profile kết nối đã lưu thực tế (thường là SSID). Không chạy nguyên placeholder.
 
-Nếu đã kết nối bằng menu Wi-Fi, bỏ qua block kết nối bên dưới. Nếu chưa, nhập SSID robot và tên card Wi-Fi của PC khi được hỏi:
+### 2.4 Thiết lập xác thực SSH (một lần mỗi PC)
 
-```bash
-read -r -p "Robot hotspot SSID: " SSID
-read -r -p "PC Wi-Fi interface: " WIFI_IF
-```
-
-```bash
-nmcli --ask dev wifi connect "$SSID" ifname "$WIFI_IF"
-```
-
-Xác định profile Wi-Fi đang hoạt động (tên profile có thể khác SSID):
-
-```bash
-nmcli -f NAME,TYPE,DEVICE connection show --active
-```
-
-```bash
-read -r -p "PC robot Wi-Fi profile: " WIFI_PROFILE
-```
-
-```bash
-nmcli con modify "$WIFI_PROFILE" 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-```
-
-### 2.3 Cấu hình SSH một lần trên PC
-
-User mặc định trên Pi là `pi`. Nếu chưa có SSH key, tạo bằng lệnh inline `ssh-keygen -t ed25519` (không ghi đè key đã có). Cài public key lên Pi trước khi dò kết nối:
+Nếu PC chưa có SSH key, tạo bằng `ssh-keygen -t ed25519`; không ghi đè key đã tồn tại. Cài public key theo địa chỉ Pi cố định:
 
 ```bash
 ssh-copy-id pi@192.168.149.1
 ```
 
+Kiểm tra xác thực bằng key thành công:
+
 ```bash
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 
-Chỉ tiếp tục nếu lệnh thứ hai thành công. Nếu user robot khác, sửa `PI_HOST` theo đúng user/địa chỉ trong `kit5_arm_act/config.env` và dùng user đó trong lệnh SSH.
+Không tiếp tục khi xác thực SSH chưa hoạt động. Nếu dùng user hoặc IP khác mặc định, cập nhật `PI_HOST` trong `kit5_arm_act/config.env` và thay địa chỉ tương ứng trong các lệnh.
 
-### 2.4 Dò và kiểm tra robot (mỗi phiên)
+### 2.5 Dò và kiểm tra Pi (mỗi phiên)
 
-Sau khi bật nguồn, chờ Pi khởi động và kết nối lại PC vào hotspot. Chạy từ thư mục gốc:
+Bật robot, chờ khoảng 40 giây và kết nối lại PC vào hotspot. Từ thư mục gốc repository, chạy:
 
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-Lệnh kiểm tra SSH, dò camera và cập nhật `PI_HOST` / `CAMERA_INDEX` trong `kit5_arm_act/config.env`. Lệnh thử đồng bộ giờ Pi nếu lệch hơn 2 s. Xử lý lỗi mạng, giờ hoặc camera trước Bước 3. Nếu dùng địa chỉ hotspot khác, dùng nhất quán địa chỉ đó.
+Script kiểm tra SSH, cập nhật `PI_HOST` và `CAMERA_INDEX` trong `config.env`, đồng thời thử đồng bộ đồng hồ Pi khi lệch PC quá 2 giây. Xử lý lỗi mạng, giờ và camera trước Bước 3. Chạy lại khi đổi kết nối mạng.
 
 > [!NOTE]
-> **Tùy chọn: Ethernet (LAN).** Dùng LAN thay cho Bước 2.1–2.4 nếu không có Wi-Fi hoặc cần độ trễ thấp hơn. Cắm cáp, đặt `PI_MAC` trong `kit5_arm_act/config.env`, rồi làm theo [hướng dẫn Ethernet và SSH](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Sau khi xác thực SSH key hoạt động, chạy `bash kit5_arm_act/scripts/00_find_pi.sh` từ thư mục gốc. Tiếp tục Bước 3. Không cần cấu hình hay chạy LAN thêm nếu đang dùng Wi-Fi.
+> **Tùy chọn: Ethernet (LAN).** Dùng LAN thay cho Bước 2.1–2.5 nếu không có Wi-Fi hoặc cần kết nối độ trễ thấp hơn. Làm theo [hướng dẫn LAN và SSH gốc](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh), đặt `PI_MAC` trong `kit5_arm_act/config.env` và chạy `bash kit5_arm_act/scripts/00_find_pi.sh` sau khi xác thực SSH key hoạt động. Tiếp tục Bước 3. Với các lệnh phía sau có IP Pi cụ thể, thay `192.168.149.1` bằng địa chỉ LAN. Không chạy cả hai phương án.
 
 > [!NOTE]
-> Nếu nhiều robot cùng phòng, dùng các kênh 2,4 GHz khác nhau (1, 6 hoặc 11). Tránh profile tự kết nối cạnh tranh trên PC. Hotspot Pi có thể không có Internet; tải dependencies trước. Để khôi phục hotspot của hãng, chạy `sudo systemctl enable wifi.service` trên Pi rồi reboot. Ethernet có thể phù hợp hơn nếu độ trễ hoặc mất kết nối Wi-Fi ảnh hưởng an toàn.
+> Nếu nhiều robot cùng phòng, dùng các kênh 2,4 GHz khác nhau (1, 6 hoặc 11). Tắt auto-connect cho các mạng Wi-Fi cạnh tranh trên PC. Hoàn tất cài đặt cần Internet trước khi kết nối hotspot. Để khôi phục dịch vụ khởi động hotspot của hãng, chạy `sudo systemctl enable wifi.service` trên Pi rồi reboot.
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
@@ -264,13 +239,10 @@ bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit
 bash scripts/04_start_host.sh --bg
 ```
 
-```bash
-source ../kit5_arm_act/config.env
-read -r -p "Carry goal (base,shoulder,elbow,wrist,gripper): " CARRY_GOAL
-```
+Dùng lệnh gốc dưới đây với tư thế ví dụ chỉ khi nằm trong giới hạn đã hiệu chuẩn và phù hợp robot của bạn. Nếu không, thay năm giá trị (base, shoulder, elbow, wrist, gripper) bằng tư thế an toàn của bạn trước khi chạy. Với LAN hoặc IP Pi khác, thay IP. Nếu đã đổi `ROBOT_ID` mặc định, thêm `--robot-id` với ID thực tế.
 
 ```bash
-python tools/carry_set_home.py --ip "${PI_HOST#*@}" --robot-id "$ROBOT_ID" --goal "$CARRY_GOAL"
+python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
 ```
 
 Sau khi tool kết thúc (kể cả lỗi), dừng host:
@@ -355,8 +327,9 @@ Kiểm tra camera tay thấy khối khi tiếp cận, robot đi không dừng l�
 ```bash
 export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
-# -> data/spiderpi_carry_team1_intent_nogaitstate (LeRobot v3.0, mọi lượt đã thu)
 ```
+
+Dataset train được tạo: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0).
 
 Lệnh này chạy hai tool trên mọi lượt đã thu:
 
