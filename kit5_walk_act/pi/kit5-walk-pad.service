@@ -1,0 +1,24 @@
+# KIT5 walk boot pad (combined walk + grasp task). Replaces kit5-pad.service at boot while the walk task runs:
+# kit5_walk_act/scripts/02_boot_pad.sh --walk installs and enables it (kit5-pad.service is disabled, not deleted);
+# --arm switches back. MODE cycles WALK (1 beep, 7 buttons) / XYZ (2) / vendor legs (3) / joints (4).
+# PC sessions take the servo bus over in every mode and give it back without sudo (BusClaim, /dev/shm).
+# @ARGS@ is filled in by walk_boot.py install from walk.env and config.env.
+[Unit]
+Description=KIT5 SpiderPi walk boot pad: walk (7 buttons), arm XYZ, vendor legs, joints
+After=multi-user.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=pi
+# Never next to the arm task's boot pad: both would drive the same servo bus. Skip the start while it runs.
+ExecCondition=/bin/sh -c '! systemctl is-active --quiet kit5-pad.service'
+WorkingDirectory=/home/pi/kit5walk
+ExecStart=/home/pi/kit5/.venv/bin/python /home/pi/kit5walk/kit5_walk_pad_service.py @ARGS@
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# The distribution name must start with "lerobot_robot_" so lerobot-* commands auto-import it.
+name = "lerobot_robot_spiderpi"
+version = "0.1.0"
+description = "LeRobot robot plugin for the Hiwonder SpiderPi Pro arm (direct, mock, and Pi host/PC client)"
+requires-python = ">=3.10"
+# OpenCV is expected from the environment (LeRobot env on the PC, system cv2 on the Pi image).
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+host = ["pyzmq>=26"]
+pad = ["pygame>=2.5.1,<2.7"]
+client = ["pyzmq>=26"]
+
+[tool.setuptools]
+packages = ["lerobot_robot_spiderpi"]

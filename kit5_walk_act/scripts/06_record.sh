@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Walk task (copy of kit5_arm_act/scripts/06_record.sh): one continuous episode walk -> stop -> grasp -> release.
+# Every episode starts in LEGS mode (2 beeps on MODE); MODE switches legs <-> arm during the episode (arm = 1 beep).
+# Legs mode: left stick / D-pad = forward, back, side steps; L2 / R2 = turn; hold L1 = fine steps. Arm stays at HOME.
+# Arm mode: as in the arm task. The first stick / D-pad / R1 R2 / L2 / Y A motion in READY starts recording.
+# Arm-task notes below; walk changes: READY waits for START (arm checked at HOME), not a stick touch (AUTO_START=false):
+#   READY: the first stick/D-pad/R1/R2/Y/A motion starts recording (beep); SELECT also starts it
+#   SELECT during capture: SAVING -> SAVED -> HOME -> READY next episode
+#   X (left face button): DISCARDING -> DISCARDED -> HOME -> READY same episode
+#   B: stop and discard unfinished attempt. Saved episodes remain. Terminal PC shows each transition.
+#   READY idle > READY_IDLE_REST_S: arm to the rest pose (RESTING); first motion -> HOME, 1 s, beep, record.
+#   THERMAL_MODE=off (default): no KIT5 thermal gates/cooling. The legacy COOLING flow is guard-only.
+# Carry task (KIT5_TASK=carry, carry.env, docs/CARRY_GUIDE.md): each episode opens in ARM mode; grasp (sticks + R2),
+#   START = arm HOME keeping the gripper, then LEGS automatically (1 beep, recorded); D-pad walk; R1 = open; SELECT.
+# Usage: bash scripts/06_record.sh [NUM_EPISODES]        (carry: KIT5_TASK=carry bash scripts/06_record.sh [N])
+#   The first run creates data/<DATASET_NAME>; later runs append (--resume) to the same dataset.
+source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+# One recorder at a time: two clients on one host split its frames and acknowledgements and both stop (19/11).
+if pgrep -u "$(id -u)" -f '[l]erobot_teleoperator_spiderpi.record' >/dev/null; then
+  echo 'Another recording is already running (other terminal tab?). Use that one, or stop it with B first.' >&2; exit 1
+fi
+if [[ "$TASK_FLOW" == carry && "$DATASET_NAME" == spiderpi_walk* ]]; then
+  echo "Carry recording must not go into the walk dataset $DATASET_NAME (use spiderpi_carry_<name>)." >&2; exit 1
+fi
+if [[ "$TASK_FLOW" != carry && "$DATASET_NAME" == spiderpi_carry* ]]; then
+  echo "Dataset $DATASET_NAME is a carry dataset: run with KIT5_TASK=carry." >&2; exit 1
+fi
+echo "Task: $KIT5_TASK ($TASK_FLOW flow) -> dataset $DATASET_NAME; task string: $TASK"
+NUM="${1:-$EPISODES_PER_SESSION}"
+[[ "$NUM" =~ ^[1-9][0-9]*$ ]] || { echo 'Episode count must be a positive integer.' >&2; exit 1; }
+prepare_expected_setup
+"$PY" -m lerobot_robot_spiderpi.setup_contract check-dataset "$DATASET_ROOT" --expected "$EXPECTED_SETUP_FILE"
+
+RESUME=()
+if [[ -d "$DATASET_ROOT/meta" ]]; then
+  RESUME=(--resume=true)
+  echo "Appending to existing dataset $DATASET_ROOT"
+fi
+count_episodes() {  # total episodes in the dataset so far (0 before the first session)
+  "$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["total_episodes"])' "$DATASET_ROOT/meta/info.json" \
+    2>/dev/null || echo 0
+}
+# Recording uses full servo writes, as for all recorded data. A rollout host (--write-changed-joints) left running
+# after an eval would otherwise be reused here because its setup signature is the same.
+if host_running && ssh "$PI_HOST" "grep -q 'Servo writes: changed joints only' $HOST_LOG 2>/dev/null"; then
+  echo 'Stopping the rollout host (changed-joint writes) before recording.'
+  bash "$KIT_DIR/scripts/04_start_host.sh" --stop
+fi
+ensure_host
+# End of the session (normal, B, Ctrl+C or error): stop the walk host and give the robot back to the boot pad.
+trap 'bash "$KIT_DIR/scripts/04_start_host.sh" --stop || true' EXIT
+FIRST=$(count_episodes)
+mapfile -t TF < <(teleop_flags)
+PLAN_FLAG=()  # carry: READY shows this episode's plan row (block colour / yaw / offset, robot start)
+[[ "$TASK_FLOW" != carry ]] || PLAN_FLAG=(--plan_file="$KIT_DIR/$RECORDING_PLAN")
+if [[ "$TASK_FLOW" == carry ]]; then
+  echo "Session: $NUM episodes at $FPS Hz. READY: START records in ARM; grasp R2 -> START (HOME, block kept, LEGS) -> D-pad -> R1 -> SELECT."
+else
+  echo "Session: $NUM episodes at $FPS Hz. READY: robot at the start, press START (arm HOME) to record; SELECT saves."
+fi
+bash "$KIT_DIR/scripts/plan.sh" "$FIRST" "$NUM"   # block cell and start pose per episode
+[[ "$EPISODE_TIME_S" != 0 ]] || echo 'No per-episode time limit. SELECT saves; X discards; START = arm HOME; hold B 0.5 s to stop.'
+# PC encodes in background during capture; finishing queues/video/data/metadata can still take time at save.
+logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data=true \
+  --setup_contract_file="$EXPECTED_SETUP_FILE" \
+  --status_path="$KIT_DIR/outputs/recording_state.json" --home_tolerance_pulses="${HOME_TOLERANCE_PULSES:-20}" \
+  --auto_start="${AUTO_START:-true}" --ready_idle_rest_s="${READY_IDLE_REST_S:-15}" --rest_pose="${REST_POSE:-home}" \
+  --dataset.repo_id="$DATASET_REPO" --dataset.root="$DATASET_ROOT" --dataset.push_to_hub=false \
+  --dataset.fps="$FPS" --dataset.num_episodes="$NUM" \
+  --dataset.episode_time_s="$EPISODE_TIME_S" --dataset.reset_time_s="$RESET_TIME_S" \
+  --dataset.streaming_encoding=true --dataset.encoder_threads=2 \
+  --dataset.rgb_encoder.vcodec=h264 --dataset.rgb_encoder.video_backend=pyav \
+  --dataset.single_task="$TASK" "${PLAN_FLAG[@]}" "${RESUME[@]}"
+LAST=$(( $(count_episodes) - 1 ))
+if (( LAST < FIRST )); then echo 'Stopped before any new episode was saved.'; exit 0; fi
+mkdir -p "$KIT_DIR/evidence/03_recording"
+echo "$(date '+%F %T'),$(( LAST - FIRST + 1 )),$FPS,$FIRST,$LAST" >> "$KIT_DIR/evidence/03_recording/sessions.csv"
+echo "Saved episodes $FIRST-$LAST (dataset now has $(( LAST + 1 )))."
+"$PY" "$KIT_DIR/tools/check_walk_dataset.py" "$DATASET_ROOT" "$EXPECTED_SETUP_FILE" "$KIT_DIR/$RECORDING_PLAN" || true

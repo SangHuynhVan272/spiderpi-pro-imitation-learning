@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# The distribution name must start with "lerobot_teleoperator_" so lerobot-* commands auto-import it.
+name = "lerobot_teleoperator_spiderpi"
+version = "0.1.0"
+description = "Gamepad (gripper-tip), keyboard and scripted teleoperators for the SpiderPi Pro arm in LeRobot"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+keyboard = ["pynput>=1.7.8"]
+gamepad = ["pygame>=2.5.1"]
+
+[tool.setuptools]
+packages = ["lerobot_teleoperator_spiderpi"]

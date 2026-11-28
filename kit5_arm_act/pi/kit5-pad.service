@@ -1,0 +1,22 @@
+# KIT5 boot pad: the robot's permanent boot program for the course (replaces Hiwonder joystick.service, which stays
+# installed but disabled). Installed and enabled by 01_vendor_mode.sh --boot-kit5; rollback --boot-vendor.
+# Legs stand up once per boot and the arm folds; MODE cycles XYZ (1 beep) / legs (2) / arm joints (3).
+# PC sessions take the servo bus over and give it back without sudo (BusClaim, /dev/shm).
+[Unit]
+Description=KIT5 SpiderPi boot pad: arm XYZ (as in recording), legs, joints
+After=multi-user.target
+# Keep restarting after crashes, however often.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/kit5
+ExecStart=/home/pi/kit5/.venv/bin/python /home/pi/kit5/kit5_pad_service.py
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

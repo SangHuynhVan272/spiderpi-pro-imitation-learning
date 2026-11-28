@@ -1,0 +1,5 @@
+# Test settings only: the code runs from this checkout (scripts) and the two plugins are installed editable by
+# kit5_arm_act/scripts/00_setup_pc.sh.
+[tool.pytest.ini_options]
+testpaths = ["tests", "kit5_walk_act/tests"]
+addopts = "-p no:cacheprovider"

@@ -1,0 +1,27 @@
+name: software-checks
+on: [workflow_dispatch, pull_request]
+permissions:
+  contents: read
+jobs:
+  pi-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: uv python install 3.11
+      - name: Compile Pi code with Python 3.11
+        run: uv run --no-project --python 3.11 python -m compileall -q kit5_arm_act/pi kit5_walk_act/pi plugins
+  cpu-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TORCH_BACKEND: cpu
+      OMP_NUM_THREADS: 2
+      PYGAME_HIDE_SUPPORT_PROMPT: 1
+      SDL_VIDEODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: KIT5_VENV_DIR="$PWD/.venv" bash kit5_arm_act/scripts/00_setup_pc.sh
+      - run: .venv/bin/python tools/check_public.py
+      - run: .venv/bin/python -m pytest -q
