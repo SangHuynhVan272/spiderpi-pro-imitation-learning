@@ -77,7 +77,7 @@ def load_home(directory, limits=None, first='task_home.json'):
                 return validate_home(json.loads(path.read_text())['home'], limits), name
             except (ValueError, KeyError, json.JSONDecodeError) as error:
                 logging.warning('Ignoring %s: %s', path, error)
-    return dict(LOOK_DOWN_HOME), 'built-in look-down pose (run 03_home.sh --set)'
+    return dict(LOOK_DOWN_HOME), 'built-in look-down pose (run 03_home.sh --default)'
 
 
 def find_mode_button(snapshot, setting='auto'):

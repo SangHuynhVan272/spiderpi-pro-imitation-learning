@@ -2,14 +2,14 @@
 # Carry training pipeline in three commands (docs/CARRY_GUIDE.md): build the training dataset from a recording, train ACT,
 # score every checkpoint offline. The robot run stays in 11_carry_eval.sh.
 #   bash scripts/10_carry_pipeline.sh build                 relabel + mask the recorded episodes
-#   bash scripts/10_carry_pipeline.sh train [local|start] [POLICY]   08_train.sh with the carry settings
-#   bash scripts/10_carry_pipeline.sh status | fetch        follow / copy back a train start run (GPU server)
+#   bash scripts/10_carry_pipeline.sh train [POLICY] [--steps=N] [--policy.device=cuda|cpu] [LeRobot flags]
+#                                                           08_train.sh local with the carry settings, on this PC
 #   bash scripts/10_carry_pipeline.sh select [POLICY]       all checkpoints x 6 inference variants on the val split
 # Set KIT5_CARRY_RAW=spiderpi_carry_<name> (the KIT5_DATASET_NAME you recorded with) for every command. All its
 # episodes are used; LeRobot holds out the last 20 % for validation unless KIT5_VAL_HOLD_OUT=1,7,... names them
 # (episode numbers of the training dataset).
 # Each train gets its own run name with the date and time, act_spiderpi_carry_YYYYMMDD_HHMM (or POLICY), so runs of
-# one day never collide. status, fetch and select use the last run started here unless POLICY is given.
+# one day never collide. select uses the last run started here unless POLICY is given.
 set -euo pipefail
 
 RAW="${KIT5_CARRY_RAW:-}"
@@ -49,30 +49,36 @@ case "$mode" in
     "$PY" "$KIT_DIR/tools/mask_gait_state.py" "$intent" "$out"
     printf '%s\n' "Training dataset: $out" "Next: KIT5_CARRY_RAW=$RAW bash scripts/10_carry_pipeline.sh train" ;;
   train)
-    [[ $# -le 2 ]] || exit 2
-    where="${1:-local}" policy="${2:-act_spiderpi_carry_$(date +%Y%m%d_%H%M)}"
-    [[ "$where" == local || "$where" == start ]] || { echo 'train local (this PC) or train start (GPU server TRAIN_HOST).' >&2; exit 2; }
+    policy="" extra=()
+    for arg in "$@"; do
+      case "$arg" in
+        --steps=*) steps="${arg#--steps=}"
+          [[ "$steps" =~ ^[1-9][0-9]*$ ]] || { echo '--steps=N with a positive whole number, e.g. --steps=40000' >&2; exit 2; }
+          export KIT5_TRAIN_STEPS="$steps" ;;
+        --policy.device=*) device="${arg#--policy.device=}"
+          [[ "$device" =~ ^(cuda|cpu)$ ]] || { echo '--policy.device=cuda or --policy.device=cpu' >&2; exit 2; }
+          export KIT5_TRAIN_DEVICE="$device" ;;
+        --*) extra+=("$arg") ;;  # any other lerobot-train flag, e.g. --batch_size=4
+        *) [[ -z "$policy" ]] || { echo "One run name only (got $policy and $arg)." >&2; exit 2; }; policy="$arg" ;;
+      esac
+    done
+    policy="${policy:-act_spiderpi_carry_$(date +%Y%m%d_%H%M)}"
     valid_name "$policy"; [[ "$policy" == act_spiderpi_* ]] || { echo 'POLICY must start with act_spiderpi_.' >&2; exit 2; }
     [[ -f "$KIT_DIR/data/$TRAIN_NAME/meta/info.json" ]] || { echo "Run build first (no data/$TRAIN_NAME)." >&2; exit 1; }
-    # carry.env: 40 000 steps; config.env: batch 8; 08_train.sh: ACT chunk 100, 20 action steps, seed 1000.
     [[ ! -e "$KIT_DIR/outputs/train/$policy" ]] || { echo "outputs/train/$policy exists: give another POLICY." >&2; exit 1; }
     mkdir -p "$(dirname "$LATEST")"
     echo "$policy" > "$LATEST"
-    printf '%s\n' "Run: $policy (outputs/train/$policy)"
+    # carry.env: 40 000 steps; config.env: batch 8; 08_train.sh: ACT chunk 100, 20 action steps, seed 1000.
+    printf '%s\n' "Run: $policy (outputs/train/$policy), ${KIT5_TRAIN_STEPS:-$TRAIN_STEPS} steps on ${KIT5_TRAIN_DEVICE:-cuda}"
     export KIT5_DATASET_ROOT="$KIT_DIR/data/$TRAIN_NAME" KIT5_POLICY_NAME="$policy" KIT5_VAL_HOLD_OUT="$VAL"
-    exec bash "$KIT_DIR/scripts/08_train.sh" "$where" ;;
-  status|fetch)
-    [[ $# -le 1 ]] || exit 2
-    policy="${1:-$(last_run)}"; valid_name "$policy"
-    export KIT5_POLICY_NAME="$policy"
-    exec bash "$KIT_DIR/scripts/08_train.sh" "$mode" ;;
+    exec bash "$KIT_DIR/scripts/08_train.sh" local "${extra[@]}" ;;
   select)
     [[ $# -le 1 ]] || exit 2
     policy="${1:-$(last_run)}"; valid_name "$policy"
     run="$KIT_DIR/outputs/train/$policy" input="$KIT_DIR/evidence/05_training/${policy}_input.json"
     split="$KIT_DIR/evidence/04_dataset/split_$policy.csv" out="$KIT_DIR/evidence/07_offline/${policy#act_spiderpi_}_select"
     for f in "$run/checkpoints" "$input" "$split"; do
-      [[ -e "$f" ]] || { echo "Missing $f (train first; after train start: bash scripts/10_carry_pipeline.sh fetch $policy)" >&2; exit 1; }
+      [[ -e "$f" ]] || { echo "Missing $f (train first: bash scripts/10_carry_pipeline.sh train)" >&2; exit 1; }
     done
     dataset="$("$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["dataset_name"])' "$input")"
     valid_name "$dataset"

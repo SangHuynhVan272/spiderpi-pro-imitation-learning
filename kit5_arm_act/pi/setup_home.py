@@ -249,9 +249,41 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
                 print('\nKHONG doc du feedback de bat giu an toan: '+str(error)+'. Tiep tuc do canh tay.',file=sys.stderr,flush=True)
 
 
+def goto_pose(bus, preview, directory, goal, *, limits=None, confirm=input, setup_context=None,
+              home_tolerance=20., move_s=3., settle_s=1.):
+    """Fixed HOME (03_home.sh --default): drive the arm to `goal`, check the real feedback, save on Enter.
+
+    No torque release and no hand placement: the goal is the HOME, the feedback after loading must settle within the
+    recorder HOME tolerance, and the operator confirms the camera view before anything is saved.
+    """
+    goal = validate_home(goal, limits)
+    tip = measured_tip(goal, limits)
+    text = ','.join(str(goal[j]) for j in JOINTS)
+    confirm(f'Tay se di chuyen toi HOME {text} trong {move_s:g} s. Don vung tay, Enter de chay (Ctrl+C huy)... ')
+    bus.torque(True, joints=JOINTS)  # load first: switching torque on holds the present position, which would stop a move
+    bus.write(goal, move_s)
+    time.sleep(move_s + settle_s)
+    observed = stable_pose(bus)
+    preview.update(phase='goto', positions=observed, home=goal)
+    sag = {j: observed[j] - goal[j] for j in JOINTS}
+    print('Feedback ' + json.dumps(observed) + ' | lech ' + json.dumps(sag), flush=True)
+    if max(abs(v) for v in sag.values()) > home_tolerance:
+        raise ValueError(f'HOME feedback is more than {home_tolerance:g} pulses off the goal: {json.dumps(sag)}; '
+                         'HOME not saved')
+    confirm('Camera: http://127.0.0.1:8085/ - thay o dat khoi? Enter de LUU HOME (Ctrl+C huy)... ')
+    record = save_home(directory, goal, limits=limits, tip=tip, mock=bus.mock, setup_context=setup_context,
+                       candidate_reference=dict(goal=goal, tolerance_pulses=home_tolerance,
+                                                chosen_by='fixed default HOME, 03_home.sh --default'),
+                       observed_feedback=observed)
+    preview.update(phase='saved', home=goal, observed=observed, tip_model=tip)
+    print('[SAVED HOME] goal ' + json.dumps(goal) + ' | feedback ' + json.dumps(observed), flush=True)
+    return record
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('set','capture','camera'),default='set')
+    parser.add_argument('--mode',choices=('set','capture','camera','goto'),default='set')
+    parser.add_argument('--goal',default='',help='goto: B,S,E,W,G pulses of the fixed HOME')
     parser.add_argument('--sdk-path',default='/home/pi/spiderpi/spiderpi_sdk/common_sdk')
     parser.add_argument('--serial-port',default='/dev/ttyAMA0')
     parser.add_argument('--camera',default='0')
@@ -301,6 +333,13 @@ def main(argv=None):
             expected=candidate_pose(record,limits,mock=args.mock,calibration_sha256=context['calibration_sha256'])
             goal=candidate_goal(record,limits,expected)
             measured_tip(goal,limits)
+        if args.mode=='goto':
+            if limits is None and not args.mock:raise ValueError('Fixed HOME needs the joint calibration: run 03_calibrate.sh first')
+            target=dict(zip(JOINTS,(int(v) for v in args.goal.split(','))))
+            if len(target)!=len(JOINTS):raise ValueError('--goal needs 5 pulses: base,shoulder,elbow,wrist,gripper')
+            goto_pose(bus,preview,args.directory,target,limits=limits,setup_context=context,
+                      home_tolerance=args.home_tolerance_pulses)
+            return 0
         set_pose(bus,preview,args.directory,release=args.mode=='set',release_gripper=args.release_gripper,
                  limits=limits,setup_context=context,expected_pose=expected,candidate_tolerance=args.candidate_tolerance_pulses,
                  expected_goal=goal,home_tolerance=args.home_tolerance_pulses)

@@ -99,9 +99,10 @@ def test_new_pipeline_refuses_unbound_dataset_without_explicit_legacy_mode(tmp_p
     assert not (tmp_path/'args.txt').exists()
 
 
-def test_fetch_resolves_checkpoint_symlinks():
-    text = (KIT / "scripts" / "08_train.sh").read_text()
-    assert 'rsync -avL "$TRAIN_HOST:$TRAIN_DIR/$RUN/"' in text
+def test_training_runs_on_this_pc_only():
+    for kit in (KIT, KIT.parent / "kit5_walk_act"):
+        text = (kit / "scripts" / "08_train.sh").read_text()
+        assert "TRAIN_HOST" not in text and "  start)" not in text and "  local)" in text
 
 
 def test_local_passes_excluded_episodes_to_lerobot(tmp_path):

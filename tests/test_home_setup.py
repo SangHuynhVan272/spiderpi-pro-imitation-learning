@@ -152,3 +152,33 @@ def test_out_of_range_feedback_never_crashes_the_live_loop_and_cancel_reholds_to
         setup.set_pose(bus,Preview(),tmp_path,release_gripper=True,enter_ready=ready,confirm=lambda _:None)
     assert not (tmp_path/'task_home.json').exists()
     assert all(bus.board.torque[i] for i in range(21,26))
+
+
+GOAL=dict(zip(JOINTS,(499,470,60,240,111)))
+LIMITS={**{j:(0,1000) for j in JOINTS},'gripper':(99,655)}  # calibrated: the open gripper 111 is valid
+
+
+def test_fixed_home_goto_moves_to_the_goal_and_saves_it_without_releasing_torque(tmp_path):
+    bus=bus_at_home();calls=[];prompts=[]
+    torque=bus.board.bus_servo_enable_torque
+    bus.board.bus_servo_enable_torque=lambda sid,on:(calls.append((sid,on)),torque(sid,on))
+    record=setup.goto_pose(bus,Preview(),tmp_path,GOAL,limits=LIMITS,confirm=prompts.append,move_s=0,settle_s=.2)
+    assert record['home']==GOAL and record['observed_feedback']==GOAL
+    assert record['candidate_reference']['chosen_by'].startswith('fixed default HOME')
+    assert not any(sdk_flag for _,sdk_flag in calls)  # SDK flag True = torque off: never sent
+    assert len(prompts)==2  # Enter before the move, Enter after checking the camera
+    assert json.loads((tmp_path/'task_home.json').read_text())['home']==GOAL
+
+
+def test_fixed_home_goto_refuses_a_sagging_arm_and_keeps_the_old_home(tmp_path):
+    save_home(tmp_path,HOME)
+    original=(tmp_path/'task_home.json').read_bytes()
+    bus=bus_at_home()
+    write=bus.board.bus_servo_set_position
+    def sagging(seconds,targets):  # the shoulder ends 30 pulses below its goal
+        write(seconds,targets)
+        bus.board.goals[22]-=30
+    bus.board.bus_servo_set_position=sagging
+    with pytest.raises(ValueError,match='not saved'):
+        setup.goto_pose(bus,Preview(),tmp_path,GOAL,limits=LIMITS,confirm=lambda _:None,move_s=0,settle_s=.2)
+    assert (tmp_path/'task_home.json').read_bytes()==original

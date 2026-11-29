@@ -36,7 +36,6 @@ Datasets and checkpoints are not part of this repository. You record your own de
 - **Robot.** A SpiderPi Pro hexapod (18 leg servos and a 5-DoF arm on servos 21–25) running the vendor Raspberry Pi image and SDK. Default user `pi`; SDK in `/home/pi/spiderpi/spiderpi_sdk/common_sdk`. You also need the arm camera and the vendor USB gamepad receiver plugged into the Pi.
 - **PC.** Ubuntu with an NVIDIA GPU for training. The course used an RTX 5070 Ti: 40 000 steps took about 40 minutes. CPU works for the tests and slowly for inference. Connect the PC to the Pi with an Ethernet cable (a USB–Ethernet adapter is fine), or over Wi-Fi through the Pi's hotspot (section 2).
 - **Track.** A flat floor, a black tape line about 60 cm long, a start line, a 5 × 5 cm square marked at the start for the block, and a cup at the end of the line. Keep the lighting and the cup position the same throughout.
-- **Optional.** A GPU server reachable by SSH, for `train start`.
 
 ## 1. PC setup
 
@@ -74,7 +73,7 @@ Run `conda activate spiderpi` in every new terminal before the scripts.
 
 Without conda: install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `conda deactivate` if a conda env is active, then run the same script. It creates a venv in `~/.local/share/kit5/lerobot` instead (`source ~/.local/share/kit5/lerobot/bin/activate` in each terminal).
 
-`kit5_arm_act/config.env` already points at this robot's Wi-Fi hotspot (`PI_HOST="pi@192.168.149.1"`); for the cable, set `PI_MAC` (step 2). Step 2 also checks `CAMERA_INDEX`. If you train on a server, also set `TRAIN_HOST`, `TRAIN_PY` and `TRAIN_GPU`; the server needs the same environment (clone and run the same three conda commands there, then set `TRAIN_PY` to that environment's `bin/python`). Keep `TRAIN_BATCH="8"`. Then check the PC side; this works with the robot switched off:
+`kit5_arm_act/config.env` already points at this robot's Wi-Fi hotspot (`PI_HOST="pi@192.168.149.1"`); for the cable, set `PI_MAC` (step 2). Step 2 also checks `CAMERA_INDEX`. Keep `TRAIN_BATCH="8"`. Then check the PC side; this works with the robot switched off:
 
 ```bash
 bash kit5_arm_act/scripts/00_doctor.sh
@@ -151,12 +150,12 @@ The carry task reuses the arm task's Pi environment, calibration and measured HO
 bash kit5_arm_act/scripts/01_deploy_pi.sh           # code to ~/kit5 on the Pi, venv with pyzmq + pygame
 bash kit5_arm_act/scripts/02_kit_check.sh           # SDK, vendor services, servos 21-25, camera, battery (no motion)
 bash kit5_arm_act/scripts/03_calibrate.sh           # SUPPORT THE ARM: torque is released, move each joint through its range
-bash kit5_arm_act/scripts/03_home.sh --set          # camera preview, place the arm, Enter saves the measured HOME
+bash kit5_arm_act/scripts/03_home.sh --default      # arm moves to the fixed HOME 499,470,60,240,111, Enter saves it
 bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # once: the Pi boots the KIT5 pad instead of the vendor programs
 ```
 
 - `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`.
-- `03_home.sh --set` writes `kit5_arm_act/calibration/task_home.json` and sets `HOME_PULSES` and `HOME_VERIFIED="true"` in `config.env`.
+- `03_home.sh --default` moves the arm to the fixed HOME `499,470,60,240,111` (the pose of the reference data; no hand placement), checks the sag (at most 20 pulses) and the camera view, then writes `kit5_arm_act/calibration/task_home.json` and sets `HOME_PULSES` and `HOME_VERIFIED="true"` in `config.env`.
 - Until `--boot-kit5`, scripts pause the vendor pad program for each session. `sudo` on the Pi may ask for its password.
 - `--boot-kit5` disables the vendor `joystick`/`spiderpi` boot services without removing them; `--boot-vendor` restores them. Step 4 then replaces the arm task's boot pad with the carry boot pad.
 
@@ -169,7 +168,7 @@ cd kit5_walk_act
 bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5walk (~/kit5 is not touched)
 ```
 
-**Carry HOME.** The carry pose holds the block while walking and looks down at the block square. Start a host with the arm task's HOME. Then let `carry_set_home.py` move the arm to a goal, average one second of servo feedback and save it. It refuses a goal that sags more than 20 pulses or is not a stable XYZ start. It also saves one camera frame to `evidence/carry/`.
+**Carry HOME.** The carry task keeps its own HOME file with the same fixed pose `499,470,60,240,111`: the start pose of every episode, and the pose the arm returns to when START is pressed after the grasp (gripper still closed on the block). Start a host with the arm task's HOME. Then let `carry_set_home.py` move the arm to a goal, average one second of servo feedback and save it. It refuses a goal that sags more than 20 pulses or is not a stable XYZ start. It also saves one camera frame to `evidence/carry/`.
 
 ```bash
 bash scripts/04_start_host.sh --bg
@@ -177,7 +176,7 @@ python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111   # 
 bash scripts/04_start_host.sh --stop
 ```
 
-Look at the saved frame. The block square must be visible and the gripper open. If not, adjust `--goal` and run it again. Then put the saved goal into `HOME_PULSES` in `carry.env`; the scripts refuse a mismatch. Copy the carry code and HOME to the Pi and install the carry boot pad:
+Look at the saved frame. The block square must be visible and the gripper open. `HOME_PULSES` in `carry.env` is already `499,470,60,240,111`; the scripts refuse a mismatch with the saved file. Copy the carry code and HOME to the Pi and install the carry boot pad:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # also copies calibration/carry_home.json
@@ -275,10 +274,12 @@ export KIT5_VAL_HOLD_OUT=6,14,24,31,35     # the course split: 34 train / 5 vali
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train            # this PC; KIT5_CARRY_RAW still set
+bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda   # KIT5_CARRY_RAW still set
 ```
 
-Each run is named with the date and time, e.g. `act_spiderpi_carry_20261129_1430`, so runs on the same day never collide; the latest name is kept in `outputs/train/latest_carry_run.txt` and `status`, `fetch` and `select` use it unless you give a name. Your own name: `train local act_spiderpi_<name>`.
+Both flags show the defaults: change `--steps` for a shorter run (e.g. `--steps=10000` to try the pipeline) and use `--policy.device=cpu` on a PC without an NVIDIA GPU (much slower). Other `lerobot-train` flags are passed on, e.g. `--batch_size=4` if the GPU runs out of memory.
+
+Each run is named with the date and time, e.g. `act_spiderpi_carry_20261129_1430`, so runs on the same day never collide; the latest name is kept in `outputs/train/latest_carry_run.txt` and `select` uses it unless you give a name. Your own name: `train act_spiderpi_<name> --steps=...`.
 
 **Settings.** ACT in LeRobot 0.6.2:
 
@@ -294,16 +295,6 @@ Each run is named with the date and time, e.g. `act_spiderpi_carry_20261129_1430
 - `evidence/05_training/<run>_input.json`: the dataset and setup the run is bound to.
 
 The course split was 34 train episodes (14 242 frames) and 5 validation episodes (2 114 frames). At step 25 000: train loss 0.058, validation loss 0.123, flat after about 15 000 steps.
-
-**On a GPU server** (`TRAIN_HOST` in `config.env`): start the run there, then fetch it before selecting.
-
-```bash
-bash scripts/10_carry_pipeline.sh train start
-bash scripts/10_carry_pipeline.sh status
-bash scripts/10_carry_pipeline.sh fetch
-```
-
-`08_train.sh start` uses only `TRAIN_GPU`, low CPU priority and two cores, because the server may be shared.
 
 ## 10. Choose a checkpoint offline
 
@@ -411,7 +402,7 @@ Read the result with these limits:
 | Symptom | Fix |
 |---|---|
 | `Pi ... not reachable` | Robot on (the Pi boots in ~40 s). LAN: cable in, then `bash kit5_arm_act/scripts/00_find_pi.sh`; if the adapter was just replugged: `nmcli connection up kit5-pi-direct`. Wi-Fi: PC on the robot's hotspot, then `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` |
-| `config.env and measured task_home.json differ` | Run `03_home.sh --capture` (arm task) or fix `HOME_PULSES` in `carry.env` to match `calibration/carry_home.json` |
+| `config.env and measured task_home.json differ` | Run `bash kit5_arm_act/scripts/03_home.sh --default` again, or fix `HOME_PULSES` in `carry.env` to match `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop`, then run the command again |
 | `Wrong feature order or shape: action` | The venv imports plugins from another checkout: run `00_setup_pc.sh` from this checkout again |
 | Setup contract mismatch at record or eval | Gait, HOME, camera or FPS differ from the dataset/checkpoint: use the same values, or record a new dataset |

@@ -33,6 +33,8 @@ echo "STEPS=$TRAIN_STEPS"
 echo "BATCH=$TRAIN_BATCH"
 echo "CHUNK=${ACT_CHUNK_SIZE:-100} NSTEPS=${ACT_ACTION_STEPS:-20}"
 echo "WHERE=$1"
+echo "DEVICE=${KIT5_TRAIN_DEVICE:-cuda}"
+echo "EXTRA=${*:2}"
 """
 
 
@@ -56,7 +58,7 @@ def make_repo(tmp_path):
 def run(walk, tmp_path, *args, **env):
     full = {**os.environ, "FAKE_CALLS": str(tmp_path / "calls.txt"), **env}
     for key in ("KIT5_CARRY_RAW", "KIT5_CARRY_TRAIN_NAME", "KIT5_VAL_HOLD_OUT", "KIT5_POLICY_NAME",
-                "KIT5_MAIN_KIT_DIR", "LEROBOT_PY"):
+                "KIT5_MAIN_KIT_DIR", "LEROBOT_PY", "KIT5_TRAIN_STEPS", "KIT5_TRAIN_DEVICE"):
         if key not in env:
             full.pop(key, None)
     return subprocess.run(["bash", str(walk / "scripts" / args[0]), *args[1:]], capture_output=True, text=True,
@@ -89,30 +91,38 @@ def test_train_uses_the_default_split_or_the_listed_validation(tmp_path):
     _, walk = make_repo(tmp_path)
     raw_dataset(walk)
     assert run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW).returncode == 0
-    out = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", KIT5_CARRY_RAW=RAW)
+    out = run(walk, tmp_path, "10_carry_pipeline.sh", "train", KIT5_CARRY_RAW=RAW)
     assert out.returncode == 0, out.stderr + out.stdout
     lines = dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line and " " not in line)
     assert lines["ROOT"] == str(walk / f"data/{RAW}_intent_nogaitstate")
     assert re.fullmatch(r"act_spiderpi_carry_\d{8}_\d{4}", lines["POLICY"]) and lines["VAL"] == ""
     assert (walk / "outputs/train/latest_carry_run.txt").read_text().strip() == lines["POLICY"]
     assert lines["STEPS"] == "40000" and lines["BATCH"] == "8" and lines["WHERE"] == "local"
+    assert lines["DEVICE"] == "cuda" and "40000 steps on cuda" in out.stdout
     assert "CHUNK=100 NSTEPS=20" in out.stdout
-    held = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", "act_spiderpi_team1",
+    held = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "act_spiderpi_team1",
                KIT5_CARRY_RAW=RAW, KIT5_VAL_HOLD_OUT="6,14,24,31,35")
     assert held.returncode == 0 and "VAL=6,14,24,31,35" in held.stdout and "POLICY=act_spiderpi_team1" in held.stdout
     (walk / "outputs/train/act_spiderpi_team1").mkdir(parents=True)
-    taken = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", "act_spiderpi_team1", KIT5_CARRY_RAW=RAW)
+    taken = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "act_spiderpi_team1", KIT5_CARRY_RAW=RAW)
     assert taken.returncode == 1 and "exists" in taken.stderr
+    short = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "--steps=2000", "--policy.device=cpu",
+                "--batch_size=4", KIT5_CARRY_RAW=RAW)
+    assert short.returncode == 0, short.stderr + short.stdout
+    assert "STEPS=2000" in short.stdout and "DEVICE=cpu" in short.stdout and "EXTRA=--batch_size=4" in short.stdout
+    for bad in ("--steps=0", "--steps=abc", "--policy.device=gpu"):
+        assert run(walk, tmp_path, "10_carry_pipeline.sh", "train", bad, KIT5_CARRY_RAW=RAW).returncode == 2
 
 
 def test_bad_or_missing_names_are_refused(tmp_path):
     _, walk = make_repo(tmp_path)
     assert run(walk, tmp_path, "10_carry_pipeline.sh", "build").returncode == 2
     assert run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW="my_data").returncode == 2
-    missing = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", KIT5_CARRY_RAW=RAW)
+    missing = run(walk, tmp_path, "10_carry_pipeline.sh", "train", KIT5_CARRY_RAW=RAW)
     assert missing.returncode == 1 and "Run build first" in missing.stderr
-    assert run(walk, tmp_path, "10_carry_pipeline.sh", "train", "cloud", KIT5_CARRY_RAW=RAW).returncode == 2
-    assert run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", "my_policy", KIT5_CARRY_RAW=RAW).returncode == 2
+    assert run(walk, tmp_path, "10_carry_pipeline.sh", "train", "my_policy", KIT5_CARRY_RAW=RAW).returncode == 2
+    assert run(walk, tmp_path, "10_carry_pipeline.sh", "train", "act_spiderpi_a", "act_spiderpi_b",
+               KIT5_CARRY_RAW=RAW).returncode == 2
     assert run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW,
                KIT5_CARRY_TRAIN_NAME="spiderpi_carry_x").returncode == 2
     assert run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW, KIT5_VAL_HOLD_OUT="1;rm").returncode == 2

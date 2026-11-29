@@ -16,4 +16,4 @@ ssh "$PI_HOST" "$PI_PYTHON -c 'import pygame' 2>/dev/null || $PI_PYTHON -m pip i
 ssh "$PI_HOST" "$PI_PYTHON -c 'import zmq, cv2, numpy; print(\"Pi OK: pyzmq\", zmq.__version__, \"opencv\", cv2.__version__)'"
 # A running boot pad keeps the old code until restarted (no stand-up on restart: once per boot).
 ssh "$PI_HOST" "systemctl is-active --quiet kit5-pad.service && { sudo -n systemctl restart kit5-pad.service && echo 'kit5-pad restarted with the new code' || echo 'kit5-pad keeps the old code until the next reboot (sudo needs a password)'; } || true"
-echo "Next: 01_vendor_mode.sh --kit5; probe/check; 03_calibrate.sh then 03_home.sh --set for measured HOME."
+echo "Next: 02_kit_check.sh, 03_calibrate.sh, then 03_home.sh --default for the measured HOME."

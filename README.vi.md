@@ -36,7 +36,6 @@ Repository không kèm model, dataset hay file hiệu chuẩn: bạn tự tạo 
 - **PC.** Ubuntu có card hoặc USB Wi-Fi, Internet để cài đặt. Nên có GPU NVIDIA để train; không có GPU vẫn chạy được test và suy luận (chậm hơn).
 - **Đường chạy.** Sàn phẳng, vạch băng keo đen dài khoảng 60 cm, vạch xuất phát, ô 5 × 5 cm ở đầu đường để đặt khối, cốc ở cuối vạch. Giữ ánh sáng và vị trí cốc như nhau trong suốt quá trình.
 - **Khối.** Khối 4 cm đỏ hoặc xanh lá, đặt thẳng ở tâm ô. Một lượt thành công khi khối vào cốc trong 120 s và không có người can thiệp.
-- **Tuỳ chọn.** Máy chủ GPU truy cập qua SSH, để train từ xa.
 
 Chạy từng code block trong đúng terminal (PC hoặc Pi, có ghi rõ). Dừng lại xử lý lỗi trước khi sang bước sau.
 
@@ -77,7 +76,7 @@ Lúc mới clone, `00_doctor.sh` báo thiếu calibration và HOME là bình th�
 
 Mỗi terminal mới: `conda activate spiderpi` trước khi chạy script. Không dùng conda: cài [uv](https://docs.astral.sh/uv/getting-started/installation/), `conda deactivate`, rồi chạy cùng script; venv được tạo ở `~/.local/share/kit5/lerobot` (`source ~/.local/share/kit5/lerobot/bin/activate`).
 
-**Cấu hình.** Mọi script đọc `kit5_arm_act/config.env`; script carry đọc thêm `kit5_walk_act/walk.env` và `kit5_walk_act/carry.env`. Giá trị mặc định đã khớp robot này: `PI_HOST="pi@192.168.149.1"` (hotspot của robot); `CAMERA_INDEX` do Bước 2 kiểm tra. Chỉ sửa khi train trên máy chủ: `TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` (máy chủ cài cùng môi trường bằng ba lệnh conda ở trên; `TRAIN_PY` là `bin/python` của môi trường đó).
+**Cấu hình.** Mọi script đọc `kit5_arm_act/config.env`; script carry đọc thêm `kit5_walk_act/walk.env` và `kit5_walk_act/carry.env`. Giá trị mặc định đã khớp robot này: `PI_HOST="pi@192.168.149.1"` (hotspot của robot); `CAMERA_INDEX` do Bước 2 kiểm tra.
 
 Làm xong mục này khi PC còn Internet, trước khi vào hotspot robot.
 
@@ -133,44 +132,50 @@ Script kiểm tra SSH và camera, cập nhật `PI_HOST` và `CAMERA_INDEX` tron
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
-Carry dùng lại môi trường Pi, file hiệu chuẩn và HOME của bài tay (arm task). Chạy từ thư mục gốc repository:
+Làm một lần, theo đúng thứ tự dưới đây, từ thư mục gốc repository. Lệnh trước chạy xong và đạt thì mới sang lệnh sau.
+
+Đầu tiên chép code lên Pi: script tạo `~/kit5` và môi trường Python trên Pi. Robot không cử động.
 
 ```bash
-bash kit5_arm_act/scripts/01_deploy_pi.sh           # code vào ~/kit5 trên Pi, venv có pyzmq + pygame
+bash kit5_arm_act/scripts/01_deploy_pi.sh
 ```
+
+Tiếp theo kiểm tra robot: SDK, dịch vụ của hãng, 5 servo tay (21–25), camera và pin. Robot không cử động. Chỉ đi tiếp khi mọi mục đều đạt.
 
 ```bash
-bash kit5_arm_act/scripts/02_kit_check.sh           # SDK, dịch vụ của hãng, servo 21-25, camera, pin (không cử động)
+bash kit5_arm_act/scripts/02_kit_check.sh
 ```
+
+Sau khi `02_kit_check.sh` đạt, hiệu chuẩn tay robot. **ĐỠ TAY ROBOT:** sau khi chạy lệnh, servo tay nhả lực; lần lượt đưa từng khớp trong 5 khớp tới hai đầu tầm xoay theo hướng dẫn trên terminal. Giới hạn khớp đo được lưu ở `kit5_arm_act/calibration/spiderpi_kit5.json`.
 
 ```bash
-bash kit5_arm_act/scripts/03_calibrate.sh           # ĐỠ TAY: servo nhả lực, đưa từng khớp hết tầm
+bash kit5_arm_act/scripts/03_calibrate.sh
 ```
+
+Sau đó lưu HOME, tư thế đầu mỗi lượt. Tay tự di chuyển tới HOME cố định `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper): camera nhìn xuống ô đặt khối, kẹp mở. Dọn vùng quanh tay rồi Enter để chạy. Script kiểm tra tay không chùng quá 20 xung và mở camera trên PC; thấy ô đặt khối thì Enter để lưu. HOME cố định giữ góc camera và vị trí gắp giống dữ liệu mẫu, nên không đặt tay bằng tay.
 
 ```bash
-bash kit5_arm_act/scripts/03_home.sh --set          # xem camera, đặt tay, Enter lưu HOME đã đo
+bash kit5_arm_act/scripts/03_home.sh --default
 ```
+
+Script lưu `kit5_arm_act/calibration/task_home.json` và đặt `HOME_VERIFIED="true"` trong `config.env`. Nếu script báo lệch quá 20 xung hoặc ngoài giới hạn khớp, kiểm tra lại hiệu chuẩn và servo tay.
+
+Cuối cùng cho Pi khởi động vào pad KIT5 thay cho chương trình tay cầm của hãng. Lệnh chỉ tắt tự khởi động của dịch vụ `joystick`/`spiderpi` của hãng, không xoá (`--boot-vendor` bật lại). `sudo` trên Pi có thể hỏi mật khẩu (`raspberrypi`).
 
 ```bash
-bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # một lần: Pi khởi động vào pad KIT5 thay cho chương trình của hãng
+bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5
 ```
-
-- `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`; `03_home.sh --set` ghi `calibration/task_home.json` và đặt `HOME_PULSES`, `HOME_VERIFIED="true"` trong `config.env`.
-- `--boot-kit5` chỉ tắt tự khởi động của dịch vụ `joystick`/`spiderpi` của hãng, không xoá; `--boot-vendor` bật lại. `sudo` trên Pi có thể hỏi mật khẩu.
-
-> [!IMPORTANT]
-> Chỉ sang bước sau khi `02_kit_check.sh` đạt và đã lưu hiệu chuẩn, HOME đo trên chính robot này.
 
 ## 4. HOME carry và boot pad
 
-Từ đây mọi lệnh chạy trong `kit5_walk_act/`:
+Từ đây mọi lệnh chạy trong `kit5_walk_act/`. Đầu tiên chép code walk/carry lên Pi (`~/kit5walk`, không đụng `~/kit5`):
 
 ```bash
 cd kit5_walk_act
-bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit5walk (không đụng ~/kit5)
+bash scripts/01_deploy_pi.sh
 ```
 
-**HOME carry** là tư thế mang khối khi đi, camera nhìn xuống ô đặt khối. `carry_set_home.py` đưa tay tới tư thế đích, lấy trung bình phản hồi servo trong 1 s rồi lưu `calibration/carry_home.json` và một ảnh camera trong `evidence/carry/`. Tool từ chối tư thế bị chùng quá 20 xung. Tư thế `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper) là giá trị dùng trên robot này; nếu tay của bạn chạm giới hạn khớp, chọn tư thế khác.
+Tiếp theo lưu HOME carry. Bài carry có file HOME riêng (`calibration/carry_home.json`) với cùng tư thế `499,470,60,240,111`: tư thế đầu mỗi lượt, và cũng là tư thế tay quay về khi nhấn START sau khi gắp (kẹp vẫn đóng giữ khối) để robot bắt đầu đi. Bật host; tool đưa tay tới tư thế này, đo phản hồi servo trong 1 s, lưu file cùng một ảnh camera trong `evidence/carry/`; rồi tắt host:
 
 ```bash
 bash scripts/04_start_host.sh --bg
@@ -178,11 +183,13 @@ python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
 bash scripts/04_start_host.sh --stop
 ```
 
-Xem ảnh đã lưu: phải thấy ô đặt khối và kẹp đang mở; nếu chưa, đổi `--goal` và chạy lại. Giá trị `HOME_PULSES` trong `carry.env` phải trùng tư thế đã lưu (script từ chối nếu khác). Chép HOME carry lên Pi và cài boot pad carry:
+Xem ảnh đã lưu: phải thấy ô đặt khối và kẹp đang mở. `HOME_PULSES` trong `carry.env` đã là `499,470,60,240,111`, không cần sửa.
+
+Sau đó chép HOME carry lên Pi và cài boot pad carry (bật robot là dùng được tay cầm: START → tay về HOME giữ kẹp → đi):
 
 ```bash
-KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # chép thêm calibration/carry_home.json
-KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: START -> HOME giữ kẹp -> đi
+KIT5_TASK=carry bash scripts/01_deploy_pi.sh
+KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
 bash scripts/02_boot_pad.sh --status
 ```
 
@@ -253,10 +260,12 @@ Kết quả: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), tạ
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train            # train trên PC này; KIT5_CARRY_RAW vẫn đang đặt
+bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda   # KIT5_CARRY_RAW vẫn đang đặt
 ```
 
-Mỗi lần train có tên run kèm ngày giờ, ví dụ `act_spiderpi_carry_20261129_1430`, nên train nhiều lần trong ngày không bị trùng. Tên run mới nhất được ghi vào `outputs/train/latest_carry_run.txt`; `select` dùng run này nếu không chỉ định. Muốn tự đặt tên: `bash scripts/10_carry_pipeline.sh train local act_spiderpi_<tên>`.
+Hai cờ này là giá trị mặc định của dự án, ghi ra để dễ đổi ngay trên lệnh: `--steps=10000` để chạy thử nhanh, `--policy.device=cpu` khi PC không có GPU NVIDIA (chậm hơn nhiều). Cờ `lerobot-train` khác cũng được chuyển tiếp, ví dụ `--batch_size=4` nếu GPU hết bộ nhớ.
+
+Mỗi lần train có tên run kèm ngày giờ, ví dụ `act_spiderpi_carry_20261129_1430`, nên train nhiều lần trong ngày không bị trùng. Tên run mới nhất được ghi vào `outputs/train/latest_carry_run.txt`; `select` dùng run này nếu không chỉ định. Muốn tự đặt tên: `bash scripts/10_carry_pipeline.sh train act_spiderpi_<tên> --steps=40000`.
 
 **Cấu hình** (ACT trong LeRobot 0.6.2): ResNet18 (ImageNet), dim 512, 4 lớp encoder / 1 lớp decoder, VAE latent 32, trọng số KL 10; chunk 100, `n_action_steps` 20; 40 000 bước, batch 8, lr 1e-5, weight decay 1e-4, seed 1000; checkpoint mỗi 5 000 bước (8 checkpoint).
 
@@ -265,9 +274,6 @@ Mỗi lần train có tên run kèm ngày giờ, ví dụ `act_spiderpi_carry_20
 - `outputs/train/<run>/`: checkpoint, `train.log`, `curves.png`;
 - `evidence/04_dataset/split_<run>.csv`: lượt nào là train, lượt nào là val;
 - `evidence/05_training/<run>_input.json`: dataset và setup gắn với lần train.
-
-> [!NOTE]
-> **Tuỳ chọn: máy chủ GPU** (`TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` trong `config.env`): `bash scripts/10_carry_pipeline.sh train start`, theo dõi bằng `... status`, xong thì `... fetch` để chép checkpoint về trước Bước 10. Xem [hướng dẫn train từ xa](docs/CARRY_GUIDE.vi.md#9-train-act).
 
 Mở terminal mới thì activate môi trường, `cd kit5_walk_act` và đặt lại `KIT5_CARRY_RAW`.
 
@@ -347,7 +353,7 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 |---|---|
 | `Pi ... not reachable` | Robot đã bật và Pi đã khởi động (~40 s), PC đang ở `HW-54001210`; chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc |
 | Wi-Fi rớt từng lúc | Kiểm tra Bước 2.2 trên Pi (`systemctl is-enabled wifi.service` phải là `disabled`) và tiết kiệm pin đã tắt trên PC (Bước 2.3) |
-| `config.env and measured task_home.json differ` | Chạy `03_home.sh --capture` (bài tay), hoặc sửa `HOME_PULSES` trong `carry.env` cho khớp `calibration/carry_home.json` |
+| `config.env and measured task_home.json differ` | Từ thư mục gốc chạy lại `bash kit5_arm_act/scripts/03_home.sh --default`; với carry, `HOME_PULSES` trong `carry.env` phải khớp `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop` rồi chạy lại lệnh |
 | `Wrong feature order or shape: action` | Môi trường đang lấy plugin từ checkout khác: chạy lại `00_setup_pc.sh` từ checkout này |
 | Setup contract không khớp | Bước đi, HOME, camera hoặc FPS khác dataset/checkpoint: dùng đúng giá trị cũ, hoặc thu dataset mới |

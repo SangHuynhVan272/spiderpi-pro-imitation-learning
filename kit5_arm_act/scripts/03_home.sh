@@ -3,16 +3,26 @@
 # --set (default): hold arm, Enter releases 21-24, place arm, Enter saves/holds; legs untouched.
 # --capture: save current held pose without torque release. --camera: preview only. --view: reopen viewer.
 # --capture --candidate FILE: pause KitPad before host handoff, guard all five positions, resume after verified sync.
+# --default [B,S,E,W,G]: drive the arm to the fixed HOME (default 499,470,60,240,111, the pose of the reference
+#   dataset), check the real feedback and camera view, Enter saves it; no torque release, no hand placement.
+DEFAULT_HOME="499,470,60,240,111"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 MODE="${1:---set}"
 [[ "$MODE" != --relax ]] || MODE=--set
 case "$MODE" in
   --view) exec xdg-open "http://127.0.0.1:${HOME_VIEW_PORT:-8085}/" ;;
-  --set|--capture|--camera) ;;
-  *) echo 'Usage: 03_home.sh --set [--release-gripper] | --capture [--candidate FILE] | --camera | --view' >&2; exit 1 ;;
+  --set|--capture|--camera|--default) ;;
+  *) echo 'Usage: 03_home.sh --default [B,S,E,W,G] | --set [--release-gripper] | --capture [--candidate FILE] | --camera | --view' >&2; exit 1 ;;
 esac
 EXTRA=""
+PI_MODE="${MODE#--}"
 if (( $# )); then shift; fi
+if [[ "$MODE" == --default ]]; then
+  goal="${1:-$DEFAULT_HOME}"; (( $# )) && shift
+  [[ "$goal" =~ ^[0-9]+(,[0-9]+){4}$ ]] || { echo 'HOME: 5 pulses base,shoulder,elbow,wrist,gripper, e.g. 499,470,60,240,111' >&2; exit 1; }
+  [[ -f "$CALIB_FILE" ]] || { echo "Missing $CALIB_FILE: run 03_calibrate.sh first." >&2; exit 1; }
+  PI_MODE=goto EXTRA="--goal $goal --home-tolerance-pulses ${HOME_TOLERANCE_PULSES:-20}"
+fi
 CANDIDATE=""
 while (( $# )); do
   case "$1" in
@@ -87,7 +97,7 @@ if [[ "${KIT5_HOME_OPEN_VIEW:-1}" == 1 ]]; then open_view & VIEW_PID=$!; fi
 echo "Camera viewer on PC: http://127.0.0.1:$WEB_PORT/"
 REMOTE_CAL="~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/$ROBOT_ID.json"
 ssh -t -o ExitOnForwardFailure=yes -L "127.0.0.1:$WEB_PORT:127.0.0.1:$WEB_PORT" "$PI_HOST" \
-  "cd ~/$PI_DIR && exec $PI_PYTHON setup_home.py --mode ${MODE#--} --sdk-path '$SDK_PATH' --serial-port '$SERIAL_PORT' --camera '$CAMERA_INDEX' --web-port $WEB_PORT --calibration-file $REMOTE_CAL --legs ${LEGS_MODE:-stand} --setup-id ${SETUP_ID:-factory_stand} $EXTRA"
+  "cd ~/$PI_DIR && exec $PI_PYTHON setup_home.py --mode $PI_MODE --sdk-path '$SDK_PATH' --serial-port '$SERIAL_PORT' --camera '$CAMERA_INDEX' --web-port $WEB_PORT --calibration-file $REMOTE_CAL --legs ${LEGS_MODE:-stand} --setup-id ${SETUP_ID:-factory_stand} $EXTRA"
 if [[ "$MODE" != --camera ]]; then
   mkdir -p "$KIT_DIR/calibration"
   scp -q "$PI_HOST:$PI_DIR/task_home.json" "$KIT_DIR/calibration/task_home_from_pi.json"

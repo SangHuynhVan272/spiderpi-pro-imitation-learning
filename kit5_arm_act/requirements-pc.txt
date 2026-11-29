@@ -6,5 +6,5 @@ pyzmq>=26,<28
 pygame>=2.5.1,<2.7
 pytest>=8,<10
 imageio-ffmpeg>=0.6,<0.7
-# lerobot-train needs accelerate, which lerobot[core_scripts] does not pull in (found 15/11/2026; the course training server used 1.14.0).
+# lerobot-train needs accelerate, which lerobot[core_scripts] does not pull in (found 15/11/2026; tested with 1.14.0).
 accelerate>=1.14,<2

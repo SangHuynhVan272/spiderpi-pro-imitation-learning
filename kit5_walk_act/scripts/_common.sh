@@ -107,17 +107,17 @@ stamp() { date +%Y%m%d_%H%M%S; }
 HOST_LOG="~/$PI_DIR/host.log"
 require_measured_setup() {
   [[ -f "$CALIB_FILE" ]] || { echo "Missing $CALIB_FILE; run 03_calibrate.sh first." >&2; return 1; }
-  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run 03_home.sh --set (or --capture) to save measured HOME on Pi and PC.' >&2; return 1; }
+  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run kit5_arm_act/scripts/03_home.sh --default to save the measured HOME on Pi and PC.' >&2; return 1; }
   "$PY" - "$CALIB_FILE" "$HOME_FILE" "$HOME_PULSES" <<'PY'
 import json,sys
 from lerobot_robot_spiderpi.home import JOINTS,validate_home
 from lerobot_robot_spiderpi.hardware import load_limits
 with open(sys.argv[2]) as stream: record=json.load(stream)
 if not record.get('operator_selected') or record.get('source')!='real_servo_feedback_operator_selected':
-    raise SystemExit('HOME has not been measured/selected on the real robot. Run 03_home.sh --set.')
+    raise SystemExit('HOME has not been measured on the real robot. Run kit5_arm_act/scripts/03_home.sh --default.')
 home=validate_home(record['home'],load_limits(sys.argv[1]))
 if ','.join(str(home[j]) for j in JOINTS)!=sys.argv[3]:
-    raise SystemExit('config.env and measured task_home.json differ. Run 03_home.sh --capture to sync.')
+    raise SystemExit('config.env and measured task_home.json differ. Run kit5_arm_act/scripts/03_home.sh --default again.')
 PY
 }
 prepare_expected_setup() {
