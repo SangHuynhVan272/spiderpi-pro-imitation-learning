@@ -89,7 +89,7 @@ PC kết nối thẳng vào hotspot của Raspberry Pi trên robot: SSID `HW-540
 
 1. Bật robot, chờ khoảng 40 s để Pi khởi động.
 2. Trên PC, mở menu Wi-Fi và kết nối `HW-54001210` bằng mật khẩu Wi-Fi của robot (mặc định của hãng: `hiwonder`).
-3. Mở terminal trên PC và SSH vào Pi: `ssh pi@192.168.149.1` (mật khẩu đăng nhập Pi theo tài liệu của hãng).
+3. Mở terminal trên PC và SSH vào Pi: `ssh pi@192.168.149.1` (user `pi`, mật khẩu mặc định `raspberrypi`; khác với mật khẩu Wi-Fi). Sau bước `ssh-copy-id` ở mục 2.3, SSH không hỏi mật khẩu nữa.
 
 ### 2.2 Cố định hotspot trên Pi (một lần)
 

@@ -89,7 +89,7 @@ The PC joins the Raspberry Pi's own hotspot on the robot: SSID `HW-54001210`, Pi
 
 1. Power the robot and wait about 40 s for the Pi to boot.
 2. On the PC, open the Wi-Fi menu and join `HW-54001210` with the robot's Wi-Fi password (vendor default: `hiwonder`).
-3. Open a terminal on the PC and SSH into the Pi: `ssh pi@192.168.149.1` (Pi login password from the vendor documentation).
+3. Open a terminal on the PC and SSH into the Pi: `ssh pi@192.168.149.1` (user `pi`, default password `raspberrypi`; not the Wi-Fi password). After `ssh-copy-id` in step 2.3, SSH no longer asks for it.
 
 ### 2.2 Fix the hotspot on the Pi (once)
 

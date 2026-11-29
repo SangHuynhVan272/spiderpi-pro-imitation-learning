@@ -77,7 +77,7 @@ fi
 # accept-new: a DHCP address change must not stop the check; a CHANGED key for a known address still fails.
 if ! info=$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$PI_USER@$IP" \
       'echo "$(hostname) | $(tr -d "\0" < /proc/device-tree/model) | Python $(python3 -V 2>&1 | cut -d" " -f2)"'); then
-  echo "SSH to $PI_USER@$IP failed. First time on this PC: ssh-copy-id $PI_USER@$IP (password from the Hiwonder manual)." >&2
+  echo "SSH to $PI_USER@$IP failed. First time on this PC: ssh-copy-id $PI_USER@$IP (Pi password, default 'raspberrypi')." >&2
   exit 1
 fi
 echo "$info"

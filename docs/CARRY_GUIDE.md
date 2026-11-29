@@ -126,7 +126,7 @@ Each session: power the robot, wait about 40 s until the PC is on the hotspot, t
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-**Both options, first time on a PC:** install your SSH key.
+**Both options, first time on a PC:** install your SSH key (Pi user `pi`, default password `raspberrypi`).
 
 ```bash
 ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found

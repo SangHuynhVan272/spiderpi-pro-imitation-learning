@@ -126,7 +126,7 @@ Mỗi buổi: bật robot, chờ khoảng 40 s tới khi PC vào được hotspo
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-**Cả hai cách, lần đầu trên một PC:** cài khoá SSH.
+**Cả hai cách, lần đầu trên một PC:** cài khoá SSH (user `pi`, mật khẩu mặc định `raspberrypi`).
 
 ```bash
 ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
