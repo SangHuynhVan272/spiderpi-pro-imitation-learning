@@ -9,19 +9,24 @@ case "$mode" in
   --help|-h)
     printf '%s\n' 'verify                      Check the selected checkpoint and HOME on the PC.' \
       'offline DIR                 Score the selected checkpoint again on the validation episodes.' \
-      'demo                        One trial, red or green block as you like; logged to evidence/06_eval/demo_trials.csv.' \
+      'demo [--N]                  N trials (default 1), red or green block as you like, then a summary table;' \
+      '                            logged to evidence/06_eval/demo_YYYYMMDD_HHMMSS/ (one folder per session).' \
       'robot [RED|GREEN] [chunk1|chunk5|chunk10|tegrasp5]  Fixed layouts of eval/layouts_carry.csv; default tegrasp5.'
     exit 0 ;;
   verify|offline|robot|demo) shift || true ;;
-  *) echo 'Use verify, offline DIR, demo or robot [RED|GREEN] [chunk1|chunk5|chunk10|tegrasp5].' >&2; exit 2 ;;
+  *) echo 'Use verify, offline DIR, demo [--N] or robot [RED|GREEN] [chunk1|chunk5|chunk10|tegrasp5].' >&2; exit 2 ;;
 esac
 
 export KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_eval  # any spiderpi_carry_* name: carry gait (_common.sh)
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
-# Default: the selection written by 10_carry_pipeline.sh select for its default policy act_spiderpi_carry.
+# Default: the last selection written by 10_carry_pipeline.sh select (its path is in latest_carry_selection.txt).
 # Another run: KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json
-selection="${KIT5_CARRY_SELECTION:-$KIT_DIR/evidence/07_offline/carry_select/selection.json}"
-[[ -f "$selection" ]] || { echo "No checkpoint selection at $selection: run 10_carry_pipeline.sh train and select first." >&2; exit 1; }
+latest="$KIT_DIR/evidence/07_offline/latest_carry_selection.txt"
+selection="${KIT5_CARRY_SELECTION:-}"
+if [[ -z "$selection" && -f "$latest" ]]; then selection="$KIT_DIR/$(head -n 1 "$latest")"; fi
+[[ -n "$selection" && -f "$selection" ]] || {
+  echo "No checkpoint selection (${selection:-$latest}): run 10_carry_pipeline.sh train and select first." >&2; exit 1; }
+printf '%s\n' "Selection: ${selection#"$KIT_DIR/"}"
 read -r policy step variant weights dataset split < <("$PY" - "$selection" <<'PY'
 import json, re, sys
 from pathlib import Path
@@ -53,7 +58,14 @@ case "$mode" in
       --input "$KIT_DIR/evidence/05_training/${policy}_input.json" \
       --split "$KIT_DIR/evidence/04_dataset/$split" --out "$1" --step "$step" --variants "$variant" ;;
   robot|demo)
-    [[ "$mode" == robot || $# == 0 ]] || { echo 'demo takes no arguments.' >&2; exit 2; }
+    trials=1
+    if [[ "$mode" == demo ]]; then
+      [[ $# -le 1 ]] || { echo 'demo [--N], e.g. demo --10' >&2; exit 2; }
+      if [[ $# == 1 ]]; then
+        [[ "$1" =~ ^-{0,2}([1-9][0-9]?)$ ]] || { echo 'demo [--N] with N from 1 to 99, e.g. demo --10' >&2; exit 2; }
+        trials="${BASH_REMATCH[1]}"; shift
+      fi
+    fi
     [[ $# -le 2 ]] || exit 2
     if [[ $# -ge 1 && ! "$1" =~ ^(RED|GREEN)$ ]]; then
       echo 'Layout: RED or GREEN (straight block in the centre of the square).' >&2
@@ -92,40 +104,27 @@ case "$mode" in
     export KIT5_CARRY_START_REGION='0.26 0 0.71 0.47'
     export KIT5_EVAL_LAYOUTS="$KIT_DIR/eval/layouts_carry.csv"
     if [[ "$mode" == demo ]]; then
-      # One trial for demos and teaching, without layout codes. Same robot settings as above; the policy only sees the
-      # camera, so the block may be red or green. Each trial gets the next id DEMO01, DEMO02 ... in its own file (not
-      # mixed with evaluation trials); the colour actually used is asked after the trial.
-      csv="${KIT5_WALK_TRIALS_CSV:-$KIT_DIR/evidence/06_eval/demo_trials.csv}"
-      id="$("$PY" - "$csv" <<'PY'
-import csv, sys
-from pathlib import Path
-path = Path(sys.argv[1])
-rows = list(csv.DictReader(path.open())) if path.is_file() else []
-print(f"DEMO{1 + sum(r.get('layout', '').startswith('DEMO') for r in rows):02d}")
-PY
-)"
-      mkdir -p "$KIT_DIR/logs" "$(dirname "$csv")"
-      layouts="$KIT_DIR/logs/demo_layout.csv"
-      printf '%s\n' 'layout,start,heading,cell,block,color' "$id,centre,straight,centre of 5x5 cell,straight,any" > "$layouts"
-      export KIT5_EVAL_LAYOUTS="$layouts" KIT5_WALK_TRIALS_CSV="$csv"
-      printf '%s\n' "Demo $id -> $csv"
-      bash "$KIT_DIR/scripts/09_eval_walk.sh" "$step" --only "$id"
-      grep -q ",$id," "$csv" 2>/dev/null || exit 0  # stopped with q before the trial: nothing logged
-      while read -rp "Block colour used? [r = red, g = green]: " c; do [[ "$c" == r || "$c" == g ]] && break; done
-      "$PY" - "$csv" "$id" "$([[ "$c" == r ]] && echo red || echo green)" <<'PY'
-import csv, sys
-path, layout, color = sys.argv[1:4]
-with open(path, newline='') as f:
-    reader = csv.DictReader(f)
-    fields, rows = reader.fieldnames, list(reader)
-for row in rows:
-    if row['layout'] == layout:
-        row['color'] = color
-with open(path, 'w', newline='') as f:
-    writer = csv.DictWriter(f, fieldnames=fields)
-    writer.writeheader()
-    writer.writerows(rows)
-PY
+      # Demo session: N trials in a row without layout codes, same robot settings as above. The policy only sees the
+      # camera, so the block may be red or green; the colour actually used is asked after each trial. Every session
+      # gets its own dated folder (trials.csv, one trace folder per trial, summary.txt).
+      session="${KIT5_DEMO_DIR:-$KIT_DIR/evidence/06_eval/demo_$(date +%Y%m%d_%H%M%S)}"
+      mkdir -p "$session"
+      layouts="$session/layouts.csv"
+      echo 'layout,start,heading,cell,block,color' > "$layouts"
+      for ((i = 1; i <= trials; i++)); do
+        printf 'DEMO%02d,centre,straight,centre of 5x5 cell,straight,any\n' "$i" >> "$layouts"
+      done
+      export KIT5_EVAL_LAYOUTS="$layouts" KIT5_WALK_TRIALS_CSV="$session/trials.csv" KIT5_EVAL_DIR="$session"
+      export KIT5_EVAL_NO_SUMMARY=1
+      printf '%s\n' "Demo session: $trials trial(s) -> ${session#"$KIT_DIR/"}"
+      for ((i = 1; i <= trials; i++)); do
+        id="$(printf 'DEMO%02d' "$i")"
+        printf '\n%s\n' "---- Trial $i of $trials ($id) ----"
+        bash "$KIT_DIR/scripts/09_eval_walk.sh" "$step" --only "$id" || true
+        grep -q ",$id," "$session/trials.csv" 2>/dev/null || { echo "Stopped before $id."; break; }  # q: no trial logged
+      done
+      echo
+      "$PY" "$KIT_DIR/tools/walk_trial_log.py" tally "$session/trials.csv" --planned "$trials" | tee "$session/summary.txt"
       exit 0
     fi
     if [[ $# -ge 1 ]]; then  # one layout: each run goes to the next file _r1, _r2 ... (09 skips a logged layout)

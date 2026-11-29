@@ -3,10 +3,13 @@
 # score every checkpoint offline. The robot run stays in 11_carry_eval.sh.
 #   bash scripts/10_carry_pipeline.sh build                 relabel + mask the recorded episodes
 #   bash scripts/10_carry_pipeline.sh train [local|start] [POLICY]   08_train.sh with the carry settings
+#   bash scripts/10_carry_pipeline.sh status | fetch        follow / copy back a train start run (GPU server)
 #   bash scripts/10_carry_pipeline.sh select [POLICY]       all checkpoints x 6 inference variants on the val split
 # Set KIT5_CARRY_RAW=spiderpi_carry_<name> (the KIT5_DATASET_NAME you recorded with) for every command. All its
 # episodes are used; LeRobot holds out the last 20 % for validation unless KIT5_VAL_HOLD_OUT=1,7,... names them
 # (episode numbers of the training dataset).
+# Each train gets its own run name with the date and time, act_spiderpi_carry_YYYYMMDD_HHMM (or POLICY), so runs of
+# one day never collide. status, fetch and select use the last run started here unless POLICY is given.
 set -euo pipefail
 
 RAW="${KIT5_CARRY_RAW:-}"
@@ -18,7 +21,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 TRAIN_NAME="${KIT5_CARRY_TRAIN_NAME:-${RAW}_intent_nogaitstate}"
 VAL="${KIT5_VAL_HOLD_OUT:-}"  # empty: LeRobot's default split (EVAL_SPLIT in config.env)
 VARIANTS="te,chunk1,chunk5,chunk10,chunk20,tegrasp5"
-DEFAULT_POLICY="act_spiderpi_carry"
+LATEST="$KIT_DIR/outputs/train/latest_carry_run.txt"  # name of the last run started by train
+LATEST_SELECTION="$KIT_DIR/evidence/07_offline/latest_carry_selection.txt"  # read by 11_carry_eval.sh
+last_run() {
+  [[ -f "$LATEST" ]] || { echo "No carry run yet: bash scripts/10_carry_pipeline.sh train" >&2; exit 1; }
+  head -n 1 "$LATEST"
+}
 
 valid_name() { [[ "$1" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid name: $1" >&2; exit 2; }; }
 valid_name "$TRAIN_NAME"
@@ -42,26 +50,37 @@ case "$mode" in
     printf '%s\n' "Training dataset: $out" "Next: KIT5_CARRY_RAW=$RAW bash scripts/10_carry_pipeline.sh train" ;;
   train)
     [[ $# -le 2 ]] || exit 2
-    where="${1:-local}" policy="${2:-$DEFAULT_POLICY}"
+    where="${1:-local}" policy="${2:-act_spiderpi_carry_$(date +%Y%m%d_%H%M)}"
     [[ "$where" == local || "$where" == start ]] || { echo 'train local (this PC) or train start (GPU server TRAIN_HOST).' >&2; exit 2; }
     valid_name "$policy"; [[ "$policy" == act_spiderpi_* ]] || { echo 'POLICY must start with act_spiderpi_.' >&2; exit 2; }
     [[ -f "$KIT_DIR/data/$TRAIN_NAME/meta/info.json" ]] || { echo "Run build first (no data/$TRAIN_NAME)." >&2; exit 1; }
     # carry.env: 40 000 steps; config.env: batch 8; 08_train.sh: ACT chunk 100, 20 action steps, seed 1000.
+    [[ ! -e "$KIT_DIR/outputs/train/$policy" ]] || { echo "outputs/train/$policy exists: give another POLICY." >&2; exit 1; }
+    mkdir -p "$(dirname "$LATEST")"
+    echo "$policy" > "$LATEST"
+    printf '%s\n' "Run: $policy (outputs/train/$policy)"
     export KIT5_DATASET_ROOT="$KIT_DIR/data/$TRAIN_NAME" KIT5_POLICY_NAME="$policy" KIT5_VAL_HOLD_OUT="$VAL"
     exec bash "$KIT_DIR/scripts/08_train.sh" "$where" ;;
+  status|fetch)
+    [[ $# -le 1 ]] || exit 2
+    policy="${1:-$(last_run)}"; valid_name "$policy"
+    export KIT5_POLICY_NAME="$policy"
+    exec bash "$KIT_DIR/scripts/08_train.sh" "$mode" ;;
   select)
     [[ $# -le 1 ]] || exit 2
-    policy="${1:-$DEFAULT_POLICY}"; valid_name "$policy"
+    policy="${1:-$(last_run)}"; valid_name "$policy"
     run="$KIT_DIR/outputs/train/$policy" input="$KIT_DIR/evidence/05_training/${policy}_input.json"
     split="$KIT_DIR/evidence/04_dataset/split_$policy.csv" out="$KIT_DIR/evidence/07_offline/${policy#act_spiderpi_}_select"
     for f in "$run/checkpoints" "$input" "$split"; do
-      [[ -e "$f" ]] || { echo "Missing $f (train first; after train start: KIT5_TASK=carry KIT5_POLICY_NAME=<policy> bash scripts/08_train.sh fetch)" >&2; exit 1; }
+      [[ -e "$f" ]] || { echo "Missing $f (train first; after train start: bash scripts/10_carry_pipeline.sh fetch $policy)" >&2; exit 1; }
     done
     dataset="$("$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["dataset_name"])' "$input")"
     valid_name "$dataset"
     "$PY" "$KIT_DIR/tools/compare_carry_checkpoints.py" "$run" "$KIT_DIR/data/$dataset" --input "$input" \
       --split "$split" --out "$out" --variants "$VARIANTS" --device "${KIT5_SELECT_DEVICE:-cuda}"
-    printf '%s\n' "Selection: $out/selection.json" \
-      "Robot: KIT5_CARRY_SELECTION=$out/selection.json bash scripts/11_carry_eval.sh demo" ;;
-  *) sed -n '2,9p' "$0"; exit 2 ;;
+    mkdir -p "$(dirname "$LATEST_SELECTION")"
+    echo "${out#"$KIT_DIR/"}/selection.json" > "$LATEST_SELECTION"
+    printf '%s\n' "Selection: $out/selection.json (now the default of 11_carry_eval.sh)" \
+      "Robot: bash scripts/11_carry_eval.sh verify, then bash scripts/11_carry_eval.sh demo" ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
 esac

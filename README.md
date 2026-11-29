@@ -2,52 +2,50 @@
 
 [Tiếng Việt](README.vi.md)
 
-Learn pick-and-place with locomotion on the Hiwonder SpiderPi Pro using teleoperated demonstrations and [LeRobot](https://github.com/huggingface/lerobot). This README takes you from a fresh installation to collecting your own demonstrations, training an ACT policy and evaluating it on the physical robot.
+Learn a pick-and-place task combined with walking on the Hiwonder SpiderPi Pro from teleoperated demonstrations and [LeRobot](https://github.com/huggingface/lerobot). This README goes from installation to data collection, ACT training and evaluation on the real robot.
 
-**Task:** Pick up a block, return the arm to a carry pose, walk along a line and place the block in a cup.
+**Task:** grasp a block, bring the arm to the carry pose, walk along a line and drop the block into a cup.
 
-**Workflow:** Setup → Connect → Calibrate → Teleoperate → Record → Prepare dataset → Train ACT → Select checkpoint → Deploy and evaluate.
+**Workflow:** Install → Connect → Calibrate → Teleoperate → Record → Build dataset → Train ACT → Select checkpoint → Evaluate on the robot.
 
-No pretrained model is required. Datasets, trained checkpoints and measured calibration files are generated locally and are not included in this repository.
+The repository ships no model, dataset or calibration file: you create them on your own machine.
 
 ## Contents
 
-0. [Before you begin](#0-before-you-begin)
+0. [Before you start](#0-before-you-start)
 1. [PC setup](#1-pc-setup)
 2. [Connect over Wi-Fi (default)](#2-connect-over-wi-fi-default)
-3. [Robot setup: deploy, calibrate, HOME](#3-robot-setup-deploy-calibrate-home)
+3. [Robot setup: deploy, calibration, HOME](#3-robot-setup-deploy-calibration-home)
 4. [Carry HOME and boot pad](#4-carry-home-and-boot-pad)
-5. [Teleoperation](#5-teleoperation)
+5. [Gamepad controls](#5-gamepad-controls)
 6. [Record demonstrations](#6-record-demonstrations)
-7. [Review the episodes](#7-review-the-episodes)
+7. [Review episodes](#7-review-episodes)
 8. [Build the training dataset](#8-build-the-training-dataset)
 9. [Train ACT](#9-train-act)
-10. [Choose a checkpoint offline](#10-choose-a-checkpoint-offline)
-11. [Robot evaluation](#11-robot-evaluation)
-12. [Policy and execution architecture](#12-policy-and-execution-architecture)
-13. [Evaluate your own trained policy](#13-evaluate-your-own-trained-policy)
+10. [Offline checkpoint selection](#10-offline-checkpoint-selection)
+11. [Evaluate on the robot](#11-evaluate-on-the-robot)
+12. [Policy and execution](#12-policy-and-execution)
+13. [Reporting results](#13-reporting-results)
 14. [Troubleshooting](#14-troubleshooting)
-15. [Repository structure](#15-repository-structure)
+15. [Repository layout](#15-repository-layout)
 16. [License](#16-license)
 
-## 0. Before you begin
+## 0. Before you start
 
-- **Robot.** A SpiderPi Pro hexapod (18 leg servos and a 5-DoF arm on servos 21–25) running the vendor Raspberry Pi image and SDK. Default user `pi`; SDK in `/home/pi/spiderpi/spiderpi_sdk/common_sdk`. You also need the arm camera and the vendor USB gamepad receiver plugged into the Pi.
-- **PC.** Ubuntu with an NVIDIA GPU recommended for ACT training, a Wi-Fi card or USB Wi-Fi adapter, and Internet access for installation. CPU can run the tests and slower inference. Wi-Fi via the robot hotspot is the default connection in this README; Ethernet is optional.
-- **Track.** A flat floor, a black tape line about 60 cm long, a start line, a 5 × 5 cm square marked at the start for the block, and a cup at the end of the line. Keep the lighting and the cup position the same throughout.
-- **Optional.** A GPU server reachable by SSH, for `train start`.
+- **Robot.** SpiderPi Pro (18 leg servos, 5-DoF arm on servos 21–25) running the vendor Raspberry Pi image and SDK. User `pi`, SDK at `/home/pi/spiderpi/spiderpi_sdk/common_sdk`. The arm camera and the vendor USB gamepad receiver are plugged into the Pi.
+- **PC.** Ubuntu with built-in or USB Wi-Fi and Internet access for installation. An NVIDIA GPU is recommended for training; without one, tests and inference still run (slower).
+- **Track.** Flat floor, a black tape line about 60 cm long, a start line, a 5 × 5 cm cell at the start for the block, and a cup at the end of the line. Keep the lighting and the cup position the same throughout.
+- **Block.** A 4 cm red or green block, placed straight in the centre of the cell. A trial succeeds when the block ends in the cup within 120 s with no human intervention.
+- **Optional.** A GPU server reachable over SSH for remote training.
 
-**Task setup.** Use a 4 cm block (red or green) placed straight in the centre of the marked square. The robot starts on the line facing the cup. A trial succeeds if the block reaches the cup within 120 s without human intervention. Keep the robot's working area clear.
-
-> [!NOTE]
-> Copyable code blocks are for commands in the main Wi-Fi / local-training workflow. Run one block at a time, in the stated PC or Pi terminal. Inline commands and optional links are alternatives, not additional mandatory steps. Stop and resolve errors before continuing. Never copy configuration placeholders without replacing them.
+Run each code block in the terminal it names (PC or Pi). Stop and fix any error before the next step.
 
 > [!WARNING]
-> Physical robot motion is involved. Keep hands clear of the robot and track, support the arm/body before releasing servo torque, and keep the gamepad stop button accessible. Do not proceed past a failed calibration or setup check.
+> The real robot moves. Keep hands and obstacles out of its workspace, support the arm and body before servos are released, and keep the gamepad stop ready (hold B for 0.5 s).
 
 ## 1. PC setup
 
-**Get the code.** Install the system tools, then clone this repository:
+Install the system tools and clone the repository:
 
 ```bash
 sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
@@ -55,9 +53,7 @@ git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
 
-Run the commands of sections 1–3 from this folder. From section 4 on, the carry commands run in `kit5_walk_act` (each section says so).
-
-**Python environment (conda).** Install [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) if you do not have it. Then create one environment for this project and run the setup script inside it:
+Install [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) if needed, then create the environment and run the setup script:
 
 ```bash
 conda create -y -n spiderpi python=3.12
@@ -65,133 +61,79 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-> [!NOTE]
-> Without an NVIDIA GPU, replace the setup command above with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Do not run both installations.
+PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
-The script installs, in this order:
+The script installs PyTorch 2.11 (CUDA 12.8 or CPU build), LeRobot 0.6.2 at its pinned commit (`kit5_arm_act/requirements-pc.txt`) and the two plugins in `plugins/` in editable mode. It then runs the plugin tests, creates `kit5_arm_act/config.env` from `config.env.example` and writes `LEROBOT_PY` into it. It needs about 6 GB of disk and 5–15 minutes.
 
-1. PyTorch 2.11 and torchvision 0.26 (CUDA 12.8 build, or the CPU build);
-2. LeRobot 0.6.2 from a pinned commit, plus pyzmq, pygame, accelerate and pytest (`kit5_arm_act/requirements-pc.txt`);
-3. the two plugins of this repository in editable mode (`plugins/`), so your code changes apply at once.
-
-It then runs the plugin tests, creates `kit5_arm_act/config.env` from `config.env.example` and sets `LEROBOT_PY` there to this environment's Python. It needs about 6 GB of disk space and 5–15 minutes. Check the GPU:
+Check the installation (works with the robot switched off):
 
 ```bash
 python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"   # True on a GPU PC
-```
-
-Run `conda activate spiderpi` in every new terminal before the scripts.
-
-Without conda: install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `conda deactivate` if a conda env is active, then run the same script. It creates a venv in `~/.local/share/kit5/lerobot` instead (`source ~/.local/share/kit5/lerobot/bin/activate` in each terminal).
-
-Edit `kit5_arm_act/config.env` if necessary. Step 2 sets `PI_HOST` and detects `CAMERA_INDEX`; verify the camera manually if multiple devices are detected (`ls /dev/video*` on the Pi). `PI_MAC` is only needed for discovery by Ethernet MAC (optional LAN). If you train on a server, also set `TRAIN_HOST`, `TRAIN_PY` and `TRAIN_GPU`; the server needs the same environment (clone and run the same three conda commands there, then set `TRAIN_PY` to that environment's `bin/python`). Keep `TRAIN_BATCH="8"`. Then check the PC side; this works with the robot switched off:
-
-```bash
+python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
 
-All scripts read `kit5_arm_act/config.env`. The walk/carry scripts add `kit5_walk_act/walk.env` and, with `KIT5_TASK=carry`, `kit5_walk_act/carry.env`.
+Right after cloning, `00_doctor.sh` reports missing calibration and HOME; step 3 creates them.
 
-> [!NOTE]
-> The PC doctor report may show missing calibration/HOME before Step 3; this is expected on a fresh clone. Resolve import/configuration errors now and complete hardware calibration before recording.
+In every new terminal run `conda activate spiderpi` first. Without conda: install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `conda deactivate`, then the same script; it creates a venv in `~/.local/share/kit5/lerobot` (`source ~/.local/share/kit5/lerobot/bin/activate`).
 
-**Check the public source and hardware-free tests (repository root):**
+**Configuration.** Every script reads `kit5_arm_act/config.env`; the carry scripts also read `kit5_walk_act/walk.env` and `kit5_walk_act/carry.env`. The defaults match this robot: `PI_HOST="pi@192.168.149.1"` (the robot's hotspot); step 2 checks `CAMERA_INDEX`. Edit only for server training: `TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` (install the same environment on the server with the three conda commands above; `TRAIN_PY` is that environment's `bin/python`).
 
-```bash
-python tools/check_public.py
-python -m pytest -q
-```
-
-Finish the installation and tests while the PC has Internet access, before joining the robot hotspot.
+Finish this section while the PC still has Internet, before joining the robot hotspot.
 
 ## 2. Connect over Wi-Fi (default)
 
-The PC connects directly to the Raspberry Pi hotspot. ZeroMQ carries robot data and commands; SSH is used for setup and management. No external router, ROS or rosbridge is needed.
+The PC joins the Raspberry Pi's own hotspot on the robot: SSID `HW-54001210`, Pi address `192.168.149.1`. ZeroMQ carries robot data and commands; SSH is used for setup. No router, ROS or rosbridge is needed.
 
-### 2.1 Connect to the existing robot hotspot
+### 2.1 Join the robot hotspot
 
-1. Turn on SpiderPi Pro and wait about 40 seconds for the Pi to boot.
-2. On the Ubuntu PC, open the Wi-Fi menu and join the robot network `HW-xxxxxxxx` (the suffix is specific to your robot).
-3. Enter the robot's current Wi-Fi password (for example, `hiwonder` if it is still the factory password). The Pi SSH login is separate.
-4. Open a PC terminal and connect to the Pi via SSH. Use `ssh pi@192.168.149.1` if that is its current address; if not, use the address shown in the robot's existing network configuration.
+1. Power the robot and wait about 40 s for the Pi to boot.
+2. On the PC, open the Wi-Fi menu and join `HW-54001210` with the robot's Wi-Fi password (vendor default: `hiwonder`).
+3. Open a terminal on the PC and SSH into the Pi: `ssh pi@192.168.149.1` (Pi login password from the vendor documentation).
 
-The SSH session is the terminal on the Pi. You do not need a separate screen, keyboard or LAN cable to configure it if the existing hotspot works.
+### 2.2 Fix the hotspot on the Pi (once)
 
-### 2.2 Make the Pi hotspot persistent (once per robot)
-
-This is the Wi-Fi setup used by the [original carry guide](docs/CARRY_GUIDE.md#2-network-and-ssh). The vendor `wifi.service` can regenerate the hotspot on reboot, changing its security, channel or address. Keep the existing hotspot profile and password while making the address and settings persistent. If the robot has already been configured this way, skip this subsection.
-
-> [!IMPORTANT]
-> Run the following blocks **inside the Pi SSH session**, not on Ubuntu PC. Keep a recovery path in case Wi-Fi disconnects. The profile-selection command below takes the first wireless profile; check that it is the robot hotspot. If the profile is missing or incorrect, stop rather than modifying another network.
-
-Disable the vendor hotspot startup service, identify the existing profile and check its password:
+The vendor `wifi.service` recreates the hotspot at every boot and may change its security, channel or IP, which makes Wi-Fi drop out at times. Disable it and fix the `HW-54001210` profile. **Run in the SSH session on the Pi:**
 
 ```bash
-# On the Pi
 sudo systemctl disable wifi.service
-C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
-sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # if empty, add: wifi-sec.psk '<password>'
-```
-
-The password check prints the existing password locally; do not share its output. If it is empty, set a WPA2 password before continuing: use `sudo nmcli con modify "$C" wifi-sec.psk '<password>'`, replacing `<password>` with your chosen password. If a valid password is already set, keep it. Do not change it just to follow this guide.
-
-In the **same Pi terminal** (so `C` is still defined), apply the original fixed hotspot settings:
-
-```bash
-sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
+sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
+sudo nmcli con up HW-54001210    # Wi-Fi drops for about 10 s, then comes back
 ```
 
-Activate the profile only if the modification succeeds:
+If `nmcli con modify` reports a missing password (psk), add `wifi-sec.psk '<password>'` at the end of the command. Rejoin `HW-54001210` on the PC once Wi-Fi is back. To undo: `sudo systemctl enable wifi.service`, then reboot the Pi.
+
+### 2.3 Configure the PC (once)
+
+**On the PC:** turn off Wi-Fi power saving for the robot profile, give it auto-connect priority, and install an SSH key:
 
 ```bash
-sudo nmcli con up "$C"          # Wi-Fi drops for about 10 s, then comes back
-```
-
-The Wi-Fi connection may drop for about 10 seconds; reconnect to `HW-xxxxxxxx` with its existing password. After this step, the Pi hotspot address is `192.168.149.1`. If the connection does not return, stop and recover the robot network before continuing.
-
-### 2.3 Connect the PC and disable Wi-Fi power saving (once per PC)
-
-Return to the **PC terminal**, in the repository root with the `spiderpi` environment active. Rejoin the hotspot using the Ubuntu Wi-Fi menu. If you prefer Terminal, run `ip -br link` to identify the Wi-Fi interface and use the original command template `nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>`. Replace the SSID and interface with the real values before running it.
-
-Disable power saving and set the auto-connect priority on the robot's PC connection profile. The original command template is `nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10`. Replace `HW-xxxxxxxx` with the actual saved connection profile name (normally the SSID). Do not run the literal placeholder.
-
-### 2.4 Set up SSH authentication (once per PC)
-
-If the PC does not already have an SSH key, create one with `ssh-keygen -t ed25519`; do not overwrite an existing key. Install the public key using the fixed Pi address:
-
-```bash
+nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
 ssh-copy-id pi@192.168.149.1
+ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
 
-Verify that key-based authentication succeeds:
+If the PC has other saved Wi-Fi networks, turn off their auto-connect so the PC does not leave the robot hotspot by itself.
 
-```bash
-ssh -o BatchMode=yes pi@192.168.149.1 true
-```
+### 2.4 Check the Pi (each session)
 
-Do not continue until SSH authentication works. If you use a non-default username or IP, update `PI_HOST` in `kit5_arm_act/config.env` and substitute the corresponding address in the commands.
-
-### 2.5 Find and verify the Pi (every session)
-
-Power on the robot, wait about 40 seconds, and reconnect the PC to the hotspot. From the repository root, run:
+Power the robot, wait about 40 s, make sure the PC is on `HW-54001210`. From the repository root:
 
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-The script checks SSH, updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and attempts to synchronise the Pi clock when it differs from the PC by more than 2 seconds. Resolve connectivity, clock and camera errors before Step 3. Run it again after switching network connections.
+The script checks SSH and the camera, updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and sets the Pi clock from the PC when it is off by more than 2 s (on its hotspot the Pi has no Internet and no time sync).
 
 > [!NOTE]
-> **Optional: Ethernet (LAN).** Use LAN instead of Steps 2.1–2.5 if Wi-Fi is unavailable or a lower-latency connection is required. Follow the [original LAN and SSH instructions](docs/CARRY_GUIDE.md#2-network-and-ssh), set `PI_MAC` in `kit5_arm_act/config.env`, and run `bash kit5_arm_act/scripts/00_find_pi.sh` after SSH key authentication is working. Continue at Step 3. For any later command that explicitly uses the Pi IP, substitute the LAN address instead of `192.168.149.1`. Do not run both connection paths.
+> **Optional: Ethernet cable.** The PC uses the profile `kit5-pi-direct` at `10.42.1.1/24`; set `PI_MAC` in `config.env` and run `bash kit5_arm_act/scripts/00_find_pi.sh` (no IP): it finds the Pi by MAC and writes `PI_HOST`. See the [network guide](docs/CARRY_GUIDE.md#2-network-and-ssh). On the cable, replace `192.168.149.1` in later commands with the address the script found.
 
-> [!NOTE]
-> For multiple robots, use different 2.4 GHz channels (1, 6 or 11). Turn off auto-connect for competing Wi-Fi networks on the PC. Finish Internet-dependent installation before connecting to the hotspot. To restore the vendor hotspot startup service on the Pi, run `sudo systemctl enable wifi.service` and reboot.
+## 3. Robot setup: deploy, calibration, HOME
 
-## 3. Robot setup: deploy, calibrate, HOME
-
-The carry task reuses the arm task's Pi environment, calibration and measured HOME, so do these steps first. Run them from the repository root.
+Carry reuses the Pi environment, calibration and HOME of the arm task. Run from the repository root:
 
 ```bash
 bash kit5_arm_act/scripts/01_deploy_pi.sh           # code to ~/kit5 on the Pi, venv with pyzmq + pygame
@@ -202,123 +144,95 @@ bash kit5_arm_act/scripts/02_kit_check.sh           # SDK, vendor services, serv
 ```
 
 ```bash
-bash kit5_arm_act/scripts/03_calibrate.sh           # SUPPORT THE ARM: torque is released, move each joint through its range
+bash kit5_arm_act/scripts/03_calibrate.sh           # SUPPORT THE ARM: servos released, move each joint end to end
 ```
 
 ```bash
-bash kit5_arm_act/scripts/03_home.sh --set          # camera preview, place the arm, Enter saves the measured HOME
+bash kit5_arm_act/scripts/03_home.sh --set          # camera view, place the arm, Enter saves the measured HOME
 ```
 
 ```bash
-bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # once: the Pi boots the KIT5 pad instead of the vendor programs
+bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # once: the Pi boots into the KIT5 pad instead of the vendor program
 ```
 
-- `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`.
-- `03_home.sh --set` writes `kit5_arm_act/calibration/task_home.json` and sets `HOME_PULSES` and `HOME_VERIFIED="true"` in `config.env`.
-- Until `--boot-kit5`, scripts pause the vendor pad program for each session. `sudo` on the Pi may ask for its password.
-- `--boot-kit5` disables the vendor `joystick`/`spiderpi` boot services without removing them; `--boot-vendor` restores them. Step 4 then replaces the arm task's boot pad with the carry boot pad.
+- `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`; `03_home.sh --set` writes `calibration/task_home.json` and sets `HOME_PULSES`, `HOME_VERIFIED="true"` in `config.env`.
+- `--boot-kit5` only disables the autostart of the vendor `joystick`/`spiderpi` services, it does not remove them; `--boot-vendor` re-enables them. `sudo` on the Pi may ask for a password.
 
 > [!IMPORTANT]
-> Check the SDK, camera, servo IDs and battery before calibration. Support the arm when torque is released. Continue only after calibration and measured HOME have been saved; do not substitute another robot's calibration files.
+> Continue only after `02_kit_check.sh` passes and calibration and HOME are saved, measured on this robot.
 
 ## 4. Carry HOME and boot pad
 
-All commands from here run in `kit5_walk_act/`.
+From here on, every command runs in `kit5_walk_act/`:
 
 ```bash
 cd kit5_walk_act
-bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5walk (~/kit5 is not touched)
+bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5walk (leaves ~/kit5 alone)
 ```
 
-**Carry HOME.** The carry pose holds the block while walking and looks down at the block square. Start a host with the arm task's HOME. Then let `carry_set_home.py` move the arm to a goal, average one second of servo feedback and save it. It refuses a goal that sags more than 20 pulses or is not a stable XYZ start. It also saves one camera frame to `evidence/carry/`.
-
-> [!WARNING]
-> Choose a safe carry pose within your measured joint limits before starting. The values `499,470,60,240,111` in `carry.env` are a starting example, not a universal calibration. This command moves the arm; keep the workspace clear.
+**Carry HOME** is the pose that carries the block while walking, with the camera looking down at the block cell. `carry_set_home.py` moves the arm to the goal pose, averages the servo feedback for 1 s and saves `calibration/carry_home.json` plus a camera image in `evidence/carry/`. It refuses a pose that sags more than 20 pulses. The pose `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper) is the one used on this robot; choose another if your arm hits a joint limit.
 
 ```bash
 bash scripts/04_start_host.sh --bg
-```
-
-Use the following original command with the example goal only if it is within your calibrated limits and suitable for your robot. Otherwise replace the five values (base, shoulder, elbow, wrist, gripper) with your own safe goal before running. For LAN or a different Pi address, replace the IP. If you changed `ROBOT_ID` from its default, add `--robot-id` with your actual ID.
-
-```bash
 python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
-```
-
-After the tool finishes (including on failure), stop the host:
-
-```bash
 bash scripts/04_start_host.sh --stop
 ```
 
-Look at the saved frame. The block square must be visible and the gripper open. If not, adjust `--goal` and run it again. Then put the saved goal into `HOME_PULSES` in `carry.env`; the scripts refuse a mismatch. Copy the carry code and HOME to the Pi and install the carry boot pad:
+Check the saved image: the block cell must be visible and the gripper open; if not, change `--goal` and run again. `HOME_PULSES` in `carry.env` must equal the saved pose (the scripts refuse a mismatch). Copy the carry HOME to the Pi and install the carry boot pad:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # also copies calibration/carry_home.json
-KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: XYZ at boot, START -> HOME keeping the grip -> WALK
+KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: START -> HOME holding the gripper -> walk
 bash scripts/02_boot_pad.sh --status
 ```
 
-**Gait.** The shipped carry configuration provides the following starting gait settings; measure and verify them on your own robot:
+**Gait.** `carry.env` uses a 51 mm forward step, a 10° turn, and a 2.5° right turn after forward steps 2, 5 and 8 to cancel straight-line drift. Check it with the boot pad before recording: hold D-pad up for 9 steps along the line. If the robot drifts, set `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`) and keep the same values for recording **and** evaluation. Gait, HOME, camera and FPS are stored in the dataset and checkpoint (setup contract); commands stop on a mismatch.
 
-- forward step 51 mm, turn 10°;
-- a 2.5° right turn after forward steps 2, 5 and 8, as a forward-drift compensation; adjust to your robot.
+## 5. Gamepad controls
 
-Check your robot with the boot pad before recording: hold D-pad up for 9 steps along the line. If the stride or drift differs, set `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`) for recording **and** evaluation. The gait is stored in the dataset and the checkpoint (setup contract). A mismatch stops the run.
-
-> [!IMPORTANT]
-> Do not record until the camera sees the marked square, the carry HOME matches the measured file, and the robot can walk safely along the track. If you change gait or HOME after recording, collect a matching dataset rather than bypassing the setup contract.
-
-## 5. Teleoperation
-
-Practise on the boot pad first; it needs no PC. Recording uses the same buttons.
+Practise with the boot pad first (no PC needed). Recording uses the same buttons.
 
 | Mode | Button | Effect |
 |---|---|---|
 | READY | START | Check the arm is at HOME, start recording in ARM mode |
 | ARM | Sticks, D-pad, R2 | Reach the block and close the gripper (hold L1 = slow) |
-| ARM | START | Arm returns to HOME keeping the grip, switch to LEGS (1 beep) |
+| ARM | START | Arm back to HOME still gripping, switch to LEGS (1 beep) |
 | LEGS | D-pad up (hold) | Walk forward, 51 mm per step |
-| LEGS | Right stick left / right | Turn 10° (hold L1: quarter-size step) |
-| LEGS | R1 | Open the gripper: the block drops |
-| Any | SELECT / X / hold B 0.5 s | Save the episode / record it again / stop the session |
+| LEGS | Right stick left / right | Turn 10° (hold L1: quarter steps) |
+| LEGS | R1 | Open the gripper, the block drops |
+| Any | SELECT / X / hold B 0.5 s | Save episode / re-record episode / stop the session |
 
-START and R1 are short scripted arm motions. The rollout guard runs the same motions (section 12).
+START and R1 are programmed arm motions; when the robot runs on its own, the guard uses the same motions (section 12).
 
 ## 6. Record demonstrations
 
-Choose a dataset name of the form `spiderpi_carry_<name>`, for example `spiderpi_carry_team1`, and use it for every session:
+Name the dataset `spiderpi_carry_<name>` and use the same name for every session:
 
 ```bash
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
-- Each run records 10 episodes and appends them to the same dataset. Repeat the command for as many sessions as needed; choose the number and coverage of demonstrations for your task.
-- READY shows the row of `eval/recording_plan_carry.csv` for the next episode: red and green blocks in turn, straight, in the centre of the square.
-- After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and appends a line to `evidence/03_recording/sessions.csv`.
+- Each run records 10 episodes and appends them to the same dataset. The reference dataset has 39 episodes from 4 sessions.
+- The READY screen shows the next episode from `eval/recording_plan_carry.csv`: red and green blocks alternate, straight in the centre of the cell.
+- After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and adds a line to `evidence/03_recording/sessions.csv`.
 
-**Operator rules.** They keep the demonstrations consistent:
+**Driving rules** (keep the episodes consistent):
 
-- Hold D-pad up without pausing.
-- Final correction: at most one 10° turn and one extra step. No side steps, no fine (L1) buttons.
+- Hold D-pad up continuously, without pauses.
+- Final correction: at most one 10° turn and one extra step; no side steps, no L1.
 - Press R1 as soon as the block is over the cup, then SELECT.
-- Reset: robot on the start line, block in the centre of the square, arm at HOME, cup at the end of the line.
-- Every saved episode is used for training. Record a failed or out-of-order episode again with X before saving. Keep an episode with a re-grasp.
+- Reset every episode: robot on the start line, block in the centre of the cell, arm at HOME, cup at the end of the line.
+- Every saved episode is used for training: press X to re-record a bad one before saving. Episodes with a re-grasp are kept.
 
-> [!WARNING]
-> **Optional rest between sessions.** Support the body and arm before running `bash scripts/00_rest.sh rest` (all 23 servos release torque). When ready, run `bash scripts/00_rest.sh wake`.
+Breaks between sessions: support the body and arm, then `bash scripts/00_rest.sh rest` (23 servos released); when ready, `bash scripts/00_rest.sh wake`. After a rest or a knock, compare each leg with its mirror leg: a slipped leg servo changes the gait.
 
-After a rest or a knock, check that every leg matches its mirror leg before recording again. A slipped leg servo changes the walk.
-
-## 7. Review the episodes
-
-After each session, look at the new episodes in LeRobot's viewer and read the output of the automatic check:
+## 7. Review episodes
 
 ```bash
 lerobot-dataset-viz --repo-id local/spiderpi_carry_team1 --root data/spiderpi_carry_team1 --episode-index 0
 ```
 
-Check that the arm camera sees the block during the approach, that the robot walks without long pauses, and that the release happens over the cup.
+Check that the arm camera sees the block on approach, the robot walks without long stops, and the block is released over the cup.
 
 ## 8. Build the training dataset
 
@@ -329,156 +243,128 @@ export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
 ```
 
-Generated training dataset: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0).
+Result: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), made by two tools:
 
-This runs two tools on all recorded episodes:
+1. `tools/relabel_carry.py --keep-wait-s 1.0`: while walking, frames without a button press get the operator's next command (intent labels); waits (grasp → START, HOME → first step, stop → R1) are cut to 1 s; the episode tail is cut 1 s after the gripper opens. Why: ACT's L1 loss learns the median, so many waiting frames teach the model to stand still.
+2. `tools/mask_gait_state.py`: sets the 3 leg channels of the state to 0 (evaluation feeds 0 too). Why: seeing them, the policy copies its own leg state and stands still.
 
-1. `tools/relabel_carry.py --keep-wait-s 1.0`:
-   - while walking, frames without a button get the operator's next command (intent label);
-   - waits (grasp → START, HOME → first step, stop → R1) are cut to 1 s;
-   - the tail is cut 1 s after the gripper opens.
-
-   Arm actions, state and images are not changed. Why: ACT's L1 loss follows the median, so idle frames teach "stand still".
-2. `tools/mask_gait_state.py` sets the 3 gait state channels to 0. Evaluation also feeds 0 (`--zero-gait-state`). Why: a policy that saw them copied its own leg state and froze.
-
-**Validation split.** By default LeRobot holds out the last 20 % of the episodes (`EVAL_SPLIT` in `config.env`). Keep the default split unless you deliberately choose a separate validation set. Optionally set `KIT5_VAL_HOLD_OUT` to a comma-separated list of valid, distinct episode indices from your own dataset (for example `export KIT5_VAL_HOLD_OUT=1,7,12` only if those indices exist). Choose the split before training and keep it fixed for checkpoint selection.
+**Train / val split.** By default LeRobot holds out the last 20 % of episodes for validation (`EVAL_SPLIT` in `config.env`). To choose other validation episodes: `export KIT5_VAL_HOLD_OUT=1,7,12` (episode indices in your dataset) before training, and keep it for checkpoint selection.
 
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_RAW still set
+bash scripts/10_carry_pipeline.sh train            # train on this PC; KIT5_CARRY_RAW still set
 ```
 
-**Settings.** ACT in LeRobot 0.6.2:
+Each training gets a run name with the date and time, e.g. `act_spiderpi_carry_20261129_1430`, so several runs on one day never collide. The latest run name is written to `outputs/train/latest_carry_run.txt`; `select` uses it unless told otherwise. Your own name: `bash scripts/10_carry_pipeline.sh train local act_spiderpi_<name>`.
 
-- ResNet18 (ImageNet), dim 512, 4 encoder / 1 decoder layers, VAE latent 32, KL weight 10;
-- chunk 100, `n_action_steps` 20;
-- 40 000 steps, batch 8, lr 1e-5, weight decay 1e-4, seed 1000;
-- a checkpoint every 5 000 steps (8 checkpoints).
+**Configuration** (ACT in LeRobot 0.6.2): ResNet18 (ImageNet), dim 512, 4 encoder / 1 decoder layers, VAE latent 32, KL weight 10; chunk 100, `n_action_steps` 20; 40 000 steps, batch 8, lr 1e-5, weight decay 1e-4, seed 1000; a checkpoint every 5 000 steps (8 checkpoints).
 
-**Output.**
+**Outputs:**
 
-- `outputs/train/<policy>/`: checkpoints, `train.log`, `curves.png`;
-- `evidence/04_dataset/split_<policy>.csv`: which episodes are train and which are validation;
-- `evidence/05_training/<policy>_input.json`: the dataset and setup the run is bound to.
+- `outputs/train/<run>/`: checkpoints, `train.log`, `curves.png`;
+- `evidence/04_dataset/split_<run>.csv`: which episodes are train and which are val;
+- `evidence/05_training/<run>_input.json`: the dataset and setup the run is bound to.
 
 > [!NOTE]
-> **Optional: remote GPU server.** Local training is the default. To train on a server, set `TRAIN_HOST`, `TRAIN_PY` and `TRAIN_GPU` in `config.env` and follow [remote training](docs/CARRY_GUIDE.md#9-train-act). Fetch the trained checkpoints before Step 10. Do not run both local and remote training for the same run name.
+> **Optional: GPU server** (`TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` in `config.env`): `bash scripts/10_carry_pipeline.sh train start`, follow with `... status`, then `... fetch` to copy the checkpoints back before step 10. See [remote training](docs/CARRY_GUIDE.md#9-train-act).
 
-Continue only after training finishes successfully and the checkpoint and split files are present. If a new terminal is opened, activate the environment, return to `kit5_walk_act/`, and set `KIT5_CARRY_RAW` to the same dataset again.
+In a new terminal, activate the environment, `cd kit5_walk_act` and set `KIT5_CARRY_RAW` again.
 
-## 10. Choose a checkpoint offline
+## 10. Offline checkpoint selection
 
 ```bash
-bash scripts/10_carry_pipeline.sh select act_spiderpi_carry   # KIT5_CARRY_RAW still set; KIT5_SELECT_DEVICE=cpu without a GPU
+bash scripts/10_carry_pipeline.sh select           # latest run; PC without a GPU: KIT5_SELECT_DEVICE=cpu
 ```
 
-Every checkpoint is tested in 6 inference modes on the validation episodes:
+Every checkpoint is scored on the validation episodes with 6 inference modes: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (action queues of that length) and `tegrasp5` (temporal ensembling for the grasp, then a 5-step queue). Gates: grasp pose, gripper-close timing, walking direction, no unsafe command.
 
-- `te`: temporal ensembling;
-- `chunk1`, `chunk5`, `chunk10`, `chunk20`: action queues of that length;
-- `tegrasp5`: temporal ensembling while grasping, then a 5-step queue.
+Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). The latest selection becomes the default of `11_carry_eval.sh`. Read `ranking.csv` before running the robot; if no checkpoint passes the gates, check the dataset, calibration and training.
 
-The gates check:
+## 11. Evaluate on the robot
 
-- grasp pose;
-- close timing;
-- walk direction;
-- no unsafe command.
-
-Results go to `evidence/07_offline/carry_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256).
-
-> [!IMPORTANT]
-> Inspect `ranking.csv` and `selection.json` before deployment. If the offline gates do not pass or selection is incomplete, investigate the dataset, calibration and training; do not bypass the gates.
-
-## 11. Robot evaluation
-
-Set up the track as in recording. Check the selection and the HOME first; this does not move the robot:
+Set up the track as for recording. Check the checkpoint and HOME (the robot does not move):
 
 ```bash
 bash scripts/11_carry_eval.sh verify
 ```
 
-> [!IMPORTANT]
-> Continue only after verification succeeds. Reset the robot and block, clear the track, and keep the gamepad stop button accessible before starting a physical trial.
+Run a demo session, e.g. 10 trials:
 
 ```bash
-bash scripts/11_carry_eval.sh demo
+bash scripts/11_carry_eval.sh demo --10
 ```
 
-Each `demo` call runs one trial. Choose the red or green block and reset the same scene before each trial. The policy takes camera and robot state as input; block colour is not provided as a separate label.
+- `demo` without a number is 1 trial; `demo --5` is 5 trials.
+- Before each trial, put the robot on the start line and a red or green block in the centre of the cell, then press Enter (q = end the session). Hold B for 0.5 s to stop the robot; that trial counts as a failure.
+- After each trial answer `t` = success (block in the cup, nobody touched the robot or the block) or `f` = failure, then the block colour used (`r` = red, `g` = green). The policy sees only the camera and state, it is not told the colour.
+- At the end the terminal prints one line per trial (colour, true/false, time) and the true/false totals per colour.
+- Each session has its own folder `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` and one trace folder per trial.
+- Another model: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
+- `robot RED` / `robot GREEN` run the fixed red / green layouts of `eval/layouts_carry.csv`, to repeat exactly one scene.
 
-- The script prints the scene and waits for Enter before the robot moves. Hold B for 0.5 s to stop; the trial then counts as a fail.
-- After the trial, answer one question: `t` = success (the block is in the cup and nobody touched the robot or the block) or `f` = fail. A `demo` trial also asks the block colour (`r` / `g`).
-- Results go to `evidence/06_eval/demo_trials.csv` (trials DEMO01, DEMO02 ...), with a trace folder per trial. Count successes there for the live demo.
-- For another policy name: `KIT5_CARRY_SELECTION=evidence/07_offline/<name>_select/selection.json bash scripts/11_carry_eval.sh demo`.
-- `robot RED` / `robot GREEN` run the fixed red / green layouts of `eval/layouts_carry.csv`, if you want to repeat exactly the same scene.
-
-**Default rollout settings** (`11_carry_eval.sh`; record any changes as a separate configuration):
+**Default rollout settings** (`11_carry_eval.sh`; report any change as a separate configuration):
 
 | Setting | Value | Variable |
 |---|---|---|
-| Inference mode | `tegrasp5` (TE coefficient 0.01 while grasping, then a 5-step queue) | second argument |
-| Grasp latch | on: once ACT asks to close, hold the arm still and close fully | `KIT5_CARRY_GRASP_LATCH=1` |
+| Inference mode | `tegrasp5` (TE coefficient 0.01 for the grasp, then a 5-step queue) | argument of `robot` |
+| Grasp latch | when ACT asks to close, hold the arm and close fully | `KIT5_CARRY_GRASP_LATCH=1` |
 | Release fallback | open the gripper if the policy stands still 4 s after walking | `KIT5_CARRY_RELEASE_FALLBACK_S=4` |
-| Final turn | a turn requested during a step is still executed, at the policy's 10° | `KIT5_CARRY_RETAIN_FINAL_TURN=1`, `KIT5_CARRY_FINAL_TURN_FINE=0` |
-| Arm write deadband | hold arm commands until they move 2 pulses | `KIT5_CARRY_WRITE_DEADBAND=2` |
-| Host writes | only servos whose goal changed (`--write-changed-joints`) | `KIT5_HOST_WRITE_CHANGED=1` |
+| Final turn | a turn command arriving mid-step is still executed, a full 10° | `KIT5_CARRY_RETAIN_FINAL_TURN=1`, `KIT5_CARRY_FINAL_TURN_FINE=0` |
+| Arm write deadband | hold arm commands until they change by 2 pulses | `KIT5_CARRY_WRITE_DEADBAND=2` |
+| Host servo writes | write only servos whose goal changed (`--write-changed-joints`) | `KIT5_HOST_WRITE_CHANGED=1` |
 | Grasp align | off (ablation only) | `KIT5_CARRY_GRASP_ALIGN=0` |
-| Max frame age | 1.5 s | `KIT5_MAX_OBS_AGE_S` |
+| Maximum frame age | 1.5 s | `KIT5_MAX_OBS_AGE_S` |
 
-Recording always uses full servo writes. `06_record.sh` stops a rollout host that writes only changed joints before it records.
+Recording always writes all 5 servos; `06_record.sh` stops a rollout host before recording.
 
-## 12. Policy and execution architecture
+## 12. Policy and execution
 
-The ACT policy runs at 15 Hz. Inputs are a 640×480 RGB arm camera and an 8-D robot state (5 arm joints plus 3 gait channels masked to zero). Outputs are 5 arm targets in servo pulses and 3 gait commands (vx, vy, wz); the host translates gait commands into vendor gait steps. The policy is combined with execution guards and low-level controllers as follows:
+The ACT policy runs at 15 Hz. Input: the 640×480 RGB arm-camera image and an 8-D state (5 arm joints, 3 gait channels set to 0). Output: 5 arm commands (servo pulses) and 3 gait commands (vx, vy, wz); the host turns the gait commands into vendor gait steps.
 
-| Decided by ACT (learned) | Decided by a rule or the low level |
+| ACT decides (learned) | Rules or low-level control decide |
 |---|---|
-| Reach trajectory and the moment to close | Grasp latch: close fully once ACT asks to close |
-| Walk forward, turn, stop | Arm to HOME after a confirmed grasp, open at release (same motions as START / R1) |
-| Request gripper release | Legs locked until the arm is at HOME and holding |
-| | A turn requested during a step is still executed |
-| | Release fallback after 4 s still |
-| | Vendor gait: 51 mm steps, 10° turns, 2.5° trim after steps 2, 5, 8 |
-| | Host writes only servos whose target changed (2-pulse deadband) |
+| Arm reach trajectory and gripper-close timing | Grasp latch: close fully when ACT asks |
+| Walk, turn, stop | Arm to HOME after a firm grasp, gripper open on release (same motions as START / R1) |
+| Request to open the gripper over the cup | Legs locked until the arm is at HOME and holding the block |
+| | A turn command arriving mid-step is still executed |
+| | Release fallback after 4 s standing still |
+| | Vendor gait: 51 mm step, 10° turn, 2.5° correction after steps 2, 5, 8 |
+| | Host writes only servos whose goal changed (2-pulse deadband) |
 
-## 13. Evaluate your own trained policy
+## 13. Reporting results
 
-Repeat Step 11 for the number of trials appropriate to your task. Reset the scene for each trial, record success or failure (including interrupted trials), and keep the per-trial traces.
+- Success rate = `true` trials / all trials of the session (the table at the end of a demo session). A trial stopped with B counts as a failure.
+- Report with it: dataset name, split file, run and checkpoint (sha256 in `selection.json`), rollout settings, and the failure modes seen.
+- Select the checkpoint on validation; for the evaluation, freeze the checkpoint, guard settings and layout, and do not tune on evaluation results.
+- Retraining does not give the same weights (cuDNN is not deterministic): compare by validation loss, offline gates and success rate, not by sha256.
 
-- Success criterion: the block is in the cup within 120 s without human intervention.
-- Report task success as successful trials divided by total trials. Log any failure modes and whether a release fallback was needed.
-- Record the dataset, validation split, checkpoint SHA and rollout settings so you can reproduce your evaluation.
-- Choose checkpoints on validation data. For an independent evaluation, freeze the checkpoint, guard settings and scene protocol before testing; do not use test outcomes to select or tune them.
-- The provided setup assumes straight, centred blocks and starts on a line; evaluate other layouts separately. Retraining is not bit-exact (cuDNN may be nondeterministic). Normalisation in the default LeRobot workflow includes validation episodes.
-
-Your own result depends on calibration, demonstrations, training, gait, lighting and deployment conditions. No fixed success rate is required or guaranteed by this guide.
+Results depend on calibration, demonstrations, gait and lighting; this guide does not promise a fixed success rate.
 
 ## 14. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `Pi ... not reachable` | Robot on (the Pi boots in ~40 s). Wi-Fi: reconnect to the robot hotspot, verify SSH, then run `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` from the repository root. Optional LAN: see Step 2 note. |
-| `config.env and measured task_home.json differ` | Run `03_home.sh --capture` (arm task) or fix `HOME_PULSES` in `carry.env` to match `calibration/carry_home.json` |
+| `Pi ... not reachable` | Robot on and the Pi booted (~40 s), PC on `HW-54001210`; run `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` from the repository root |
+| Wi-Fi drops out at times | Check step 2.2 on the Pi (`systemctl is-enabled wifi.service` must say `disabled`) and power saving off on the PC (step 2.3) |
+| `config.env and measured task_home.json differ` | Run `03_home.sh --capture` (arm task), or set `HOME_PULSES` in `carry.env` to match `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop`, then run the command again |
-| `Wrong feature order or shape: action` | The venv imports plugins from another checkout: run `00_setup_pc.sh` from this checkout again |
-| Setup contract mismatch at record or eval | Gait, HOME, camera or FPS differ from the dataset/checkpoint: use the same values, or record a new dataset |
-| `Another recording is already running` | Stop the other recorder with B (one recorder per host) |
-| Robot walks crooked after a rest | Check the leg horns and servos against the mirror leg; re-check the 9-step drift |
-| Some live terminal text is in Vietnamese | READY/recording prompts come from the course code: "San sang" = ready, "LUOT" = episode, "Khoi" = block |
+| `Wrong feature order or shape: action` | The environment picks up plugins from another checkout: rerun `00_setup_pc.sh` from this checkout |
+| Setup contract mismatch | Gait, HOME, camera or FPS differ from the dataset/checkpoint: use the old values, or record a new dataset |
+| `Another recording is already running` | Stop the other recording with B (one recording per host) |
+| Robot drifts after a rest | Check the leg servo horns against the mirror leg; measure the drift again over 9 steps |
 
-## 15. Repository structure
+## 15. Repository layout
 
-| Folder | Content |
+| Folder | Contents |
 |---|---|
-| `plugins/lerobot_robot_spiderpi` | LeRobot robot plugin: PC client, Pi host (arm servos, gait channels, `--write-changed-joints`), setup contract |
-| `plugins/lerobot_teleoperator_spiderpi` | Gamepad teleoperator with arm IK and the carry pad flow; recorder with READY/SAVE/discard states |
-| `kit5_arm_act/` | Shared setup: PC venv, `config.env.example`, Pi deploy, calibration, HOME, host; Pi programs in `pi/` |
-| `kit5_walk_act/` | Carry task: `carry.env`, record / train / select / robot-eval scripts, carry guard, relabel and mask tools, walk boot pad |
-| `tests/`, `kit5_walk_act/tests/` | Tests without hardware (no robot, GPU or network) |
-| `tools/check_public.py` | Audit before sharing: machine paths, addresses, secrets, bundled assets |
+| `plugins/lerobot_robot_spiderpi` | LeRobot robot plugin: PC client, Pi host (arm servos, leg channels, `--write-changed-joints`), setup contract |
+| `plugins/lerobot_teleoperator_spiderpi` | Gamepad teleop with arm IK and the carry pad flow; recorder with READY/SAVE/cancel states |
+| `kit5_arm_act/` | Shared setup: PC install, `config.env.example`, Pi deployment, calibration, HOME, host; Pi programs in `pi/` |
+| `kit5_walk_act/` | Carry task: `carry.env`, record / train / select / evaluate scripts, carry guard, relabel and state-mask tools, boot pad |
+| `tests/`, `kit5_walk_act/tests/` | Hardware-free tests (no robot, GPU or network) |
+| `docs/` | Full carry guide (EN/VI) |
 
 ## 16. License
 
-Code is [MIT licensed](LICENSE); see [third-party notices](THIRD_PARTY_NOTICES.md). This is not an official Hiwonder package.
+The code is under the [MIT license](LICENSE); see the [third-party notices](THIRD_PARTY_NOTICES.md). This is not an official Hiwonder package.

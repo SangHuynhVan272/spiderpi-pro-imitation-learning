@@ -4,6 +4,7 @@
     walk_trial_log.py stop    TRACE_DIR [F_HOME_JPG]           walk/arm phases and stop pose from a trial trace
     walk_trial_log.py add     TRIALS_CSV --layout W01 ...      append one row (timing JSON + trace + operator label)
     walk_trial_log.py summary TRIALS_CSV                       success count and one line per trial
+    walk_trial_log.py tally   TRIALS_CSV [--planned N]         demo table: result and block colour per trial, totals
 
 Stop pose: the trace (kit5_arm_act/eval/trial_trace.py) keeps every command and an RGB frame every few
 observations. The stop frame is the last saved frame after the final gait command and before the arm leaves HOME;
@@ -146,6 +147,8 @@ def cmd_add(a):
     rows = read_rows(a.trials)
     row = {k: '' for k in FIELDS}
     row.update({k: lay[k] for k in ('layout', 'start', 'heading', 'cell', 'block', 'color')})
+    if a.color:
+        row['color'] = a.color  # the colour the operator actually used (layout colour 'any')
     row.update(trial_id=f'{a.layout}_{len(rows) + 1:02d}', checkpoint=a.checkpoint, sha256=a.sha,
                overrides=a.overrides, exit_code=a.exit_code,
                active_s=(timing.get('summary') or {}).get('active_s', ''),
@@ -208,12 +211,34 @@ def cmd_summary(a):
     return 0
 
 
+def cmd_tally(a):
+    """Demo session table: one line per trial (block colour from the operator's answer) and the totals."""
+    rows = read_rows(a.trials)
+    print(f'Demo summary: {Path(a.trials).parent.name}')
+    if not rows:
+        print('No trials logged.')
+        return 0
+    print(f" {'Trial':<8} {'Colour':<7} {'Result':<8} {'Time (s)':>8}")
+    for r in rows:
+        result = 'true' if r['success'] == '1' else 'false'
+        print(f" {r['layout']:<8} {r.get('color', ''):<7} {result:<8} {r['active_s']:>8}")
+    ok = sum(r['success'] == '1' for r in rows)
+    print(f' Total: {len(rows)} trials, true {ok}, false {len(rows) - ok} ({100 * ok / len(rows):.0f} % success)')
+    for colour in sorted({r.get('color', '') for r in rows}):
+        group = [r for r in rows if r.get('color', '') == colour]
+        print(f"   {colour or '?':<6} true {sum(r['success'] == '1' for r in group)} of {len(group)}")
+    if a.planned and len(rows) < a.planned:
+        print(f' Stopped after {len(rows)} of {a.planned} planned trials.')
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest='cmd', required=True)
     n = s.add_parser('next'); n.add_argument('trials'); n.add_argument('layouts')
     st = s.add_parser('stop'); st.add_argument('trace'); st.add_argument('ref', nargs='?', default=F_HOME_JPG)
     su = s.add_parser('summary'); su.add_argument('trials')
+    ta = s.add_parser('tally'); ta.add_argument('trials'); ta.add_argument('--planned', type=int, default=0)
     ad = s.add_parser('add'); ad.add_argument('trials')
     ad.add_argument('--layouts', default=str(KIT / 'eval/layouts_walk.csv'))
     ad.add_argument('--layout', required=True); ad.add_argument('--checkpoint', default='')
@@ -224,11 +249,12 @@ def main(argv=None):
     ad.add_argument('--failure', default='', help='1-7, see FAILURES')
     ad.add_argument('--grasp-attempts', default=''); ad.add_argument('--intervention', choices=('0', '1'), default='0')
     ad.add_argument('--notes', default='')
+    ad.add_argument('--color', default='', help='block colour used, overrides the layout colour (demo: any)')
     ad.add_argument('--stop-ruler-cm', default='', help='stop error measured with a ruler from the marked stop')
     ad.add_argument('--reached', choices=('', '0', '1'), default='')
     ad.add_argument('--grasp-held', choices=('', '0', '1'), default='')
     a = p.parse_args(argv)
-    return dict(next=cmd_next, stop=cmd_stop, summary=cmd_summary, add=cmd_add)[a.cmd](a)
+    return dict(next=cmd_next, stop=cmd_stop, summary=cmd_summary, tally=cmd_tally, add=cmd_add)[a.cmd](a)
 
 
 if __name__ == '__main__':

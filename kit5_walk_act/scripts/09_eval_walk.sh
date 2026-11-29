@@ -5,7 +5,8 @@
 #        KIT5_EVAL_VARIANT=chunk15 bash scripts/09_eval_walk.sh 050000   no temporal ensembling (see below)
 #        bash scripts/09_eval_walk.sh stop TRACE    stop pose of one trial trace (offline)
 # STEP = checkpoint folder (default KIT5_EVAL_STEP or "last"), e.g. 045000. Plan: eval/layouts_walk.csv;
-# results: evidence/06_eval/trials_walk.csv (+ one trace folder per trial with frames every 4 ticks).
+# results: evidence/06_eval/trials_walk.csv (+ one trace folder per trial with frames every 4 ticks; KIT5_EVAL_DIR
+# puts the trace folders elsewhere, e.g. a demo session folder).
 # The arm task's eval/rollout_trial.py wraps lerobot-rollout unchanged (observes only); the host is the walk host
 # (--gait) from ~/kit5walk, restarted before every trial so the arm starts at HOME and the legs in the stance.
 # Hold B 0.5 s to stop the robot (counts as an intervention). The boot pad is paused during the session and
@@ -124,7 +125,8 @@ grep -q nogaitstate "$CKPT/train_config.json" && ZERO_GAIT=1
 require_pi
 ROLLOUT="$KIT_DIR/tools/walk_rollout.py"  # rollout_trial.py + the 3 gait channels (see its docstring)
 export KIT5_TRACE_IMAGE_EVERY="${KIT5_TRACE_IMAGE_EVERY:-4}"  # ~0.27 s at 15 Hz: enough to catch the stop frame
-mkdir -p "$KIT_DIR/evidence/06_eval"
+EVAL_DIR="${KIT5_EVAL_DIR:-$KIT_DIR/evidence/06_eval}"
+mkdir -p "$KIT_DIR/evidence/06_eval" "$EVAL_DIR"
 KEEP_PAD_PAUSED=0
 cleanup() {
   if [[ "$KEEP_PAD_PAUSED" == 1 ]]; then
@@ -166,7 +168,7 @@ while L="$(next_layout)"; do
   NAME="walk_${POLICY_NAME}_${STEP}_${VARIANT}${CONTROL_SUFFIX}_${L}"
   STAMP="$(stamp)"
   TIMING="$KIT_DIR/logs/${STAMP}_$NAME.json"
-  TRACE="$KIT_DIR/evidence/06_eval/${STAMP}_$NAME"
+  TRACE="$EVAL_DIR/${STAMP}_$NAME"
   FLAGS=(--out "$TIMING" --trace-dir "$TRACE")
   if [[ "$CARRY_GUARD" == 1 ]]; then
     FLAGS+=(--carry-setup "$EXPECTED_SETUP_FILE")
@@ -207,14 +209,19 @@ sys.exit(0 if guard.get("may_hold_block") is False else 1)
   # (holding B to stop the robot makes the trial a fail).
   while read -rp "Result? t = success (block in the cup, no intervention), f = fail: " res; do
     [[ "$res" == t || "$res" == f ]] && break; done
+  if [[ "$COL" == any ]]; then  # block colour left to the operator (demo): record the one actually used
+    while read -rp "Block colour used? r = red, g = green: " c; do [[ "$c" == r || "$c" == g ]] && break; done
+    LOG_COLOR=(--color "$([[ "$c" == r ]] && echo red || echo green)")
+  else
+    LOG_COLOR=()
+  fi
   FAIL=""; INT=0
   LOG_FLAGS=()
   [[ "$KIT5_TASK" != carry ]] || LOG_FLAGS+=(--carry)
   "$PY" "$LOGTOOL" add "$TRIALS" "${LOG_FLAGS[@]}" --layouts "$LAYOUTS" --layout "$L" --checkpoint "$CKPT" --sha "$SHA" \
-    --overrides="${OVERRIDES[*]}" --exit-code "$RC" --timing "$TIMING" --trace "$TRACE" \
+    --overrides="${OVERRIDES[*]}" --exit-code "$RC" "${LOG_COLOR[@]}" --timing "$TIMING" --trace "$TRACE" \
     --success "$([[ "$res" == t ]] && echo 1 || echo 0)" --failure "$FAIL" --intervention "$INT" \
     --notes "model=$POLICY_NAME; step=$STEP; variant=${VARIANT}${CONTROL_SUFFIX}"
   [[ "$KEEP_PAD_PAUSED" == 0 ]] || break
 done
-echo
-"$PY" "$LOGTOOL" summary "$TRIALS"
+[[ "${KIT5_EVAL_NO_SUMMARY:-0}" == 1 ]] || { echo; "$PY" "$LOGTOOL" summary "$TRIALS"; }

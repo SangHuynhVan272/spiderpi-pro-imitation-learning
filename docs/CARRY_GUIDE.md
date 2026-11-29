@@ -74,7 +74,7 @@ Run `conda activate spiderpi` in every new terminal before the scripts.
 
 Without conda: install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `conda deactivate` if a conda env is active, then run the same script. It creates a venv in `~/.local/share/kit5/lerobot` instead (`source ~/.local/share/kit5/lerobot/bin/activate` in each terminal).
 
-Edit `kit5_arm_act/config.env`: set `PI_HOST="pi@<PI_IP>"` (or leave it for step 2), `PI_MAC`, and `CAMERA_INDEX` (check with `ls /dev/video*` on the Pi). If you train on a server, also set `TRAIN_HOST`, `TRAIN_PY` and `TRAIN_GPU`; the server needs the same environment (clone and run the same three conda commands there, then set `TRAIN_PY` to that environment's `bin/python`). Keep `TRAIN_BATCH="8"`. Then check the PC side; this works with the robot switched off:
+`kit5_arm_act/config.env` already points at this robot's Wi-Fi hotspot (`PI_HOST="pi@192.168.149.1"`); for the cable, set `PI_MAC` (step 2). Step 2 also checks `CAMERA_INDEX`. If you train on a server, also set `TRAIN_HOST`, `TRAIN_PY` and `TRAIN_GPU`; the server needs the same environment (clone and run the same three conda commands there, then set `TRAIN_PY` to that environment's `bin/python`). Keep `TRAIN_BATCH="8"`. Then check the PC side; this works with the robot switched off:
 
 ```bash
 bash kit5_arm_act/scripts/00_doctor.sh
@@ -105,7 +105,7 @@ bash kit5_arm_act/scripts/00_find_pi.sh             # finds the Pi by PI_MAC on 
 ```bash
 # On the Pi
 sudo systemctl disable wifi.service
-C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
+C=HW-54001210                    # this robot's hotspot profile (SSID)
 sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # if empty, add: wifi-sec.psk '<password>'
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
@@ -113,11 +113,11 @@ sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addre
 sudo nmcli con up "$C"          # Wi-Fi drops for about 10 s, then comes back
 ```
 
-Once per PC, join the hotspot with power saving off (replace `HW-xxxxxxxx` with the robot's hotspot name and `<wlx...>` with the Wi-Fi interface from `ip -br link`):
+Once per PC, join the hotspot `HW-54001210` with power saving off:
 
 ```bash
-nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>
-nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+nmcli --ask dev wifi connect HW-54001210
+nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
 ```
 
 Each session: power the robot, wait about 40 s until the PC is on the hotspot, then:
@@ -129,8 +129,8 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 **Both options, first time on a PC:** install your SSH key.
 
 ```bash
-ssh-copy-id pi@<PI_IP>
-ssh -o BatchMode=yes pi@<PI_IP> true
+ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
+ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 
 `00_find_pi.sh` updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and sets the Pi clock from the PC when it is off by more than 2 s (the hotspot has no Internet, so the Pi cannot sync its clock). Run it again whenever you switch between cable and Wi-Fi.
@@ -173,7 +173,7 @@ bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5w
 
 ```bash
 bash scripts/04_start_host.sh --bg
-python tools/carry_set_home.py --ip <PI_IP> --goal 499,470,60,240,111   # course pose: base,shoulder,elbow,wrist,gripper
+python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111   # course pose: base,shoulder,elbow,wrist,gripper
 bash scripts/04_start_host.sh --stop
 ```
 
@@ -275,8 +275,10 @@ export KIT5_VAL_HOLD_OUT=6,14,24,31,35     # the course split: 34 train / 5 vali
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_RAW still set
+bash scripts/10_carry_pipeline.sh train            # this PC; KIT5_CARRY_RAW still set
 ```
+
+Each run is named with the date and time, e.g. `act_spiderpi_carry_20261129_1430`, so runs on the same day never collide; the latest name is kept in `outputs/train/latest_carry_run.txt` and `status`, `fetch` and `select` use it unless you give a name. Your own name: `train local act_spiderpi_<name>`.
 
 **Settings.** ACT in LeRobot 0.6.2:
 
@@ -287,18 +289,18 @@ bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_
 
 **Output.**
 
-- `outputs/train/<policy>/`: checkpoints, `train.log`, `curves.png`;
-- `evidence/04_dataset/split_<policy>.csv`: which episodes are train and which are validation;
-- `evidence/05_training/<policy>_input.json`: the dataset and setup the run is bound to.
+- `outputs/train/<run>/`: checkpoints, `train.log`, `curves.png`;
+- `evidence/04_dataset/split_<run>.csv`: which episodes are train and which are validation;
+- `evidence/05_training/<run>_input.json`: the dataset and setup the run is bound to.
 
 The course split was 34 train episodes (14 242 frames) and 5 validation episodes (2 114 frames). At step 25 000: train loss 0.058, validation loss 0.123, flat after about 15 000 steps.
 
 **On a GPU server** (`TRAIN_HOST` in `config.env`): start the run there, then fetch it before selecting.
 
 ```bash
-bash scripts/10_carry_pipeline.sh train start act_spiderpi_carry
-KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh status
-KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh fetch
+bash scripts/10_carry_pipeline.sh train start
+bash scripts/10_carry_pipeline.sh status
+bash scripts/10_carry_pipeline.sh fetch
 ```
 
 `08_train.sh start` uses only `TRAIN_GPU`, low CPU priority and two cores, because the server may be shared.
@@ -306,7 +308,7 @@ KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh fet
 ## 10. Choose a checkpoint offline
 
 ```bash
-bash scripts/10_carry_pipeline.sh select act_spiderpi_carry   # KIT5_CARRY_RAW still set; KIT5_SELECT_DEVICE=cpu without a GPU
+bash scripts/10_carry_pipeline.sh select           # latest run; KIT5_CARRY_RAW still set; KIT5_SELECT_DEVICE=cpu without a GPU
 ```
 
 Every checkpoint is tested in 6 inference modes on the validation episodes:
@@ -322,7 +324,7 @@ The gates check:
 - walk direction;
 - no unsafe command.
 
-Results go to `evidence/07_offline/carry_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). In the course run, `025000` with `chunk10` was the only candidate to pass 5/5; all others passed 4/5.
+Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256); the latest selection becomes the default of `11_carry_eval.sh`. In the course run, `025000` with `chunk10` was the only candidate to pass 5/5; all others passed 4/5.
 
 ## 11. Robot evaluation
 
@@ -330,15 +332,16 @@ Set up the track as in recording. Check the selection and the HOME first; this d
 
 ```bash
 bash scripts/11_carry_eval.sh verify
-bash scripts/11_carry_eval.sh demo               # one trial; put a red or a green block in the cell
+bash scripts/11_carry_eval.sh demo --10          # 10 trials; demo alone = 1 trial
 ```
 
-Each `demo` call runs one trial. The policy only sees the camera, so the block colour is your choice.
+The policy only sees the camera, so the block colour is your choice for each trial.
 
-- The script prints the scene and waits for Enter before the robot moves. Hold B for 0.5 s to stop; the trial then counts as a fail.
-- After the trial, answer one question: `t` = success (the block is in the cup and nobody touched the robot or the block) or `f` = fail. A `demo` trial also asks the block colour (`r` / `g`).
-- Results go to `evidence/06_eval/demo_trials.csv` (trials DEMO01, DEMO02 ...), with a trace folder per trial. Count successes there for the live demo.
-- For another policy name: `KIT5_CARRY_SELECTION=evidence/07_offline/<name>_select/selection.json bash scripts/11_carry_eval.sh demo`.
+- Before each trial the script waits for Enter (q ends the session). Hold B for 0.5 s to stop the robot; the trial then counts as a fail.
+- After each trial, answer `t` = success (the block is in the cup and nobody touched the robot or the block) or `f` = fail, then the block colour used (`r` / `g`).
+- At the end the terminal prints one line per trial (colour, true/false, time) and the true/false totals per colour.
+- Each session has its own folder `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` and a trace folder per trial.
+- Another model: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` run the fixed red / green layouts of `eval/layouts_carry.csv`, if you want to repeat exactly the same scene.
 
 **Evaluated settings** (defaults of `11_carry_eval.sh`; change them only as a named ablation):

@@ -3,8 +3,10 @@
 # Like SO-101's find-port step, but for this kit: servos sit on the Pi's internal UART (/dev/ttyAMA0, never changes)
 # and the pad receiver can use any Pi USB port. What can change: the Pi's DHCP address, the PC's USB Ethernet
 # adapter/profile (another adapter or PC) and the camera's /dev/video number on the Pi.
-# Usage: bash scripts/00_find_pi.sh            find the Pi by MAC (PI_MAC), update PI_HOST / CAMERA_INDEX if needed
-#        bash scripts/00_find_pi.sh <PI_IP> check this address instead of searching (e.g. Pi on lab Wi-Fi)
+# Usage: bash scripts/00_find_pi.sh            Wi-Fi (PI_MAC empty): check the address in PI_HOST (robot hotspot
+#                                              192.168.149.1); cable (PI_MAC set): find the Pi by MAC. Then update
+#                                              PI_HOST / CAMERA_INDEX if needed
+#        bash scripts/00_find_pi.sh <PI_IP> check this address instead
 #        bash scripts/00_find_pi.sh --check    report only, do not change config.env
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 PI_MAC="${PI_MAC:-}"   # Pi 5 Ethernet MAC from config.env (empty: pass the Pi IP instead)
@@ -18,11 +20,13 @@ for arg in "$@"; do
   esac
 done
 mac="${PI_MAC,,}"
-[[ -n "$mac" || -n "$GIVEN" ]] || { echo "Set PI_MAC in config.env, or pass the Pi IP: bash scripts/00_find_pi.sh <PI_IP>" >&2; exit 1; }
+# No MAC (Wi-Fi): check the address already in PI_HOST, by default the robot hotspot 192.168.149.1.
+[[ -n "$mac" || -n "$GIVEN" || ! "${PI_HOST#*@}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || GIVEN="${PI_HOST#*@}"
+[[ -n "$mac" || -n "$GIVEN" ]] || { echo "Set PI_HOST (Wi-Fi) or PI_MAC (cable) in config.env, or pass the Pi IP: bash scripts/00_find_pi.sh <PI_IP>" >&2; exit 1; }
 
-echo "== PC network =="
-USB_IFS=$(ip -br link | awk '$1 ~ /^enx/ {print $1}')
-if [[ -z "$USB_IFS" ]]; then
+USB_IFS=""
+[[ -n "$GIVEN" ]] || { echo "== PC network (cable) =="; USB_IFS=$(ip -br link | awk '$1 ~ /^enx/ {print $1}'); }
+if [[ -z "$GIVEN" && -z "$USB_IFS" ]]; then
   echo "No USB Ethernet adapter (enx...) on this PC. Plug the USB Ethernet cable/adapter, or pass the Pi's Wi-Fi IP."
 fi
 for ifc in $USB_IFS; do

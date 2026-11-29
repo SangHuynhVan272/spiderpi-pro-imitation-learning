@@ -74,7 +74,7 @@ Mỗi khi mở terminal mới, chạy `conda activate spiderpi` trước khi dù
 
 Không dùng conda: cài [uv](https://docs.astral.sh/uv/getting-started/installation/), chạy `conda deactivate` nếu đang có môi trường conda, rồi chạy cùng script. Script sẽ tạo venv ở `~/.local/share/kit5/lerobot` (mỗi terminal chạy `source ~/.local/share/kit5/lerobot/bin/activate`).
 
-Sửa `kit5_arm_act/config.env`: đặt `PI_HOST="pi@<PI_IP>"` (hoặc để bước 2 tự điền), `PI_MAC`, và `CAMERA_INDEX` (xem bằng `ls /dev/video*` trên Pi). Nếu train trên máy chủ, đặt thêm `TRAIN_HOST`, `TRAIN_PY` và `TRAIN_GPU`; máy chủ cần cùng môi trường (clone và chạy đúng ba lệnh conda ở trên máy chủ, rồi đặt `TRAIN_PY` là `bin/python` của môi trường đó). Giữ `TRAIN_BATCH="8"`. Sau đó kiểm tra phía PC; bước này chạy được khi robot đang tắt:
+`kit5_arm_act/config.env` đã trỏ sẵn tới hotspot Wi-Fi của robot này (`PI_HOST="pi@192.168.149.1"`); dùng dây thì đặt `PI_MAC` (bước 2). Bước 2 cũng kiểm tra `CAMERA_INDEX`. Nếu train trên máy chủ, đặt thêm `TRAIN_HOST`, `TRAIN_PY` và `TRAIN_GPU`; máy chủ cần cùng môi trường (clone và chạy đúng ba lệnh conda ở trên máy chủ, rồi đặt `TRAIN_PY` là `bin/python` của môi trường đó). Giữ `TRAIN_BATCH="8"`. Sau đó kiểm tra phía PC; bước này chạy được khi robot đang tắt:
 
 ```bash
 bash kit5_arm_act/scripts/00_doctor.sh
@@ -105,7 +105,7 @@ bash kit5_arm_act/scripts/00_find_pi.sh             # tìm Pi theo PI_MAC trên 
 ```bash
 # Trên Pi
 sudo systemctl disable wifi.service
-C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
+C=HW-54001210                    # this robot's hotspot profile (SSID)
 sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # trống thì thêm: wifi-sec.psk '<mật khẩu>'
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
@@ -113,11 +113,11 @@ sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addre
 sudo nmcli con up "$C"          # Wi-Fi rớt khoảng 10 s rồi lên lại
 ```
 
-Mỗi PC làm một lần: kết nối hotspot và tắt tiết kiệm pin (thay `HW-xxxxxxxx` bằng tên hotspot của robot, `<wlx...>` bằng tên card Wi-Fi trong `ip -br link`):
+Mỗi PC làm một lần: kết nối hotspot `HW-54001210` và tắt tiết kiệm pin:
 
 ```bash
-nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>
-nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+nmcli --ask dev wifi connect HW-54001210
+nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
 ```
 
 Mỗi buổi: bật robot, chờ khoảng 40 s tới khi PC vào được hotspot, rồi chạy:
@@ -129,8 +129,8 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 **Cả hai cách, lần đầu trên một PC:** cài khoá SSH.
 
 ```bash
-ssh-copy-id pi@<PI_IP>
-ssh -o BatchMode=yes pi@<PI_IP> true
+ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
+ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 
 `00_find_pi.sh` cập nhật `PI_HOST` và `CAMERA_INDEX` trong `config.env`, và đặt giờ Pi theo PC khi lệch quá 2 s (hotspot không có Internet nên Pi không tự đồng bộ giờ được). Chạy lại mỗi khi đổi giữa dây và Wi-Fi.
@@ -173,7 +173,7 @@ bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit
 
 ```bash
 bash scripts/04_start_host.sh --bg
-python tools/carry_set_home.py --ip <PI_IP> --goal 499,470,60,240,111   # tư thế của môn học: base,shoulder,elbow,wrist,gripper
+python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111   # tư thế của môn học: base,shoulder,elbow,wrist,gripper
 bash scripts/04_start_host.sh --stop
 ```
 
@@ -275,8 +275,10 @@ export KIT5_VAL_HOLD_OUT=6,14,24,31,35     # cách chia của môn học: 34 lư
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_RAW vẫn đang đặt
+bash scripts/10_carry_pipeline.sh train            # trên PC này; KIT5_CARRY_RAW vẫn đang đặt
 ```
+
+Mỗi run có tên kèm ngày giờ, ví dụ `act_spiderpi_carry_20261129_1430`, nên train nhiều lần trong ngày không trùng; tên mới nhất được giữ trong `outputs/train/latest_carry_run.txt` và `status`, `fetch`, `select` dùng tên này nếu không chỉ định. Tự đặt tên: `train local act_spiderpi_<tên>`.
 
 **Cấu hình.** ACT trong LeRobot 0.6.2:
 
@@ -287,18 +289,18 @@ bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_
 
 **Kết quả ghi ra.**
 
-- `outputs/train/<policy>/`: checkpoint, `train.log`, `curves.png`;
-- `evidence/04_dataset/split_<policy>.csv`: lượt nào là train, lượt nào là val;
-- `evidence/05_training/<policy>_input.json`: dataset và setup mà lần train gắn với.
+- `outputs/train/<run>/`: checkpoint, `train.log`, `curves.png`;
+- `evidence/04_dataset/split_<run>.csv`: lượt nào là train, lượt nào là val;
+- `evidence/05_training/<run>_input.json`: dataset và setup mà lần train gắn với.
 
 Môn học chia 34 lượt train (14 242 frame) và 5 lượt val (2 114 frame). Ở bước 25 000: loss train 0,058, loss val 0,123; loss val gần như phẳng từ khoảng bước 15 000.
 
 **Trên máy chủ GPU** (`TRAIN_HOST` trong `config.env`): chạy train ở đó, rồi lấy kết quả về trước khi chọn checkpoint.
 
 ```bash
-bash scripts/10_carry_pipeline.sh train start act_spiderpi_carry
-KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh status
-KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh fetch
+bash scripts/10_carry_pipeline.sh train start
+bash scripts/10_carry_pipeline.sh status
+bash scripts/10_carry_pipeline.sh fetch
 ```
 
 `08_train.sh start` chỉ dùng `TRAIN_GPU`, ưu tiên CPU thấp và hai lõi, vì máy chủ có thể dùng chung.
@@ -306,7 +308,7 @@ KIT5_TASK=carry KIT5_POLICY_NAME=act_spiderpi_carry bash scripts/08_train.sh fet
 ## 10. Chọn checkpoint offline
 
 ```bash
-bash scripts/10_carry_pipeline.sh select act_spiderpi_carry   # KIT5_CARRY_RAW vẫn đang đặt; không có GPU: KIT5_SELECT_DEVICE=cpu
+bash scripts/10_carry_pipeline.sh select           # run mới nhất; KIT5_CARRY_RAW vẫn đang đặt; không có GPU: KIT5_SELECT_DEVICE=cpu
 ```
 
 Mỗi checkpoint được chấm với 6 kiểu suy luận trên các lượt val:
@@ -322,7 +324,7 @@ Các cổng kiểm tra:
 - hướng đi;
 - không có lệnh nguy hiểm.
 
-Kết quả nằm trong `evidence/07_offline/carry_select/` (`ranking.csv`, và `selection.json` kèm sha256 của checkpoint). Ở lần chạy của môn học, chỉ `025000` với `chunk10` qua đủ 5/5 cổng; các cặp còn lại qua 4/5.
+Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, và `selection.json` kèm sha256 của checkpoint); lựa chọn mới nhất là mặc định của `11_carry_eval.sh`. Ở lần chạy của môn học, chỉ `025000` với `chunk10` qua đủ 5/5 cổng; các cặp còn lại qua 4/5.
 
 ## 11. Đánh giá trên robot
 
@@ -330,15 +332,16 @@ Dựng đường chạy như lúc thu. Kiểm tra selection và HOME trước; l
 
 ```bash
 bash scripts/11_carry_eval.sh verify
-bash scripts/11_carry_eval.sh demo               # một lượt; đặt khối đỏ hoặc xanh vào ô
+bash scripts/11_carry_eval.sh demo --10          # 10 lượt; chỉ demo = 1 lượt
 ```
 
-Mỗi lần gọi `demo` chạy một lượt. Policy chỉ nhìn camera, nên khối màu nào là do bạn chọn.
+Policy chỉ nhìn camera, nên mỗi lượt khối màu nào là do bạn chọn.
 
-- Script in cảnh cần dựng và chờ Enter rồi robot mới chạy. Giữ B 0,5 s để dừng; lượt đó tính là thất bại.
-- Sau lượt, trả lời một câu: `t` = thành công (khối nằm trong cốc, không ai chạm vào robot hay khối) hoặc `f` = thất bại. Lượt `demo` hỏi thêm màu khối (`r` = đỏ / `g` = xanh lá).
-- Kết quả ghi vào `evidence/06_eval/demo_trials.csv` (các lượt DEMO01, DEMO02 …), kèm một thư mục trace cho mỗi lượt. Đếm số lượt thành công ở đây cho buổi demo trực tiếp.
-- Với tên policy khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<tên>_select/selection.json bash scripts/11_carry_eval.sh demo`.
+- Trước mỗi lượt script chờ Enter (q = dừng phiên). Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.
+- Sau mỗi lượt trả lời `t` = thành công (khối nằm trong cốc, không ai chạm vào robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ / `g` = xanh lá).
+- Hết phiên, terminal in bảng từng lượt (màu, true/false, thời gian) và tổng true/false theo từng màu.
+- Mỗi phiên có thư mục riêng `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` và một thư mục trace cho mỗi lượt.
+- Model khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` chạy các layout cố định đỏ / xanh trong `eval/layouts_carry.csv`, khi cần lặp lại đúng một cảnh.
 
 **Cấu hình đã đánh giá** (mặc định của `11_carry_eval.sh`; chỉ đổi khi làm thí nghiệm bỏ bớt có ghi tên):

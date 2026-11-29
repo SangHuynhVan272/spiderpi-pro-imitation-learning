@@ -2,13 +2,13 @@
 
 [English](README.md)
 
-Học thao tác gắp và đặt vật kết hợp di chuyển trên Hiwonder SpiderPi Pro bằng các lượt điều khiển mẫu (teleoperated demonstrations) và [LeRobot](https://github.com/huggingface/lerobot). README này hướng dẫn từ cài đặt mới đến tự thu dữ liệu, train policy ACT và đánh giá trên robot thực.
+Học thao tác gắp và đặt vật kết hợp di chuyển trên Hiwonder SpiderPi Pro bằng các lượt điều khiển mẫu (teleoperated demonstrations) và [LeRobot](https://github.com/huggingface/lerobot). README này đi từ cài đặt đến thu dữ liệu, train policy ACT và đánh giá trên robot thật.
 
-**Nhiệm vụ:** Gắp khối, đưa tay về tư thế mang, đi dọc vạch và đặt khối vào cốc.
+**Nhiệm vụ:** gắp khối, đưa tay về tư thế mang, đi dọc vạch và thả khối vào cốc.
 
-**Quy trình:** Cài đặt → Kết nối → Hiệu chuẩn → Teleoperation → Thu dữ liệu → Chuẩn bị dataset → Train ACT → Chọn checkpoint → Triển khai và đánh giá.
+**Quy trình:** Cài đặt → Kết nối → Hiệu chuẩn → Teleoperation → Thu dữ liệu → Tạo dataset → Train ACT → Chọn checkpoint → Đánh giá trên robot.
 
-Không cần model đã train sẵn. Dataset, checkpoint và file hiệu chuẩn đo thực tế được tạo trên máy của bạn, không có sẵn trong repository.
+Repository không kèm model, dataset hay file hiệu chuẩn: bạn tự tạo chúng trên máy của mình.
 
 ## Mục lục
 
@@ -25,29 +25,27 @@ Không cần model đã train sẵn. Dataset, checkpoint và file hiệu chuẩn
 10. [Chọn checkpoint offline](#10-chọn-checkpoint-offline)
 11. [Đánh giá trên robot](#11-đánh-giá-trên-robot)
 12. [Kiến trúc policy và thực thi](#12-kiến-trúc-policy-và-thực-thi)
-13. [Đánh giá policy do bạn train](#13-đánh-giá-policy-do-bạn-train)
+13. [Báo cáo kết quả](#13-báo-cáo-kết-quả)
 14. [Xử lý sự cố](#14-xử-lý-sự-cố)
 15. [Cấu trúc repository](#15-cấu-trúc-repository)
 16. [Giấy phép](#16-giấy-phép)
 
 ## 0. Trước khi bắt đầu
 
-- **Robot.** SpiderPi Pro (18 servo chân, tay 5 bậc tự do là servo 21–25) chạy image Raspberry Pi và SDK của hãng. User mặc định `pi`; SDK ở `/home/pi/spiderpi/spiderpi_sdk/common_sdk`. Cần thêm camera tay và đầu thu tay cầm USB của hãng cắm vào Pi.
-- **PC.** Ubuntu, khuyến nghị GPU NVIDIA để train ACT, card hoặc USB Wi-Fi, và Internet để cài đặt. CPU có thể chạy test và suy luận chậm hơn. Wi-Fi qua hotspot robot là cách kết nối mặc định trong README; Ethernet là tùy chọn.
-- **Đường chạy.** Sàn phẳng, vạch băng keo đen dài khoảng 60 cm, vạch xuất phát, ô 5 × 5 cm ở đầu đường để đặt khối, và cốc ở cuối vạch. Giữ ánh sáng và vị trí cốc như nhau trong suốt quá trình.
-- **Tuỳ chọn.** Máy chủ GPU truy cập được qua SSH, cho `train start`.
+- **Robot.** SpiderPi Pro (18 servo chân, tay 5 bậc tự do là servo 21–25) chạy image Raspberry Pi và SDK của hãng. User `pi`, SDK ở `/home/pi/spiderpi/spiderpi_sdk/common_sdk`. Camera tay và đầu thu tay cầm USB của hãng cắm vào Pi.
+- **PC.** Ubuntu có card hoặc USB Wi-Fi, Internet để cài đặt. Nên có GPU NVIDIA để train; không có GPU vẫn chạy được test và suy luận (chậm hơn).
+- **Đường chạy.** Sàn phẳng, vạch băng keo đen dài khoảng 60 cm, vạch xuất phát, ô 5 × 5 cm ở đầu đường để đặt khối, cốc ở cuối vạch. Giữ ánh sáng và vị trí cốc như nhau trong suốt quá trình.
+- **Khối.** Khối 4 cm đỏ hoặc xanh lá, đặt thẳng ở tâm ô. Một lượt thành công khi khối vào cốc trong 120 s và không có người can thiệp.
+- **Tuỳ chọn.** Máy chủ GPU truy cập qua SSH, để train từ xa.
 
-**Bố trí nhiệm vụ.** Dùng khối 4 cm (đỏ hoặc xanh lá), đặt thẳng ở tâm ô đã đánh dấu. Robot xuất phát trên vạch, hướng về cốc. Một lượt thành công khi khối vào cốc trong 120 s và không có người can thiệp. Giữ vùng hoạt động của robot thông thoáng.
-
-> [!NOTE]
-> Các code block có nút copy dành cho luồng chính Wi-Fi / train cục bộ. Chạy từng block trong đúng terminal PC hoặc Pi. Lệnh inline và liên kết tùy chọn là phương án thay thế, không phải bước bắt buộc bổ sung. Dừng và xử lý lỗi trước khi tiếp tục. Không copy placeholder cấu hình mà chưa thay giá trị.
+Chạy từng code block trong đúng terminal (PC hoặc Pi, có ghi rõ). Dừng lại xử lý lỗi trước khi sang bước sau.
 
 > [!WARNING]
-> Robot thực sẽ chuyển động. Giữ tay và vật cản ngoài vùng hoạt động, đỡ tay/thân trước khi nhả lực servo và luôn sẵn sàng nút dừng trên tay cầm. Không tiếp tục khi hiệu chuẩn hoặc kiểm tra setup thất bại.
+> Robot thật sẽ chuyển động. Giữ tay và vật cản ngoài vùng hoạt động, đỡ tay và thân trước khi nhả lực servo, luôn sẵn sàng dừng bằng tay cầm (giữ B 0,5 s).
 
 ## 1. Cài PC
 
-**Lấy mã nguồn.** Cài công cụ hệ thống, rồi clone repository này:
+Cài công cụ hệ thống và clone repository:
 
 ```bash
 sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
@@ -55,9 +53,7 @@ git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
 
-Các lệnh ở mục 1–3 chạy từ thư mục này. Từ mục 4 trở đi, lệnh carry chạy trong `kit5_walk_act` (mỗi mục có ghi).
-
-**Môi trường Python (conda).** Cài [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) nếu máy chưa có. Sau đó tạo một môi trường riêng cho dự án này và chạy script cài đặt trong đó:
+Cài [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) nếu máy chưa có, rồi tạo môi trường và chạy script cài đặt:
 
 ```bash
 conda create -y -n spiderpi python=3.12
@@ -65,133 +61,79 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-> [!NOTE]
-> Nếu PC không có GPU NVIDIA, thay lệnh setup trên bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Không chạy cả hai cách.
+PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
-Script cài theo thứ tự:
+Script cài PyTorch 2.11 (bản CUDA 12.8 hoặc CPU), LeRobot 0.6.2 đúng commit đã ghim (`kit5_arm_act/requirements-pc.txt`) và hai plugin trong `plugins/` ở chế độ editable. Sau đó script chạy test plugin, tạo `kit5_arm_act/config.env` từ `config.env.example` và ghi `LEROBOT_PY` vào đó. Cần khoảng 6 GB ổ đĩa và 5–15 phút.
 
-1. PyTorch 2.11 và torchvision 0.26 (bản CUDA 12.8, hoặc bản CPU);
-2. LeRobot 0.6.2 đúng commit đã ghim, cùng pyzmq, pygame, accelerate và pytest (`kit5_arm_act/requirements-pc.txt`);
-3. hai plugin của repository này ở chế độ editable (`plugins/`), nên sửa code là có tác dụng ngay.
-
-Sau đó script chạy test plugin, tạo `kit5_arm_act/config.env` từ `config.env.example` và đặt `LEROBOT_PY` trong đó là Python của môi trường này. Cần khoảng 6 GB ổ đĩa và 5–15 phút. Kiểm tra GPU:
+Kiểm tra cài đặt (chạy được khi robot đang tắt):
 
 ```bash
 python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"   # True trên PC có GPU
-```
-
-Mỗi khi mở terminal mới, chạy `conda activate spiderpi` trước khi dùng script.
-
-Không dùng conda: cài [uv](https://docs.astral.sh/uv/getting-started/installation/), chạy `conda deactivate` nếu đang có môi trường conda, rồi chạy cùng script. Script sẽ tạo venv ở `~/.local/share/kit5/lerobot` (mỗi terminal chạy `source ~/.local/share/kit5/lerobot/bin/activate`).
-
-Sửa `kit5_arm_act/config.env` nếu cần. Bước 2 thiết lập `PI_HOST` và dò `CAMERA_INDEX`; kiểm tra camera thủ công nếu có nhiều thiết bị (`ls /dev/video*` trên Pi). `PI_MAC` chỉ cần khi tìm Pi bằng MAC Ethernet (LAN tùy chọn). Nếu train trên máy chủ, đặt thêm `TRAIN_HOST`, `TRAIN_PY` và `TRAIN_GPU`; máy chủ cần cùng môi trường (clone và chạy đúng ba lệnh conda ở trên máy chủ, rồi đặt `TRAIN_PY` là `bin/python` của môi trường đó). Giữ `TRAIN_BATCH="8"`. Sau đó kiểm tra phía PC; bước này chạy được khi robot đang tắt:
-
-```bash
+python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
 
-Mọi script đều đọc `kit5_arm_act/config.env`. Các script walk/carry đọc thêm `kit5_walk_act/walk.env`, và khi có `KIT5_TASK=carry` thì đọc thêm `kit5_walk_act/carry.env`.
+Lúc mới clone, `00_doctor.sh` báo thiếu calibration và HOME là bình thường (Bước 3 sẽ tạo).
 
-> [!NOTE]
-> Báo cáo doctor có thể báo thiếu calibration/HOME trước Bước 3; điều này bình thường khi mới clone. Xử lý lỗi import/cấu hình ngay và hoàn tất hiệu chuẩn trước khi thu.
+Mỗi terminal mới: `conda activate spiderpi` trước khi chạy script. Không dùng conda: cài [uv](https://docs.astral.sh/uv/getting-started/installation/), `conda deactivate`, rồi chạy cùng script; venv được tạo ở `~/.local/share/kit5/lerobot` (`source ~/.local/share/kit5/lerobot/bin/activate`).
 
-**Kiểm tra mã nguồn public và test không cần phần cứng (thư mục gốc):**
+**Cấu hình.** Mọi script đọc `kit5_arm_act/config.env`; script carry đọc thêm `kit5_walk_act/walk.env` và `kit5_walk_act/carry.env`. Giá trị mặc định đã khớp robot này: `PI_HOST="pi@192.168.149.1"` (hotspot của robot); `CAMERA_INDEX` do Bước 2 kiểm tra. Chỉ sửa khi train trên máy chủ: `TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` (máy chủ cài cùng môi trường bằng ba lệnh conda ở trên; `TRAIN_PY` là `bin/python` của môi trường đó).
 
-```bash
-python tools/check_public.py
-python -m pytest -q
-```
-
-Hoàn tất cài đặt và test khi PC còn kết nối Internet, trước khi vào hotspot robot.
+Làm xong mục này khi PC còn Internet, trước khi vào hotspot robot.
 
 ## 2. Kết nối qua Wi-Fi (mặc định)
 
-PC kết nối trực tiếp vào hotspot Raspberry Pi. ZeroMQ truyền dữ liệu robot và command; SSH dùng để cài đặt và quản lý. Không cần router ngoài, ROS hay rosbridge.
+PC kết nối thẳng vào hotspot của Raspberry Pi trên robot: SSID `HW-54001210`, địa chỉ Pi `192.168.149.1`. ZeroMQ truyền dữ liệu robot và lệnh; SSH để cài đặt. Không cần router, ROS hay rosbridge.
 
-### 2.1 Kết nối vào hotspot có sẵn của robot
+### 2.1 Vào hotspot robot
 
-1. Bật SpiderPi Pro và chờ khoảng 40 giây để Pi khởi động.
-2. Trên Ubuntu PC, mở menu Wi-Fi và kết nối mạng robot `HW-xxxxxxxx` (phần cuối tùy robot).
-3. Nhập mật khẩu Wi-Fi hiện tại của robot (ví dụ `hiwonder` nếu vẫn dùng mật khẩu xuất xưởng). Mật khẩu đăng nhập SSH của Pi là riêng.
-4. Mở Terminal trên PC và SSH vào Pi. Dùng `ssh pi@192.168.149.1` nếu đây là IP hiện tại; nếu khác, dùng địa chỉ trong cấu hình mạng hiện có của robot.
+1. Bật robot, chờ khoảng 40 s để Pi khởi động.
+2. Trên PC, mở menu Wi-Fi và kết nối `HW-54001210` bằng mật khẩu Wi-Fi của robot (mặc định của hãng: `hiwonder`).
+3. Mở terminal trên PC và SSH vào Pi: `ssh pi@192.168.149.1` (mật khẩu đăng nhập Pi theo tài liệu của hãng).
 
-Phiên SSH chính là terminal trên Pi. Không cần màn hình, bàn phím riêng hay dây LAN để cấu hình nếu hotspot hiện tại hoạt động.
+### 2.2 Cố định hotspot trên Pi (một lần)
 
-### 2.2 Cố định hotspot trên Pi (một lần mỗi robot)
-
-Đây là cấu hình Wi-Fi trong [hướng dẫn carry gốc](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Dịch vụ `wifi.service` của hãng có thể tạo lại hotspot khi khởi động, làm thay đổi bảo mật, kênh hoặc IP. Giữ profile hotspot và mật khẩu hiện có, đồng thời cố định địa chỉ và các thiết lập. Nếu robot đã được cấu hình như vậy, bỏ qua mục này.
-
-> [!IMPORTANT]
-> Chạy các block dưới đây **trong phiên SSH trên Pi**, không chạy trên Ubuntu PC. Chuẩn bị cách khôi phục nếu Wi-Fi mất kết nối. Lệnh chọn profile bên dưới lấy profile wireless đầu tiên; kiểm tra đó đúng là hotspot robot. Nếu profile không tồn tại hoặc không đúng, dừng lại, không sửa nhầm mạng khác.
-
-Tắt dịch vụ khởi động hotspot của hãng, xác định profile hiện có và kiểm tra mật khẩu:
+Dịch vụ `wifi.service` của hãng tạo lại hotspot ở mỗi lần khởi động và có thể đổi bảo mật, kênh hoặc IP, làm Wi-Fi rớt từng lúc. Tắt dịch vụ này và cố định profile `HW-54001210`. **Chạy trong phiên SSH trên Pi:**
 
 ```bash
-# Trên Pi
 sudo systemctl disable wifi.service
-C=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1; exit}')
-sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # trống thì thêm: wifi-sec.psk '<mật khẩu>'
-```
-
-Lệnh kiểm tra hiển thị mật khẩu hiện có tại terminal; không chia sẻ output. Nếu mật khẩu trống, đặt mật khẩu WPA2 trước khi tiếp tục: dùng `sudo nmcli con modify "$C" wifi-sec.psk '<mật khẩu>'`, thay `<mật khẩu>` bằng mật khẩu bạn chọn. Nếu đã có mật khẩu hợp lệ thì giữ nguyên, không cần đổi chỉ để theo hướng dẫn.
-
-Trong **cùng terminal trên Pi** (để biến `C` còn tồn tại), áp dụng đúng cấu hình hotspot cố định gốc:
-
-```bash
-sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
+sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
+sudo nmcli con up HW-54001210    # Wi-Fi rớt khoảng 10 s rồi lên lại
 ```
 
-Chỉ kích hoạt profile khi lệnh cấu hình thành công:
+Nếu `nmcli con modify` báo thiếu mật khẩu (psk), thêm `wifi-sec.psk '<mật khẩu>'` vào cuối lệnh. Kết nối lại PC vào `HW-54001210` sau khi Wi-Fi lên lại. Muốn trả về như cũ: `sudo systemctl enable wifi.service` rồi reboot Pi.
+
+### 2.3 Cấu hình PC (một lần)
+
+**Trên PC:** tắt tiết kiệm pin Wi-Fi cho profile robot và cho nó ưu tiên tự kết nối, rồi cài SSH key:
 
 ```bash
-sudo nmcli con up "$C"          # Wi-Fi rớt khoảng 10 s rồi lên lại
-```
-
-Wi-Fi có thể ngắt khoảng 10 giây; kết nối lại `HW-xxxxxxxx` bằng mật khẩu hiện có. Sau bước này, địa chỉ hotspot Pi là `192.168.149.1`. Nếu kết nối không trở lại, dừng và khôi phục mạng robot trước khi tiếp tục.
-
-### 2.3 Kết nối PC và tắt Wi-Fi power saving (một lần mỗi PC)
-
-Quay lại **terminal PC**, tại thư mục gốc repo với môi trường `spiderpi` đã activate. Kết nối lại hotspot bằng menu Wi-Fi Ubuntu. Nếu muốn dùng Terminal, chạy `ip -br link` để xác định card Wi-Fi và dùng mẫu lệnh gốc `nmcli --ask dev wifi connect HW-xxxxxxxx ifname <wlx...>`. Thay SSID và tên card bằng giá trị thật trước khi chạy.
-
-Tắt power saving và đặt độ ưu tiên tự kết nối cho profile robot trên PC. Mẫu lệnh gốc là `nmcli con modify HW-xxxxxxxx 802-11-wireless.powersave 2 connection.autoconnect-priority 10`. Thay `HW-xxxxxxxx` bằng tên profile kết nối đã lưu thực tế (thường là SSID). Không chạy nguyên placeholder.
-
-### 2.4 Thiết lập xác thực SSH (một lần mỗi PC)
-
-Nếu PC chưa có SSH key, tạo bằng `ssh-keygen -t ed25519`; không ghi đè key đã tồn tại. Cài public key theo địa chỉ Pi cố định:
-
-```bash
+nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
 ssh-copy-id pi@192.168.149.1
+ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
 
-Kiểm tra xác thực bằng key thành công:
+Nếu PC đã lưu các mạng Wi-Fi khác, tắt tự kết nối của chúng để PC không tự nhảy khỏi hotspot robot.
 
-```bash
-ssh -o BatchMode=yes pi@192.168.149.1 true
-```
+### 2.4 Kiểm tra Pi (mỗi phiên)
 
-Không tiếp tục khi xác thực SSH chưa hoạt động. Nếu dùng user hoặc IP khác mặc định, cập nhật `PI_HOST` trong `kit5_arm_act/config.env` và thay địa chỉ tương ứng trong các lệnh.
-
-### 2.5 Dò và kiểm tra Pi (mỗi phiên)
-
-Bật robot, chờ khoảng 40 giây và kết nối lại PC vào hotspot. Từ thư mục gốc repository, chạy:
+Bật robot, chờ khoảng 40 s, đảm bảo PC đang ở `HW-54001210`. Từ thư mục gốc repository:
 
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-Script kiểm tra SSH, cập nhật `PI_HOST` và `CAMERA_INDEX` trong `config.env`, đồng thời thử đồng bộ đồng hồ Pi khi lệch PC quá 2 giây. Xử lý lỗi mạng, giờ và camera trước Bước 3. Chạy lại khi đổi kết nối mạng.
+Script kiểm tra SSH và camera, cập nhật `PI_HOST` và `CAMERA_INDEX` trong `config.env`, và chỉnh đồng hồ Pi theo PC khi lệch quá 2 s (trên hotspot Pi không có Internet nên không tự đồng bộ giờ).
 
 > [!NOTE]
-> **Tùy chọn: Ethernet (LAN).** Dùng LAN thay cho Bước 2.1–2.5 nếu không có Wi-Fi hoặc cần kết nối độ trễ thấp hơn. Làm theo [hướng dẫn LAN và SSH gốc](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh), đặt `PI_MAC` trong `kit5_arm_act/config.env` và chạy `bash kit5_arm_act/scripts/00_find_pi.sh` sau khi xác thực SSH key hoạt động. Tiếp tục Bước 3. Với các lệnh phía sau có IP Pi cụ thể, thay `192.168.149.1` bằng địa chỉ LAN. Không chạy cả hai phương án.
-
-> [!NOTE]
-> Nếu nhiều robot cùng phòng, dùng các kênh 2,4 GHz khác nhau (1, 6 hoặc 11). Tắt auto-connect cho các mạng Wi-Fi cạnh tranh trên PC. Hoàn tất cài đặt cần Internet trước khi kết nối hotspot. Để khôi phục dịch vụ khởi động hotspot của hãng, chạy `sudo systemctl enable wifi.service` trên Pi rồi reboot.
+> **Tuỳ chọn: dây Ethernet.** PC dùng profile `kit5-pi-direct` ở `10.42.1.1/24`; đặt `PI_MAC` trong `config.env` rồi chạy `bash kit5_arm_act/scripts/00_find_pi.sh` (không có IP), script tìm Pi theo MAC và ghi `PI_HOST`. Xem [hướng dẫn mạng](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Khi dùng dây, thay `192.168.149.1` trong các lệnh phía sau bằng địa chỉ script tìm được.
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
-Carry dùng lại môi trường Pi, file hiệu chuẩn và HOME đã đo của bài tay (arm task), nên làm các bước này trước. Chạy từ thư mục gốc của repo.
+Carry dùng lại môi trường Pi, file hiệu chuẩn và HOME của bài tay (arm task). Chạy từ thư mục gốc repository:
 
 ```bash
 bash kit5_arm_act/scripts/01_deploy_pi.sh           # code vào ~/kit5 trên Pi, venv có pyzmq + pygame
@@ -213,65 +155,42 @@ bash kit5_arm_act/scripts/03_home.sh --set          # xem camera, đặt tay, En
 bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # một lần: Pi khởi động vào pad KIT5 thay cho chương trình của hãng
 ```
 
-- `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`.
-- `03_home.sh --set` ghi `kit5_arm_act/calibration/task_home.json`, rồi đặt `HOME_PULSES` và `HOME_VERIFIED="true"` trong `config.env`.
-- Trước khi chạy `--boot-kit5`, mỗi phiên script sẽ tạm dừng chương trình pad của hãng. `sudo` trên Pi có thể hỏi mật khẩu.
-- `--boot-kit5` tắt khởi động cùng máy của dịch vụ `joystick`/`spiderpi` của hãng nhưng không xoá chúng; `--boot-vendor` bật lại. Bước 4 thay boot pad của bài tay bằng boot pad carry.
+- `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`; `03_home.sh --set` ghi `calibration/task_home.json` và đặt `HOME_PULSES`, `HOME_VERIFIED="true"` trong `config.env`.
+- `--boot-kit5` chỉ tắt tự khởi động của dịch vụ `joystick`/`spiderpi` của hãng, không xoá; `--boot-vendor` bật lại. `sudo` trên Pi có thể hỏi mật khẩu.
 
 > [!IMPORTANT]
-> Kiểm tra SDK, camera, ID servo và pin trước hiệu chuẩn. Đỡ tay khi nhả lực. Chỉ tiếp tục sau khi đã lưu hiệu chuẩn và HOME đo thực tế; không dùng file hiệu chuẩn của robot khác.
+> Chỉ sang bước sau khi `02_kit_check.sh` đạt và đã lưu hiệu chuẩn, HOME đo trên chính robot này.
 
 ## 4. HOME carry và boot pad
 
-Từ đây mọi lệnh chạy trong `kit5_walk_act/`.
+Từ đây mọi lệnh chạy trong `kit5_walk_act/`:
 
 ```bash
 cd kit5_walk_act
 bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit5walk (không đụng ~/kit5)
 ```
 
-**HOME carry.** Tư thế mang giữ khối khi đi và nhìn xuống ô đặt khối. Bật host với HOME của bài tay. Sau đó `carry_set_home.py` đưa tay tới tư thế đích, lấy trung bình phản hồi servo trong 1 s rồi lưu. Tool từ chối tư thế bị chùng quá 20 xung hoặc không phải tư thế XYZ ổn định. Tool cũng lưu một ảnh camera vào `evidence/carry/`.
-
-> [!WARNING]
-> Chọn tư thế carry an toàn trong giới hạn khớp đã đo trước khi bắt đầu. Giá trị `499,470,60,240,111` trong `carry.env` chỉ là ví dụ ban đầu, không phải hiệu chuẩn chung. Lệnh này sẽ di chuyển tay; giữ vùng làm việc thông thoáng.
+**HOME carry** là tư thế mang khối khi đi, camera nhìn xuống ô đặt khối. `carry_set_home.py` đưa tay tới tư thế đích, lấy trung bình phản hồi servo trong 1 s rồi lưu `calibration/carry_home.json` và một ảnh camera trong `evidence/carry/`. Tool từ chối tư thế bị chùng quá 20 xung. Tư thế `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper) là giá trị dùng trên robot này; nếu tay của bạn chạm giới hạn khớp, chọn tư thế khác.
 
 ```bash
 bash scripts/04_start_host.sh --bg
-```
-
-Dùng lệnh gốc dưới đây với tư thế ví dụ chỉ khi nằm trong giới hạn đã hiệu chuẩn và phù hợp robot của bạn. Nếu không, thay năm giá trị (base, shoulder, elbow, wrist, gripper) bằng tư thế an toàn của bạn trước khi chạy. Với LAN hoặc IP Pi khác, thay IP. Nếu đã đổi `ROBOT_ID` mặc định, thêm `--robot-id` với ID thực tế.
-
-```bash
 python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
-```
-
-Sau khi tool kết thúc (kể cả lỗi), dừng host:
-
-```bash
 bash scripts/04_start_host.sh --stop
 ```
 
-Xem ảnh đã lưu. Ảnh phải thấy ô đặt khối và kẹp phải đang mở. Nếu chưa đạt, chỉnh `--goal` rồi chạy lại. Sau đó chép tư thế đã lưu vào `HOME_PULSES` trong `carry.env`; script từ chối nếu hai giá trị khác nhau. Chép code và HOME carry lên Pi, rồi cài boot pad carry:
+Xem ảnh đã lưu: phải thấy ô đặt khối và kẹp đang mở; nếu chưa, đổi `--goal` và chạy lại. Giá trị `HOME_PULSES` trong `carry.env` phải trùng tư thế đã lưu (script từ chối nếu khác). Chép HOME carry lên Pi và cài boot pad carry:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # chép thêm calibration/carry_home.json
-KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: XYZ khi khởi động, START -> HOME giữ kẹp -> WALK
+KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: START -> HOME giữ kẹp -> đi
 bash scripts/02_boot_pad.sh --status
 ```
 
-**Bước đi.** Cấu hình carry cung cấp các giá trị bước đi ban đầu sau đây; hãy đo và kiểm tra trên robot của bạn:
-
-- bước tiến 51 mm, quay 10°;
-- xoay phải 2,5° sau bước tiến 2, 5 và 8, để bù độ trôi khi đi thẳng; điều chỉnh theo robot của bạn.
-
-Kiểm tra robot của bạn bằng boot pad trước khi thu: giữ D-pad lên 9 bước dọc vạch. Nếu bước dài hoặc độ trôi khác, đặt `KIT5_GAIT_STRIDE_MM` hoặc `KIT5_GAIT_FORWARD_TRIM_DEG` (và `..._EVERY`, `..._FIRST`) cho cả lúc thu **và** lúc đánh giá. Thông số bước đi được lưu trong dataset và checkpoint (setup contract). Nếu không khớp, lệnh sẽ dừng.
-
-> [!IMPORTANT]
-> Không thu dữ liệu khi camera chưa thấy ô, HOME carry chưa khớp file đo, hoặc robot chưa đi an toàn dọc vạch. Nếu đổi gait hoặc HOME sau khi thu, thu dataset phù hợp thay vì bỏ qua setup contract.
+**Bước đi.** `carry.env` dùng bước tiến 51 mm, quay 10°, và xoay phải 2,5° sau bước tiến 2, 5 và 8 để bù trôi khi đi thẳng. Kiểm tra bằng boot pad trước khi thu: giữ D-pad lên 9 bước dọc vạch. Nếu robot lệch, chỉnh `KIT5_GAIT_STRIDE_MM` hoặc `KIT5_GAIT_FORWARD_TRIM_DEG` (và `..._EVERY`, `..._FIRST`) và giữ đúng giá trị đó cho cả lúc thu **và** lúc đánh giá. Thông số bước đi, HOME, camera và FPS được lưu trong dataset và checkpoint (setup contract); lệnh sẽ dừng nếu không khớp.
 
 ## 5. Điều khiển tay cầm
 
-Tập trước bằng boot pad, không cần PC. Lúc thu dùng đúng các nút này.
+Tập trước bằng boot pad (không cần PC). Lúc thu dùng đúng các nút này.
 
 | Chế độ | Nút | Tác dụng |
 |---|---|---|
@@ -283,155 +202,125 @@ Tập trước bằng boot pad, không cần PC. Lúc thu dùng đúng các nút
 | LEGS | R1 | Mở kẹp, khối rơi |
 | Bất kỳ | SELECT / X / giữ B 0,5 s | Lưu lượt / thu lại lượt / dừng phiên |
 
-START và R1 là các chuyển động tay ngắn đã lập trình sẵn. Lúc chạy robot, guard dùng đúng các chuyển động này (mục 12).
+START và R1 là chuyển động tay lập trình sẵn; lúc robot tự chạy, guard dùng đúng các chuyển động này (mục 12).
 
 ## 6. Thu dữ liệu
 
-Chọn tên dataset dạng `spiderpi_carry_<tên>`, ví dụ `spiderpi_carry_team1`, và dùng đúng tên đó cho mọi phiên:
+Đặt tên dataset dạng `spiderpi_carry_<tên>` và dùng đúng tên đó cho mọi phiên:
 
 ```bash
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
-- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Lặp lại lệnh qua số phiên cần thiết; tự chọn số lượng và độ phủ demonstration phù hợp với nhiệm vụ.
-- READY hiện dòng của `eval/recording_plan_carry.csv` cho lượt kế tiếp: khối đỏ và xanh lá xen kẽ, đặt thẳng, ở tâm ô.
-- Sau mỗi phiên, script kiểm tra các lượt mới (`tools/check_walk_dataset.py`) và thêm một dòng vào `evidence/03_recording/sessions.csv`.
+- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Bài mẫu dùng 39 lượt, thu trong 4 phiên.
+- Màn hình READY hiện lượt kế tiếp theo `eval/recording_plan_carry.csv`: khối đỏ và xanh lá xen kẽ, đặt thẳng ở tâm ô.
+- Sau mỗi phiên, script kiểm tra các lượt mới (`tools/check_walk_dataset.py`) và ghi một dòng vào `evidence/03_recording/sessions.csv`.
 
-**Quy tắc lái.** Các quy tắc này giúp các lượt mẫu đồng nhất:
+**Quy tắc lái** (để các lượt đồng nhất):
 
 - Giữ D-pad lên liên tục, không ngắt quãng.
-- Chỉnh cuối: tối đa một lần quay 10° và một bước thêm. Không bước ngang, không dùng nút nhỏ (L1).
+- Chỉnh cuối: tối đa một lần quay 10° và một bước thêm; không bước ngang, không dùng L1.
 - Bấm R1 ngay khi khối ở trên cốc, rồi SELECT.
-- Đặt lại: robot ở vạch xuất phát, khối ở tâm ô, tay ở HOME, cốc ở cuối vạch.
-- Mọi lượt đã lưu đều được dùng để train. Lượt hỏng hoặc sai thứ tự thì bấm X để thu lại trước khi lưu. Lượt có gắp lại vẫn giữ.
+- Đặt lại mỗi lượt: robot ở vạch xuất phát, khối ở tâm ô, tay ở HOME, cốc ở cuối vạch.
+- Mọi lượt đã lưu đều dùng để train: lượt hỏng thì bấm X để thu lại trước khi lưu. Lượt có gắp lại vẫn giữ.
 
-> [!WARNING]
-> **Tùy chọn nghỉ giữa phiên.** Đỡ thân và tay trước khi chạy `bash scripts/00_rest.sh rest` (23 servo nhả lực). Khi sẵn sàng, chạy `bash scripts/00_rest.sh wake`.
-
-Sau khi nghỉ hoặc bị va, kiểm tra mỗi chân khớp với chân đối xứng trước khi thu tiếp. Một servo chân bị trượt sẽ làm đổi dáng đi.
+Nghỉ giữa phiên: đỡ thân và tay rồi chạy `bash scripts/00_rest.sh rest` (23 servo nhả lực), sẵn sàng thì `bash scripts/00_rest.sh wake`. Sau khi nghỉ hoặc bị va, so mỗi chân với chân đối xứng: một servo chân bị trượt sẽ làm đổi dáng đi.
 
 ## 7. Xem lại các lượt
-
-Sau mỗi phiên, xem các lượt mới bằng trình xem của LeRobot và đọc kết quả kiểm tra tự động:
 
 ```bash
 lerobot-dataset-viz --repo-id local/spiderpi_carry_team1 --root data/spiderpi_carry_team1 --episode-index 0
 ```
 
-Kiểm tra camera tay thấy khối khi tiếp cận, robot đi không dừng lâu, và khối được thả trên cốc.
+Kiểm tra camera tay thấy khối khi tiếp cận, robot đi không dừng lâu, khối được thả trên cốc.
 
 ## 8. Tạo dataset train
 
-Đặt tên dataset một lần trong terminal; `build`, `train` và `select` đều đọc biến này:
+Đặt tên dataset một lần trong terminal; `build`, `train`, `select` đều đọc biến này:
 
 ```bash
 export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
 ```
 
-Dataset train được tạo: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0).
+Kết quả: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), tạo bằng hai tool:
 
-Lệnh này chạy hai tool trên mọi lượt đã thu:
+1. `tools/relabel_carry.py --keep-wait-s 1.0`: lúc đi, frame không bấm nút được gán lệnh kế tiếp của người lái (nhãn ý định); các đoạn chờ (gắp → START, HOME → bước đầu, dừng → R1) cắt còn 1 s; đuôi lượt cắt sau khi kẹp mở 1 s. Lý do: loss L1 của ACT học theo trung vị, nên nhiều frame đứng chờ sẽ dạy model đứng yên.
+2. `tools/mask_gait_state.py`: đặt 3 kênh chân của state về 0 (lúc đánh giá cũng đưa 0 vào). Lý do: nếu thấy các kênh này, policy chép lại trạng thái chân của chính nó và đứng im.
 
-1. `tools/relabel_carry.py --keep-wait-s 1.0`:
-   - lúc đi, frame không có nút được gán lệnh kế tiếp của người lái (nhãn ý định);
-   - các đoạn chờ (gắp → START, HOME → bước đầu, dừng → R1) được cắt còn 1 s;
-   - đuôi lượt được cắt sau khi kẹp mở 1 s.
-
-   Lệnh tay, trạng thái và ảnh giữ nguyên. Lý do: loss L1 của ACT học theo trung vị, nên frame đứng chờ dạy model "đứng yên".
-2. `tools/mask_gait_state.py` đặt 3 kênh chân của state về 0. Lúc đánh giá cũng đưa 0 vào (`--zero-gait-state`). Lý do: policy thấy các kênh này đã chép trạng thái chân của chính nó và đứng im.
-
-**Chia train / val.** Mặc định LeRobot giữ 20 % lượt cuối làm val (`EVAL_SPLIT` trong `config.env`). Giữ cách chia mặc định trừ khi chủ động chọn tập validation riêng. Có thể đặt `KIT5_VAL_HOLD_OUT` thành danh sách chỉ số episode hợp lệ, khác nhau của dataset của bạn (ví dụ `export KIT5_VAL_HOLD_OUT=1,7,12` chỉ khi các chỉ số tồn tại). Chọn split trước khi train và giữ cố định khi chọn checkpoint.
+**Chia train / val.** Mặc định LeRobot giữ 20 % lượt cuối làm val (`EVAL_SPLIT` trong `config.env`). Muốn chọn lượt val khác: `export KIT5_VAL_HOLD_OUT=1,7,12` (chỉ số episode có trong dataset) trước khi train, và giữ nguyên khi chọn checkpoint.
 
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train local act_spiderpi_carry   # KIT5_CARRY_RAW vẫn đang đặt
+bash scripts/10_carry_pipeline.sh train            # train trên PC này; KIT5_CARRY_RAW vẫn đang đặt
 ```
 
-**Cấu hình.** ACT trong LeRobot 0.6.2:
+Mỗi lần train có tên run kèm ngày giờ, ví dụ `act_spiderpi_carry_20261129_1430`, nên train nhiều lần trong ngày không bị trùng. Tên run mới nhất được ghi vào `outputs/train/latest_carry_run.txt`; `select` dùng run này nếu không chỉ định. Muốn tự đặt tên: `bash scripts/10_carry_pipeline.sh train local act_spiderpi_<tên>`.
 
-- ResNet18 (ImageNet), dim 512, 4 lớp encoder / 1 lớp decoder, VAE latent 32, trọng số KL 10;
-- chunk 100, `n_action_steps` 20;
-- 40 000 bước, batch 8, lr 1e-5, weight decay 1e-4, seed 1000;
-- lưu checkpoint mỗi 5 000 bước (8 checkpoint).
+**Cấu hình** (ACT trong LeRobot 0.6.2): ResNet18 (ImageNet), dim 512, 4 lớp encoder / 1 lớp decoder, VAE latent 32, trọng số KL 10; chunk 100, `n_action_steps` 20; 40 000 bước, batch 8, lr 1e-5, weight decay 1e-4, seed 1000; checkpoint mỗi 5 000 bước (8 checkpoint).
 
-**Kết quả ghi ra.**
+**Kết quả:**
 
-- `outputs/train/<policy>/`: checkpoint, `train.log`, `curves.png`;
-- `evidence/04_dataset/split_<policy>.csv`: lượt nào là train, lượt nào là val;
-- `evidence/05_training/<policy>_input.json`: dataset và setup mà lần train gắn với.
+- `outputs/train/<run>/`: checkpoint, `train.log`, `curves.png`;
+- `evidence/04_dataset/split_<run>.csv`: lượt nào là train, lượt nào là val;
+- `evidence/05_training/<run>_input.json`: dataset và setup gắn với lần train.
 
 > [!NOTE]
-> **Tùy chọn: máy chủ GPU.** Train local là mặc định. Để train trên server, đặt `TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` trong `config.env` và xem [hướng dẫn train từ xa](docs/CARRY_GUIDE.vi.md#9-train-act). Fetch checkpoint trước Bước 10. Không train cả local và remote với cùng tên run.
+> **Tuỳ chọn: máy chủ GPU** (`TRAIN_HOST`, `TRAIN_PY`, `TRAIN_GPU` trong `config.env`): `bash scripts/10_carry_pipeline.sh train start`, theo dõi bằng `... status`, xong thì `... fetch` để chép checkpoint về trước Bước 10. Xem [hướng dẫn train từ xa](docs/CARRY_GUIDE.vi.md#9-train-act).
 
-Chỉ tiếp tục sau khi training kết thúc thành công và có checkpoint cùng file split. Nếu mở terminal mới, activate môi trường, quay lại `kit5_walk_act/` và đặt lại `KIT5_CARRY_RAW` đúng dataset.
+Mở terminal mới thì activate môi trường, `cd kit5_walk_act` và đặt lại `KIT5_CARRY_RAW`.
 
 ## 10. Chọn checkpoint offline
 
 ```bash
-bash scripts/10_carry_pipeline.sh select act_spiderpi_carry   # KIT5_CARRY_RAW vẫn đang đặt; không có GPU: KIT5_SELECT_DEVICE=cpu
+bash scripts/10_carry_pipeline.sh select           # run mới nhất; PC không có GPU: KIT5_SELECT_DEVICE=cpu
 ```
 
-Mỗi checkpoint được chấm với 6 kiểu suy luận trên các lượt val:
+Mỗi checkpoint được chấm trên các lượt val với 6 kiểu suy luận: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (hàng đợi hành động dài tương ứng) và `tegrasp5` (temporal ensembling khi gắp, sau đó hàng đợi 5 bước). Các cổng kiểm tra: tư thế gắp, thời điểm đóng kẹp, hướng đi, không có lệnh nguy hiểm.
 
-- `te`: temporal ensembling;
-- `chunk1`, `chunk5`, `chunk10`, `chunk20`: hàng đợi hành động có độ dài tương ứng;
-- `tegrasp5`: temporal ensembling khi gắp, sau đó hàng đợi 5 bước.
-
-Các cổng kiểm tra:
-
-- tư thế gắp;
-- thời điểm đóng kẹp;
-- hướng đi;
-- không có lệnh nguy hiểm.
-
-Kết quả nằm trong `evidence/07_offline/carry_select/` (`ranking.csv`, và `selection.json` kèm sha256 của checkpoint).
-
-> [!IMPORTANT]
-> Kiểm tra `ranking.csv` và `selection.json` trước triển khai. Nếu không qua gate offline hoặc selection chưa hoàn chỉnh, kiểm tra dataset, hiệu chuẩn và training; không bỏ qua gate.
+Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` kèm sha256 của checkpoint). Lựa chọn mới nhất trở thành mặc định của `11_carry_eval.sh`. Xem `ranking.csv` trước khi chạy robot; nếu không checkpoint nào qua cổng, kiểm tra lại dataset, hiệu chuẩn và training.
 
 ## 11. Đánh giá trên robot
 
-Dựng đường chạy như lúc thu. Kiểm tra selection và HOME trước; lệnh này không làm robot cử động:
+Dựng đường chạy như lúc thu. Kiểm tra checkpoint và HOME (robot không cử động):
 
 ```bash
 bash scripts/11_carry_eval.sh verify
 ```
 
-> [!IMPORTANT]
-> Chỉ tiếp tục nếu verify thành công. Đặt lại robot và khối, dọn vùng chạy, luôn sẵn sàng nút dừng trên tay cầm trước khi thử robot thực.
+Chạy một phiên demo, ví dụ 10 lượt:
 
 ```bash
-bash scripts/11_carry_eval.sh demo
+bash scripts/11_carry_eval.sh demo --10
 ```
 
-Mỗi lần gọi `demo` chạy một lượt. Chọn khối đỏ hoặc xanh lá và reset cùng bố trí trước mỗi lượt. Policy nhận camera và robot state; màu khối không được cấp dưới dạng nhãn riêng.
+- `demo` không có số là 1 lượt; `demo --5` là 5 lượt.
+- Trước mỗi lượt, đặt robot ở vạch xuất phát và khối đỏ hoặc xanh lá ở tâm ô, rồi Enter (q = dừng phiên). Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.
+- Sau mỗi lượt trả lời `t` = thành công (khối trong cốc, không ai chạm robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ, `g` = xanh lá). Policy chỉ nhận camera và state, không được báo màu.
+- Hết phiên, terminal in bảng từng lượt (màu, true/false, thời gian) và tổng số lượt true/false theo từng màu.
+- Mỗi phiên có thư mục riêng `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` và một thư mục trace cho mỗi lượt.
+- Chạy model khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
+- `robot RED` / `robot GREEN` chạy layout cố định đỏ / xanh trong `eval/layouts_carry.csv`, khi cần lặp lại đúng một cảnh.
 
-- Script in cảnh cần dựng và chờ Enter rồi robot mới chạy. Giữ B 0,5 s để dừng; lượt đó tính là thất bại.
-- Sau lượt, trả lời một câu: `t` = thành công (khối nằm trong cốc, không ai chạm vào robot hay khối) hoặc `f` = thất bại. Lượt `demo` hỏi thêm màu khối (`r` = đỏ / `g` = xanh lá).
-- Kết quả ghi vào `evidence/06_eval/demo_trials.csv` (các lượt DEMO01, DEMO02 …), kèm một thư mục trace cho mỗi lượt. Đếm số lượt thành công ở đây cho buổi demo trực tiếp.
-- Với tên policy khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<tên>_select/selection.json bash scripts/11_carry_eval.sh demo`.
-- `robot RED` / `robot GREEN` chạy các layout cố định đỏ / xanh trong `eval/layouts_carry.csv`, khi cần lặp lại đúng một cảnh.
-
-**Cấu hình rollout mặc định** (`11_carry_eval.sh`; ghi lại mọi thay đổi như một cấu hình riêng):
+**Cấu hình rollout mặc định** (`11_carry_eval.sh`; đổi giá trị nào thì báo cáo như một cấu hình riêng):
 
 | Thiết lập | Giá trị | Biến |
 |---|---|---|
-| Kiểu suy luận | `tegrasp5` (hệ số TE 0,01 khi gắp, sau đó hàng đợi 5 bước) | đối số thứ hai |
-| Khoá gắp | bật: khi ACT xin đóng, giữ tay tại chỗ và đóng hẳn | `KIT5_CARRY_GRASP_LATCH=1` |
+| Kiểu suy luận | `tegrasp5` (hệ số TE 0,01 khi gắp, sau đó hàng đợi 5 bước) | đối số của `robot` |
+| Khoá gắp | khi ACT xin đóng, giữ tay tại chỗ và đóng hẳn | `KIT5_CARRY_GRASP_LATCH=1` |
 | Thả dự phòng | mở kẹp nếu policy đứng yên 4 s sau khi đi | `KIT5_CARRY_RELEASE_FALLBACK_S=4` |
-| Cú quay cuối | lệnh quay đến giữa một bước vẫn được thực hiện, đúng 10° như policy xin | `KIT5_CARRY_RETAIN_FINAL_TURN=1`, `KIT5_CARRY_FINAL_TURN_FINE=0` |
+| Cú quay cuối | lệnh quay đến giữa một bước vẫn được thực hiện, đủ 10° | `KIT5_CARRY_RETAIN_FINAL_TURN=1`, `KIT5_CARRY_FINAL_TURN_FINE=0` |
 | Ngưỡng ghi lệnh tay | giữ lệnh tay cho đến khi đổi đủ 2 xung | `KIT5_CARRY_WRITE_DEADBAND=2` |
 | Host ghi servo | chỉ ghi servo có đích thay đổi (`--write-changed-joints`) | `KIT5_HOST_WRITE_CHANGED=1` |
 | Căn gắp (grasp align) | tắt (chỉ dùng làm thí nghiệm) | `KIT5_CARRY_GRASP_ALIGN=0` |
 | Tuổi frame tối đa | 1,5 s | `KIT5_MAX_OBS_AGE_S` |
 
-Lúc thu dữ liệu luôn ghi đủ 5 servo. `06_record.sh` sẽ dừng host rollout (loại chỉ ghi servo thay đổi) trước khi thu.
+Lúc thu dữ liệu host luôn ghi đủ 5 servo; `06_record.sh` tự dừng host rollout trước khi thu.
 
 ## 12. Kiến trúc policy và thực thi
 
-Policy ACT chạy ở 15 Hz. Input gồm camera tay RGB 640×480 và state 8 chiều (5 khớp tay và 3 kênh gait được mask về 0). Output gồm 5 lệnh tay theo xung servo và 3 lệnh gait (vx, vy, wz); host chuyển lệnh gait thành bước đi của hãng. Policy kết hợp với execution guard và bộ điều khiển tầng thấp như sau:
+Policy ACT chạy ở 15 Hz. Input: ảnh RGB 640×480 của camera tay và state 8 chiều (5 khớp tay, 3 kênh gait đặt về 0). Output: 5 lệnh tay (xung servo) và 3 lệnh gait (vx, vy, wz); host chuyển lệnh gait thành bước đi của hãng.
 
 | ACT quyết định (học) | Luật hoặc tầng thấp quyết định |
 |---|---|
@@ -440,32 +329,30 @@ Policy ACT chạy ở 15 Hz. Input gồm camera tay RGB 640×480 và state 8 chi
 | Yêu cầu mở kẹp để thả khối | Khoá chân cho đến khi tay ở HOME và đang giữ khối |
 | | Lệnh quay đến giữa một bước vẫn được thực hiện |
 | | Thả dự phòng sau 4 s đứng yên |
-| | Bước đi của hãng: bước 51 mm, quay 10°, bù 2,5° sau bước 2, 5, 8 |
+| | Bước đi của hãng: 51 mm, quay 10°, bù 2,5° sau bước 2, 5, 8 |
 | | Host chỉ ghi servo có đích thay đổi (ngưỡng 2 xung) |
 
-## 13. Đánh giá policy do bạn train
+## 13. Báo cáo kết quả
 
-Lặp lại Bước 11 với số lượt phù hợp nhiệm vụ. Reset bố trí ở mỗi lượt, ghi thành công hoặc thất bại (kể cả lượt bị dừng) và giữ trace của từng lượt.
+- Tỷ lệ thành công = số lượt `true` / tổng số lượt của phiên (bảng cuối phiên demo). Lượt bị dừng bằng B tính là thất bại.
+- Ghi kèm: tên dataset, file split, run và checkpoint (sha256 trong `selection.json`), cấu hình rollout, và các failure mode quan sát được.
+- Chọn checkpoint trên val; khi đánh giá thì giữ cố định checkpoint, cấu hình guard và cách bố trí, không dùng kết quả đánh giá để chỉnh tiếp.
+- Train lại không ra đúng cùng trọng số (cuDNN không tất định): so bằng loss val, cổng offline và tỷ lệ thành công, không bằng sha256.
 
-- Tiêu chí thành công: khối vào cốc trong 120 s mà không có người can thiệp.
-- Tính tỷ lệ thành công bằng số lượt thành công chia tổng số lượt. Ghi failure mode và trường hợp cần release fallback.
-- Ghi dataset, validation split, SHA checkpoint và cấu hình rollout để có thể tái lập đánh giá.
-- Chọn checkpoint trên validation. Để đánh giá độc lập, khóa checkpoint, guard settings và protocol bố trí trước khi test; không dùng kết quả test để chọn hoặc tinh chỉnh.
-- Setup giả định khối đặt thẳng ở tâm và robot xuất phát trên vạch; đánh giá bố trí khác riêng. Train lại không nhất thiết ra cùng trọng số (cuDNN có thể không tất định). Quy trình LeRobot mặc định tính normalisation trên cả episode validation.
-
-Kết quả phụ thuộc hiệu chuẩn, demonstration, training, gait, ánh sáng và điều kiện triển khai. Hướng dẫn không yêu cầu hay đảm bảo một tỷ lệ thành công cố định.
+Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng; hướng dẫn không đảm bảo một tỷ lệ thành công cố định.
 
 ## 14. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `Pi ... not reachable` | Robot đã bật (Pi khởi động khoảng 40 s). Wi-Fi: kết nối lại hotspot robot, kiểm tra SSH, rồi chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc. LAN tùy chọn: xem Note Bước 2. |
+| `Pi ... not reachable` | Robot đã bật và Pi đã khởi động (~40 s), PC đang ở `HW-54001210`; chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc |
+| Wi-Fi rớt từng lúc | Kiểm tra Bước 2.2 trên Pi (`systemctl is-enabled wifi.service` phải là `disabled`) và tiết kiệm pin đã tắt trên PC (Bước 2.3) |
 | `config.env and measured task_home.json differ` | Chạy `03_home.sh --capture` (bài tay), hoặc sửa `HOME_PULSES` trong `carry.env` cho khớp `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop` rồi chạy lại lệnh |
-| `Wrong feature order or shape: action` | Venv đang lấy plugin từ checkout khác: chạy lại `00_setup_pc.sh` từ checkout này |
-| Setup contract không khớp khi thu hoặc đánh giá | Bước đi, HOME, camera hoặc FPS khác dataset/checkpoint: dùng đúng giá trị cũ, hoặc thu dataset mới |
+| `Wrong feature order or shape: action` | Môi trường đang lấy plugin từ checkout khác: chạy lại `00_setup_pc.sh` từ checkout này |
+| Setup contract không khớp | Bước đi, HOME, camera hoặc FPS khác dataset/checkpoint: dùng đúng giá trị cũ, hoặc thu dataset mới |
 | `Another recording is already running` | Dừng phiên thu kia bằng B (mỗi host chỉ một phiên thu) |
-| Robot đi lệch sau khi nghỉ | Kiểm tra horn và servo chân so với chân đối xứng; đo lại độ trôi qua 9 bước |
+| Robot đi lệch sau khi nghỉ | Kiểm tra horn servo chân so với chân đối xứng; đo lại độ trôi qua 9 bước |
 
 ## 15. Cấu trúc repository
 
@@ -473,10 +360,10 @@ Kết quả phụ thuộc hiệu chuẩn, demonstration, training, gait, ánh s�
 |---|---|
 | `plugins/lerobot_robot_spiderpi` | Plugin robot cho LeRobot: client trên PC, host trên Pi (servo tay, kênh chân, `--write-changed-joints`), setup contract |
 | `plugins/lerobot_teleoperator_spiderpi` | Teleop tay cầm có IK cho tay và luồng pad của carry; bộ thu với trạng thái READY/SAVE/huỷ |
-| `kit5_arm_act/` | Phần chuẩn bị dùng chung: venv PC, `config.env.example`, deploy lên Pi, hiệu chuẩn, HOME, host; chương trình Pi trong `pi/` |
-| `kit5_walk_act/` | Bài carry: `carry.env`, script thu / train / chọn / đánh giá robot, carry guard, tool gán nhãn và che trạng thái, boot pad walk |
+| `kit5_arm_act/` | Phần dùng chung: cài PC, `config.env.example`, deploy lên Pi, hiệu chuẩn, HOME, host; chương trình Pi trong `pi/` |
+| `kit5_walk_act/` | Bài carry: `carry.env`, script thu / train / chọn / đánh giá, carry guard, tool gán nhãn và che state, boot pad |
 | `tests/`, `kit5_walk_act/tests/` | Test không cần phần cứng (không robot, GPU hay mạng) |
-| `tools/check_public.py` | Kiểm tra trước khi chia sẻ: đường dẫn máy, địa chỉ, bí mật, file tài sản |
+| `docs/` | Hướng dẫn carry đầy đủ (EN/VI) |
 
 ## 16. Giấy phép
 

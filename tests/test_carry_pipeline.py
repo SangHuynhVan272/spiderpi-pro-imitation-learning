@@ -3,9 +3,12 @@
 The real scripts run in a temporary copy of the checkout. A fake Python records the tool calls (relabel, mask) and a
 stub 08_train.sh prints the settings the pipeline hands to training, so the documented commands are checked as written.
 """
+import csv
 import os
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,12 +93,16 @@ def test_train_uses_the_default_split_or_the_listed_validation(tmp_path):
     assert out.returncode == 0, out.stderr + out.stdout
     lines = dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line and " " not in line)
     assert lines["ROOT"] == str(walk / f"data/{RAW}_intent_nogaitstate")
-    assert lines["POLICY"] == "act_spiderpi_carry" and lines["VAL"] == ""
+    assert re.fullmatch(r"act_spiderpi_carry_\d{8}_\d{4}", lines["POLICY"]) and lines["VAL"] == ""
+    assert (walk / "outputs/train/latest_carry_run.txt").read_text().strip() == lines["POLICY"]
     assert lines["STEPS"] == "40000" and lines["BATCH"] == "8" and lines["WHERE"] == "local"
     assert "CHUNK=100 NSTEPS=20" in out.stdout
     held = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", "act_spiderpi_team1",
                KIT5_CARRY_RAW=RAW, KIT5_VAL_HOLD_OUT="6,14,24,31,35")
     assert held.returncode == 0 and "VAL=6,14,24,31,35" in held.stdout and "POLICY=act_spiderpi_team1" in held.stdout
+    (walk / "outputs/train/act_spiderpi_team1").mkdir(parents=True)
+    taken = run(walk, tmp_path, "10_carry_pipeline.sh", "train", "local", "act_spiderpi_team1", KIT5_CARRY_RAW=RAW)
+    assert taken.returncode == 1 and "exists" in taken.stderr
 
 
 def test_bad_or_missing_names_are_refused(tmp_path):
@@ -114,11 +121,15 @@ def test_bad_or_missing_names_are_refused(tmp_path):
 def test_select_and_robot_eval_need_a_trained_run(tmp_path):
     _, walk = make_repo(tmp_path)
     select = run(walk, tmp_path, "10_carry_pipeline.sh", "select", KIT5_CARRY_RAW=RAW)
-    assert select.returncode == 1 and "Missing" in select.stderr
+    assert select.returncode == 1 and "No carry run yet" in select.stderr
+    (walk / "outputs/train").mkdir(parents=True)
+    (walk / "outputs/train/latest_carry_run.txt").write_text("act_spiderpi_carry_20260101_0900\n")
+    select = run(walk, tmp_path, "10_carry_pipeline.sh", "select", KIT5_CARRY_RAW=RAW)
+    assert select.returncode == 1 and "Missing" in select.stderr and "act_spiderpi_carry_20260101_0900" in select.stderr
     help_text = run(walk, tmp_path, "11_carry_eval.sh", "--help")
     assert help_text.returncode == 0 and "tegrasp5" in help_text.stdout
     verify = run(walk, tmp_path, "11_carry_eval.sh", "verify")
-    assert verify.returncode == 1 and "carry_select/selection.json" in verify.stderr
+    assert verify.returncode == 1 and "latest_carry_selection.txt" in verify.stderr
     assert run(walk, tmp_path, "11_carry_eval.sh", "dance").returncode == 2
 
 
@@ -128,3 +139,22 @@ def test_carry_env_uses_the_generic_defaults():
                      'TRAIN_STEPS="40000"', 'TASK_FLOW="carry"'):
         assert expected in text
     assert (ROOT / "kit5_walk_act/eval/recording_plan_carry.csv").read_text().count("\n") == 41
+
+
+def test_demo_log_keeps_the_answered_colour_and_tallies_the_session(tmp_path):
+    tool = ROOT / "kit5_walk_act/tools/walk_trial_log.py"
+    layouts, trials = tmp_path / "layouts.csv", tmp_path / "trials.csv"
+    layouts.write_text("layout,start,heading,cell,block,color\n" +
+                       "".join(f"DEMO0{i},centre,straight,centre of 5x5 cell,straight,any\n" for i in (1, 2, 3)))
+    for layout, success, colour in (("DEMO01", "1", "red"), ("DEMO02", "0", "green"), ("DEMO03", "1", "green")):
+        add = subprocess.run([sys.executable, str(tool), "add", str(trials), "--carry", "--layouts", str(layouts),
+                              "--layout", layout, "--success", success, "--color", colour],
+                             capture_output=True, text=True)
+        assert add.returncode == 0, add.stderr
+    assert [r["color"] for r in csv.DictReader(trials.open())] == ["red", "green", "green"]
+    tally = subprocess.run([sys.executable, str(tool), "tally", str(trials), "--planned", "5"],
+                           capture_output=True, text=True)
+    assert tally.returncode == 0, tally.stderr
+    assert "Total: 3 trials, true 2, false 1 (67 % success)" in tally.stdout
+    assert "green  true 1 of 2" in tally.stdout and "red    true 1 of 1" in tally.stdout
+    assert "Stopped after 3 of 5 planned trials." in tally.stdout
