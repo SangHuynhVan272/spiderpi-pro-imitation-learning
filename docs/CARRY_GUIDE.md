@@ -52,7 +52,7 @@ Run the commands of sections 1–3 from this folder. From section 4 on, the carr
 **Python environment (conda).** Install [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) if you do not have it. Then create one environment for this course and run the setup script inside it:
 
 ```bash
-conda create -y -n spiderpi python=3.12
+conda create -y -n spiderpi -c conda-forge --override-channels python=3.12
 conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh            # TORCH_BACKEND=cpu bash ... on a PC without an NVIDIA GPU
 ```
@@ -128,6 +128,7 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 **Both options, first time on a PC:** install your SSH key (Pi user `pi`, default password `raspberrypi`).
 
 ```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # no questions; key without passphrase
 ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
@@ -328,9 +329,9 @@ bash scripts/11_carry_eval.sh demo --10          # 10 trials; demo alone = 1 tri
 
 The policy only sees the camera, so the block colour is your choice for each trial.
 
-- Before each trial the script waits for Enter (q ends the session). Hold B for 0.5 s to stop the robot; the trial then counts as a fail.
-- After each trial, answer `t` = success (the block is in the cup and nobody touched the robot or the block) or `f` = fail, then the block colour used (`r` / `g`).
-- At the end the terminal prints one line per trial (colour, true/false, time) and the true/false totals per colour.
+- Each trial opens with `TRIAL 01 / 10   DEMO` and waits for Enter (q ends the session); `▶ START` shows the date and time. Hold B for 0.5 s to stop the robot; the trial then counts as a fail. `demo --dry` rehearses the screen without the robot.
+- After each trial, answer `t` = success (the block is in the cup and nobody touched the robot or the block) or `f` = fail, then the block colour used (`r` / `g`); a progress line with the running total follows.
+- At the end the terminal prints `SUMMARY  YYYY-MM-DD`: one line per trial (colour, true/false, time), total and per-colour success, mean time of the successful trials (at most 64 columns per line).
 - Each session has its own folder `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` and a trace folder per trial.
 - Another model: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` run the fixed red / green layouts of `eval/layouts_carry.csv`, if you want to repeat exactly the same scene.
@@ -408,4 +409,3 @@ Read the result with these limits:
 | Setup contract mismatch at record or eval | Gait, HOME, camera or FPS differ from the dataset/checkpoint: use the same values, or record a new dataset |
 | `Another recording is already running` | Stop the other recorder with B (one recorder per host) |
 | Robot walks crooked after a rest | Check the leg horns and servos against the mirror leg; re-check the 9-step drift |
-| Some live terminal text is in Vietnamese | READY/recording prompts come from the course code: "San sang" = ready, "LUOT" = episode, "Khoi" = block |

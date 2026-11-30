@@ -155,16 +155,32 @@ def test_demo_log_keeps_the_answered_colour_and_tallies_the_session(tmp_path):
     tool = ROOT / "kit5_walk_act/tools/walk_trial_log.py"
     layouts, trials = tmp_path / "layouts.csv", tmp_path / "trials.csv"
     layouts.write_text("layout,start,heading,cell,block,color\n" +
-                       "".join(f"DEMO0{i},centre,straight,centre of 5x5 cell,straight,any\n" for i in (1, 2, 3)))
-    for layout, success, colour in (("DEMO01", "1", "red"), ("DEMO02", "0", "green"), ("DEMO03", "1", "green")):
+                       "".join(f"D0{i},centre,straight,centre of 5x5 cell,straight,any\n" for i in (1, 2, 3)))
+    for layout, success, colour, seconds in (("D01", "1", "red", "28.1"), ("D02", "0", "green", "40"),
+                                             ("D03", "1", "green", "30.3")):
         add = subprocess.run([sys.executable, str(tool), "add", str(trials), "--carry", "--layouts", str(layouts),
-                              "--layout", layout, "--success", success, "--color", colour],
+                              "--layout", layout, "--success", success, "--color", colour, "--active-s", seconds],
                              capture_output=True, text=True)
         assert add.returncode == 0, add.stderr
     assert [r["color"] for r in csv.DictReader(trials.open())] == ["red", "green", "green"]
-    tally = subprocess.run([sys.executable, str(tool), "tally", str(trials), "--planned", "5"],
+    progress = subprocess.run([sys.executable, str(tool), "progress", str(trials), "D02"], capture_output=True, text=True)
+    assert progress.stdout.strip() == "\u2192 D02  FALSE  green   40.0 s   Running total: 2/3"
+    missing = subprocess.run([sys.executable, str(tool), "progress", str(trials), "D04"], capture_output=True, text=True)
+    assert missing.returncode == 1  # q before the trial: the session loop stops
+    summary = tmp_path / "summary.txt"
+    tally = subprocess.run([sys.executable, str(tool), "tally", str(trials), "--planned", "5", "--out", str(summary)],
                            capture_output=True, text=True)
     assert tally.returncode == 0, tally.stderr
-    assert "Total: 3 trials, true 2, false 1 (67 % success)" in tally.stdout
-    assert "green  true 1 of 2" in tally.stdout and "red    true 1 of 1" in tally.stdout
-    assert "Stopped after 3 of 5 planned trials." in tally.stdout
+    lines = tally.stdout.splitlines()
+    assert any(line.startswith("SUMMARY  20") and len(line) == 19 for line in lines)  # real date, YYYY-MM-DD
+    assert "D02   green   false      40.0" in lines
+    assert "Total:     2/3 (67%)" in lines and "By colour: red 1/1 (100%),  green 1/2 (50%)" in lines
+    assert "Mean time of successful trials: 29.2 s" in lines and "Stopped after 3 of 5 planned trials." in lines
+    assert max(len(line) for line in lines) <= 64 and summary.read_text().startswith("SUMMARY  ")
+
+
+def test_demo_screen_lines_fit_64_columns():
+    for name in ("kit5_walk_act/scripts/_demo_ui.sh",):
+        for line in (ROOT / name).read_text().splitlines():
+            for text in re.findall(r"(?:echo|read -rp|printf) +['\"]([^'\"]*)['\"]", line):
+                assert len(text.replace("%02d", "00").replace("\\n", "")) <= 64, text

@@ -1,6 +1,6 @@
 """Measure and save the carry task's own HOME (20/11): calibration/carry_home.json. The arm task's HOME is not touched.
 
-    python tools/carry_set_home.py --ip <PI_IP> [--goal 500,615,80,200,111] [--robot-id spiderpi_kit5]
+    python tools/carry_set_home.py --ip <PI_IP> [--goal 499,470,60,240,111] [--robot-id spiderpi_kit5]
 Needs a walk host running (bash scripts/04_start_host.sh --bg, arm task HOME). Moves the arm to the goal in 2 s, holds it,
 averages real servo feedback over 1 s, refuses if any joint is more than --tolerance pulses off (loaded sag) or the
 pose is not a stable XYZ teleop start (arm_ik.validate_cartesian_home), then writes the record in the same format as
@@ -30,7 +30,7 @@ MAIN = KIT.parent / 'kit5_arm_act' / 'calibration'  # arm task calibration and H
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--goal', default='500,615,80,200,111')
+    ap.add_argument('--goal', default='499,470,60,240,111')
     ap.add_argument('--ip', required=True, help='Pi address, the IP part of PI_HOST in config.env')
     ap.add_argument('--robot-id', default='spiderpi_kit5', help='ROBOT_ID in config.env')
     ap.add_argument('--tolerance', type=float, default=20.)
@@ -57,7 +57,7 @@ def main():
             obs = robot.get_observation()
             samples.append([obs[f'{j}.pos'] for j in JOINTS])
             time.sleep(1 / 15)
-        feedback = dict(zip(JOINTS, np.mean(samples, axis=0)))
+        feedback = dict(zip(JOINTS, (float(v) for v in np.mean(samples, axis=0))))
         frame = cv2.cvtColor(np.asarray(obs['arm']), cv2.COLOR_RGB2BGR)
     finally:
         robot.disconnect()

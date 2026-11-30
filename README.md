@@ -55,12 +55,12 @@ cd spiderpi-pro-imitation-learning
 Install [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) if needed, then create the environment and run the setup script:
 
 ```bash
-conda create -y -n spiderpi python=3.12
+conda create -y -n spiderpi -c conda-forge --override-channels python=3.12
 conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
+PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Python comes from the free `conda-forge` channel, so a new Miniconda does not stop to ask for the Anaconda channel terms.
 
 The script installs PyTorch 2.11 (CUDA 12.8 or CPU build), LeRobot 0.6.2 at its pinned commit (`kit5_arm_act/requirements-pc.txt`) and the two plugins in `plugins/` in editable mode. It then runs the plugin tests, creates `kit5_arm_act/config.env` from `config.env.example` and writes `LEROBOT_PY` into it. It needs about 6 GB of disk and 5–15 minutes.
 
@@ -110,7 +110,7 @@ If `nmcli con modify` reports a missing password (psk), add `wifi-sec.psk '<pass
 
 ```bash
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # no questions; key without passphrase
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
@@ -285,7 +285,7 @@ bash scripts/10_carry_pipeline.sh select           # latest run; PC without a GP
 
 Every checkpoint is scored on the validation episodes with 6 inference modes: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (action queues of that length) and `tegrasp5` (temporal ensembling for the grasp, then a 5-step queue). Gates: grasp pose, gripper-close timing, walking direction, no unsafe command.
 
-Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). The latest selection becomes the default of `11_carry_eval.sh`. Read `ranking.csv` before running the robot; if no checkpoint passes the gates, check the dataset, calibration and training.
+Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). The latest selection becomes the default of `11_carry_eval.sh`: it picks the checkpoint, while the robot always runs `tegrasp5` (section 11). Read `ranking.csv` before running the robot; if no checkpoint passes the gates, check the dataset, calibration and training.
 
 ## 11. Evaluate on the robot
 
@@ -301,10 +301,10 @@ Run a demo session, e.g. 10 trials:
 bash scripts/11_carry_eval.sh demo --10
 ```
 
-- `demo` without a number is 1 trial; `demo --5` is 5 trials.
-- Before each trial, put the robot on the start line and a red or green block in the centre of the cell, then press Enter (q = end the session). Hold B for 0.5 s to stop the robot; that trial counts as a failure.
-- After each trial answer `t` = success (block in the cup, nobody touched the robot or the block) or `f` = failure, then the block colour used (`r` = red, `g` = green). The policy sees only the camera and state, it is not told the colour.
-- At the end the terminal prints one line per trial (colour, true/false, time) and the true/false totals per colour.
+- `demo` without a number is 1 trial; `demo --5` is 5 trials. `demo --dry` rehearses the screen and questions with a short timer, without the robot.
+- Each trial opens with `TRIAL 01 / 10   DEMO`. Put the robot on the start line and a red or green block in the centre of the cell, then press Enter (q = end the session): the screen shows `▶ START` with the date and time, a running timer, then `■ STOP`. Hold B for 0.5 s to stop the robot; that trial counts as a failure.
+- After each trial answer `t` = success (block in the cup, nobody touched the robot or the block) or `f` = failure, then the block colour used (`r` = red, `g` = green); after a failure you may add a one-line note. A line such as `→ D02  FALSE  red    31.0 s   Running total: 1/2` follows. The policy sees only the camera and state, it is not told the colour.
+- At the end the terminal prints `SUMMARY  YYYY-MM-DD`: one line per trial (colour, true/false, time), the total and per-colour success, and the mean time of the successful trials. Every line fits 64 columns, so the terminal can be screen-recorded beside the robot video.
 - Each session has its own folder `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` and one trace folder per trial.
 - Another model: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` run the fixed red / green layouts of `eval/layouts_carry.csv`, to repeat exactly one scene.
@@ -352,6 +352,8 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 | Symptom | Fix |
 |---|---|
 | `Pi ... not reachable` | Robot on and the Pi booted (~40 s), PC on `HW-54001210`; run `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` from the repository root |
+| `Robot is resting; run 00_start_session.sh --wake` | All servos were left without torque by a rest. Support the body and arm, clear the legs, then from the repository root `bash kit5_arm_act/scripts/00_start_session.sh --wake` (the legs return to the vendor stance) |
+| `No action acknowledgement from Pi` | The Wi-Fi link is too slow for the camera stream (30 fps JPEG needs about 20 Mbit/s). Test it: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` should take under about 7 s. Move the PC closer or use a better Wi-Fi adapter; as a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
 | Wi-Fi drops out at times | Check step 2.2 on the Pi (`systemctl is-enabled wifi.service` must say `disabled`) and power saving off on the PC (step 2.3) |
 | `config.env and measured task_home.json differ` | From the repository root run `bash kit5_arm_act/scripts/03_home.sh --default` again; for carry, `HOME_PULSES` in `carry.env` must match `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop`, then run the command again |

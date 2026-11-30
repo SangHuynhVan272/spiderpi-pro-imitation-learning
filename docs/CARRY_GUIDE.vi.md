@@ -52,7 +52,7 @@ Các lệnh ở mục 1–3 chạy từ thư mục này. Từ mục 4 trở đi,
 **Môi trường Python (conda).** Cài [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) nếu máy chưa có. Sau đó tạo một môi trường riêng cho môn học và chạy script cài đặt trong đó:
 
 ```bash
-conda create -y -n spiderpi python=3.12
+conda create -y -n spiderpi -c conda-forge --override-channels python=3.12
 conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh            # PC không có GPU NVIDIA: TORCH_BACKEND=cpu bash ...
 ```
@@ -128,6 +128,7 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 **Cả hai cách, lần đầu trên một PC:** cài khoá SSH (user `pi`, mật khẩu mặc định `raspberrypi`).
 
 ```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # không hỏi gì; khoá không có passphrase
 ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
@@ -328,9 +329,9 @@ bash scripts/11_carry_eval.sh demo --10          # 10 lượt; chỉ demo = 1 l�
 
 Policy chỉ nhìn camera, nên mỗi lượt khối màu nào là do bạn chọn.
 
-- Trước mỗi lượt script chờ Enter (q = dừng phiên). Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.
-- Sau mỗi lượt trả lời `t` = thành công (khối nằm trong cốc, không ai chạm vào robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ / `g` = xanh lá).
-- Hết phiên, terminal in bảng từng lượt (màu, true/false, thời gian) và tổng true/false theo từng màu.
+- Mỗi lượt mở đầu bằng `TRIAL 01 / 10   DEMO` và chờ Enter (q = dừng phiên); `▶ START` hiện ngày giờ. Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại. `demo --dry` tập dượt màn hình mà không dùng robot.
+- Sau mỗi lượt trả lời `t` = thành công (khối nằm trong cốc, không ai chạm vào robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ / `g` = xanh lá); tiếp theo là một dòng tiến độ với tổng số lượt thành công.
+- Hết phiên, terminal in `SUMMARY  YYYY-MM-DD`: mỗi lượt một dòng (màu, true/false, thời gian), tỷ lệ thành công tổng và theo màu, thời gian trung bình của các lượt thành công (mỗi dòng tối đa 64 cột).
 - Mỗi phiên có thư mục riêng `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` và một thư mục trace cho mỗi lượt.
 - Model khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` chạy các layout cố định đỏ / xanh trong `eval/layouts_carry.csv`, khi cần lặp lại đúng một cảnh.

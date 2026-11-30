@@ -48,7 +48,8 @@ def change(verb, name):
         # joystick.py ignores SIGTERM: a plain stop waited the full 90 s systemd timeout before SIGKILL
         # (KIT5 2026-11-15), while the robot stood and the arm stalled in the vendor pose and heated up.
         # The servos keep their last position, so kill at once.
-        subprocess.run(["sudo", "systemctl", "kill", "--signal=SIGKILL", name], check=False)
+        # Best effort: on a re-run the unit is already stopped and systemctl's "not loaded" message only alarms.
+        subprocess.run(["sudo", "systemctl", "kill", "--signal=SIGKILL", name], check=False, stderr=subprocess.DEVNULL)
     subprocess.run(["sudo", "systemctl", verb, name], check=True)
 
 

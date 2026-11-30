@@ -8,3 +8,5 @@ pytest>=8,<10
 imageio-ffmpeg>=0.6,<0.7
 # lerobot-train needs accelerate, which lerobot[core_scripts] does not pull in (found 15/11/2026; tested with 1.14.0).
 accelerate>=1.14,<2
+# curves.png after training (kit5_arm_act/tools/plot_training.py); not pulled in by lerobot (found 30/11/2026).
+matplotlib>=3.8,<4

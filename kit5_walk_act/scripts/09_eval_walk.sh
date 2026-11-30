@@ -18,6 +18,10 @@ DEFAULT_LAYOUTS="$KIT_DIR/eval/layouts_walk.csv"
 [[ "$KIT5_TASK" != carry ]] || DEFAULT_LAYOUTS="$KIT_DIR/eval/layouts_carry.csv"
 LAYOUTS="${KIT5_EVAL_LAYOUTS:-$DEFAULT_LAYOUTS}"
 START_HINT="${KIT5_EVAL_START_HINT:-(~60 cm before the station)}"
+# KIT5_EVAL_QUICK=1 (11_carry_eval.sh demo): short English trial screen (scripts/_demo_ui.sh), two questions per
+# trial, rollout output only in the log file. KIT5_EVAL_NO_SUMMARY=1: no summary at the end (the session prints its own).
+QUICK="${KIT5_EVAL_QUICK:-0}"
+[[ "$QUICK" != 1 ]] || source "$KIT_DIR/scripts/_demo_ui.sh"
 LOGTOOL="$KIT_DIR/tools/walk_trial_log.py"
 case "${1:-}" in
   summary) for f in "$KIT_DIR"/evidence/06_eval/trials_walk_v*.csv; do echo "== $(basename "$f")"; "$PY" "$LOGTOOL" summary "$f"; done
@@ -122,25 +126,26 @@ SHA="$(sha256sum "$CKPT/model.safetensors" | cut -d' ' -f1)"
 # Models trained with the gait state masked to 0 (tools/mask_gait_state.py): feed them the same 0.
 ZERO_GAIT=0
 grep -q nogaitstate "$CKPT/train_config.json" && ZERO_GAIT=1
-require_pi
+if [[ "$QUICK" == 1 ]]; then require_pi 2>&1 | fold -s -w 64 >&2; else require_pi; fi  # pipefail: exits on failure
 ROLLOUT="$KIT_DIR/tools/walk_rollout.py"  # rollout_trial.py + the 3 gait channels (see its docstring)
 export KIT5_TRACE_IMAGE_EVERY="${KIT5_TRACE_IMAGE_EVERY:-4}"  # ~0.27 s at 15 Hz: enough to catch the stop frame
 EVAL_DIR="${KIT5_EVAL_DIR:-$KIT_DIR/evidence/06_eval}"
 mkdir -p "$KIT_DIR/evidence/06_eval" "$EVAL_DIR"
 KEEP_PAD_PAUSED=0
 cleanup() {
+  [[ "$QUICK" != 1 ]] || du_timer_stop
   if [[ "$KEEP_PAD_PAUSED" == 1 ]]; then
     host_running && bash "$KIT_DIR/scripts/04_start_host.sh" --stop --keep-pad-paused >/dev/null 2>&1
-    echo 'Carry ended with a possible load. Boot pad is paused until the operator clears the block.'
+    echo 'Gripper may hold the block: boot pad paused until cleared.'
     return
   fi
   host_running && bash "$KIT_DIR/scripts/04_start_host.sh" --stop >/dev/null 2>&1
-  kitpad_resume || true
+  if [[ "$QUICK" == 1 ]]; then kitpad_resume >/dev/null 2>&1 || true; else kitpad_resume || true; fi
 }
 trap cleanup EXIT
 
 declare -A COLOR=([blue]="BLUE" [green]="GREEN" [red]="RED" [any]="RED or GREEN (your choice)")
-echo "Model: $POLICY_NAME step $STEP, gait state zeroed: $ZERO_GAIT (sha ${SHA:0:12}), variant ${VARIANT}${CONTROL_SUFFIX} (${OVERRIDES[*]}), timeout ${TIMEOUT_S}s"
+[[ "$QUICK" == 1 ]] || echo "Model: $POLICY_NAME step $STEP, gait state zeroed: $ZERO_GAIT (sha ${SHA:0:12}), variant ${VARIANT}${CONTROL_SUFFIX} (${OVERRIDES[*]}), timeout ${TIMEOUT_S}s"
 next_layout() {
   if [[ -n "$ONLY" ]]; then
     awk -F, -v l="$ONLY" 'NR>1 && $1==l {f=1} END{exit !f}' "$LAYOUTS" || { echo "No layout $ONLY in $LAYOUTS" >&2; return 1; }
@@ -152,6 +157,10 @@ next_layout() {
 }
 while L="$(next_layout)"; do
   IFS=, read -r _ START HEADING CELL BLOCK COL < <(awk -F, -v l="$L" '$1==l' "$LAYOUTS")
+  if [[ "$QUICK" == 1 ]]; then
+    du_banner
+    du_wait_start || break
+  else
   echo
   echo "=================================================================="
   awk -F, -v l="$L" -v t="$TRIALS" 'BEGIN{while((getline r < t)>0){split(r,a,",");done[a[2]]=1}}
@@ -161,14 +170,30 @@ while L="$(next_layout)"; do
   echo "           Block: ${COLOR[$COL]:-$COL} at $CELL, $BLOCK"
   echo "=================================================================="
   read -rp "Robot and block placed, cup empty? Enter = run (q = quit): " a; [[ "$a" == q ]] && break
+  fi
 
-  # fresh walk host = arm at HOME, legs in the stance, gait at rest
-  host_running && bash "$KIT_DIR/scripts/04_start_host.sh" --stop >/dev/null 2>&1
-  ensure_host
   NAME="walk_${POLICY_NAME}_${STEP}_${VARIANT}${CONTROL_SUFFIX}_${L}"
   STAMP="$(stamp)"
   TIMING="$KIT_DIR/logs/${STAMP}_$NAME.json"
   TRACE="$EVAL_DIR/${STAMP}_$NAME"
+  RUN_LOG="$KIT_DIR/logs/${STAMP}_$NAME.log"
+  # fresh walk host = arm at HOME, legs in the stance, gait at rest
+  if [[ "$QUICK" == 1 ]]; then
+    echo 'Preparing robot (arm to HOME)...'
+    echo "START $DU_START_CLOCK (trial $L)" >>"$RUN_LOG"
+    set +e  # not "if ! ( ... )": errexit must stay on inside the subshell
+    ( set -e; host_running && bash "$KIT_DIR/scripts/04_start_host.sh" --stop; ensure_host ) >>"$RUN_LOG" 2>&1
+    HOST_RC=$?
+    set -e
+    if [[ $HOST_RC -ne 0 ]]; then
+      echo "Robot not ready. Log: logs/${STAMP}_*.log"
+      tail -n 8 "$RUN_LOG" | cut -c1-64
+      break
+    fi
+  else
+    host_running && bash "$KIT_DIR/scripts/04_start_host.sh" --stop >/dev/null 2>&1
+    ensure_host
+  fi
   FLAGS=(--out "$TIMING" --trace-dir "$TRACE")
   if [[ "$CARRY_GUARD" == 1 ]]; then
     FLAGS+=(--carry-setup "$EXPECTED_SETUP_FILE")
@@ -188,12 +213,23 @@ while L="$(next_layout)"; do
     FLAGS+=(--stop-when-done)
   fi
   (( ZERO_GAIT )) && FLAGS+=(--zero-gait-state)
-  echo "Hold B 0.5 s to stop the robot (counts as an intervention). Standing still > 5 s before the station = stall: hold B."
-  echo "Do not touch the robot or the block during the trial."
-  if logged "$NAME" "$PY" "$ROLLOUT" "${FLAGS[@]}" -- --strategy.type=base --policy.path="$CKPT" \
+  ROLLOUT_CMD=("$PY" "$ROLLOUT" "${FLAGS[@]}" -- --strategy.type=base --policy.path="$CKPT" \
     "${ROBOT_FLAGS[@]}" --robot.pipelined=true --task="$TASK" --fps="$FPS" --duration="$TIMEOUT_S" \
-    --device="${ROLLOUT_DEVICE:-cuda}" --display_data=false "${OVERRIDES[@]}"; then RC=0; else RC=$?; fi
-  [[ $RC -eq 0 ]] || echo "Rollout exit code $RC (saved in the result row)." >&2
+    --device="${ROLLOUT_DEVICE:-cuda}" --display_data=false "${OVERRIDES[@]}")
+  if [[ "$QUICK" == 1 ]]; then
+    # Foreground (Ctrl-C still reaches it; bash makes async children ignore SIGINT); only the timer runs behind.
+    echo "+ ${ROLLOUT_CMD[*]}" >>"$RUN_LOG"
+    du_timer_start
+    if "${ROLLOUT_CMD[@]}" >>"$RUN_LOG" 2>&1 </dev/null; then RC=0; else RC=$?; fi
+    du_stop
+    echo "STOP $DU_STOP_CLOCK (exit code $RC)" >>"$RUN_LOG"
+    [[ $RC -eq 0 ]] || echo "Rollout exit code $RC. Log: logs/${STAMP}_*.log"
+  else
+    echo "Hold B 0.5 s to stop the robot (counts as an intervention). Standing still > 5 s before the station = stall: hold B."
+    echo "Do not touch the robot or the block during the trial."
+    if logged "$NAME" "${ROLLOUT_CMD[@]}"; then RC=0; else RC=$?; fi
+    [[ $RC -eq 0 ]] || echo "Rollout exit code $RC (saved in the result row)." >&2
+  fi
   if [[ "$CARRY_GUARD" == 1 ]] && "$PY" -c '
 import json, sys
 from pathlib import Path
@@ -205,6 +241,17 @@ sys.exit(0 if guard.get("may_hold_block") is False else 1)
   fi
   ssh "$PI_HOST" "cat $HOST_LOG" > "${TIMING%.json}_host.log" 2>/dev/null || true
 
+  if [[ "$QUICK" == 1 ]]; then
+    du_ask
+    LOG_FLAGS=()
+    [[ "$KIT5_TASK" != carry ]] || LOG_FLAGS+=(--carry)
+    "$PY" "$LOGTOOL" add "$TRIALS" "${LOG_FLAGS[@]}" --layouts "$LAYOUTS" --layout "$L" --checkpoint "$CKPT" \
+      --sha "$SHA" --overrides="${OVERRIDES[*]}" --exit-code "$RC" --timing "$TIMING" --trace "$TRACE" \
+      --success "$DU_SUCCESS" --color "$DU_COLOR" \
+      --notes "model=$POLICY_NAME; step=$STEP; variant=${VARIANT}${CONTROL_SUFFIX}; start=$DU_START_CLOCK; ${DU_NOTE}" >/dev/null
+    [[ "$KEEP_PAD_PAUSED" == 0 ]] || break
+    continue
+  fi
   # One answer per trial. Success = the block ends in the cup with no touch or intervention by the operator
   # (holding B to stop the robot makes the trial a fail).
   while read -rp "Result? t = success (block in the cup, no intervention), f = fail: " res; do

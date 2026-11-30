@@ -71,7 +71,7 @@ class SessionStatus:
                           updated_at_unix=time.time(),**values)
         self.writer.submit(self.value)
         detail=' '.join(f'{key}={value}' for key,value in values.items())
-        logging.info('[%s] Luot %d (episode_index=%d) - %s %s',phase,index+1,index,message,detail)
+        logging.info('[%s] Episode %d (episode_index=%d) - %s %s',phase,index+1,index,message,detail)
 
     def close(self): self.writer.close(self.value)
 
@@ -211,16 +211,16 @@ class RecorderSession:
             key=(detail.get('state'),detail.get('hottest'))
             if key!=shown or time.monotonic()-started>=10:
                 shown,started=key,time.monotonic()
-                self.status.emit('COOLING',index,'Servo nong: tay ve tu the nghi, robot ngoi; tu dung day khi nguoi',
+                self.status.emit('COOLING',index,'Servos hot: arm to rest pose, robot sits; stands up by itself once cool',
                                  host_state=detail.get('state'),hottest=detail.get('hottest'),
                                  trigger=detail.get('trigger'),cooling_s=detail.get('cooling_s'))
             time.sleep(max(0.,self.period-(time.monotonic()-tick)))
-        self.status.emit('COOLED',index,'Da nguoi, robot dung, tay ve HOME')
+        self.status.emit('COOLED',index,'Cooled: robot stands, arm to HOME')
 
     def rest_to_home(self,index):
         """Rest pose -> HOME (coordinated), settle, beep. Pad motion during the transit is ignored."""
         episode_events.set_phase('homing');self.clear_events()
-        self.status.emit('HOMING',index,'Tu tu the nghi ve HOME; chua ghi')
+        self.status.emit('HOMING',index,'From rest pose to HOME; not recording')
         self.timed_move(self.home_action,getattr(self.cfg,'rest_move_s',1.5))
         start=time.monotonic();settled=None;error={}
         while time.monotonic()-start<self.cfg.home_timeout_s:
@@ -243,7 +243,7 @@ class RecorderSession:
 
     def _home_and_ready(self,index,*,last=False):
         episode_events.set_phase('homing');self.clear_events()
-        self.status.emit('HOMING',index,'Ve HOME da luu; B de dung')
+        self.status.emit('HOMING',index,'Going to the saved HOME; B stops')
         self.reset_teleop()
         obs=self.robot.get_observation()
         if getattr(self.robot,'host_state','ok')!='ok': raise HostCooling()
@@ -264,23 +264,23 @@ class RecorderSession:
                                  'HOME_TOLERANCE_PULSES only if the arm visibly is at HOME.')
         self.reset_teleop()
         if last:
-            self.status.emit('DONE',index,'Tat ca luot da luu; tay da ve HOME')
+            self.status.emit('DONE',index,'All episodes saved; arm is at HOME')
             return
         episode_events.set_phase('waiting_neutral');self.clear_events()
-        self.status.emit('PREPARING',index,'Tha nut, dua can ve giua; dat vat va xem camera')
+        self.status.emit('PREPARING',index,'Release the buttons, centre the sticks; place the block and check the camera')
         armed=resting=False;idle_since=time.monotonic()
-        ready_text=('San sang: gat can / D-pad / R1 R2 / Y A la bat dau ghi (hoac SELECT)' if getattr(self.cfg,'auto_start',True)
-                    else 'San sang. Nhan SELECT de bat dau')
+        ready_text=('Ready: stick / D-pad / R1 R2 / Y A starts recording (or SELECT)' if getattr(self.cfg,'auto_start',True)
+                    else 'Ready. Press SELECT to start')
         if getattr(self.teleop,'carry',False) is True:
-            ready_text=('San sang (carry): robot o diem xuat phat, khoi tren giay; START (tay ve HOME) bat dau ghi o che do TAY. '
-                        'Gap R2 -> START (HOME giu kep, sang CHAN) -> D-pad di -> R1 tha -> SELECT luu')
+            ready_text=('Ready (carry): robot on the start line, block on the paper; START (arm to HOME) starts recording in ARM mode. '
+                        'Grip R2 -> START (HOME keeps the grip, switches to LEGS) -> D-pad walk -> R1 release -> SELECT save')
         elif self.gait:
-            ready_text=('San sang: dat robot o diem xuat phat, nhan START (tay ve HOME) de bat dau ghi; '
-                        'D-pad di, MODE sang tay, SELECT luu')
+            ready_text=('Ready: put the robot on the start line, press START (arm to HOME) to start recording; '
+                        'D-pad walks, MODE switches to the arm, SELECT saves')
         prompt=plan_prompt(getattr(self.cfg,'plan_file',None),index)
         if prompt:
-            ready_text=f'LUOT {index+1}: {prompt} || {ready_text}'
-            logging.info('%s\n  LUOT %d: %s\n%s','='*72,index+1,prompt,'='*72)
+            ready_text=f'EPISODE {index+1}: {prompt} || {ready_text}'
+            logging.info('%s\n  EPISODE %d: %s\n%s','='*72,index+1,prompt,'='*72)
         start_held=True  # START must be released once in READY before it starts an episode
         while True:
             tick=time.monotonic()
@@ -303,13 +303,13 @@ class RecorderSession:
             elif (not resting and getattr(self.cfg,'ready_idle_rest_s',0)>0 and self.rest_action!=self.home_action
                   and time.monotonic()-idle_since>getattr(self.cfg,'ready_idle_rest_s',0)):
                 self.timed_move(self.rest_action,getattr(self.cfg,'rest_move_s',1.5));resting=True
-                self.status.emit('RESTING',index,'Cho lau: tay ve tu the nghi. Gat can de ve HOME roi tu ghi')
+                self.status.emit('RESTING',index,'Idle too long: arm to rest pose. Move a stick to return to HOME, then recording starts')
             if self.gait: start_held=bool(self.teleop.joystick.get_button(self.teleop.buttons['home']))
             time.sleep(max(0.,self.period-(time.monotonic()-tick)))
 
     def review(self,index):
         episode_events.set_phase('review');self.clear_events()
-        self.status.emit('REVIEW',index,'Het thoi gian/vong ghi da dung. SELECT de luu; X de huy')
+        self.status.emit('REVIEW',index,'Time is up / recording stopped. SELECT saves; X discards')
         obs=self.robot.get_observation()
         hold={j+'.pos':obs[j+'.pos'] for j in self.home}
         while not self.events['exit_early']:
@@ -325,7 +325,7 @@ class RecorderSession:
             index=self.dataset.num_episodes
             self.home_and_ready(index)
             self.clear_events();episode_events.set_phase('recording')
-            self.status.emit('RECORDING',index,'Dang ghi. SELECT luu; X huy/thu lai; B dung',frames=0)
+            self.status.emit('RECORDING',index,'Recording. SELECT saves; X discards/retries; B stops',frames=0)
             start=last_progress=time.monotonic()
             def progress():
                 nonlocal last_progress
@@ -335,7 +335,7 @@ class RecorderSession:
                     hot=(getattr(self.robot,'last_header',None) or {}).get('_hottest')
                     extra={'nong_nhat':hot} if hot else {}
                     if self.gait: extra['mode']=getattr(self.teleop,'mode','?')
-                    self.status.emit('RECORDING',index,'Dang ghi',frames=self.dataset.writer.episode_buffer['size'],
+                    self.status.emit('RECORDING',index,'Recording',frames=self.dataset.writer.episode_buffer['size'],
                                      elapsed_s=round(last_progress-start,1),**extra)
             _record_loop_with_sent_targets(**self.loop_kwargs,robot=self.robot,teleop=self.teleop,
                     dataset=self.dataset,events=self.events,
@@ -351,19 +351,19 @@ class RecorderSession:
             if decision=='cooling':
                 episode_events.set_phase('discarding')
                 self.dataset.clear_episode_buffer()
-                self.status.emit('DISCARDED',index,'Servo nong: luot dang ghi bi huy tu dong (COOLING)',frames=frames)
+                self.status.emit('DISCARDED',index,'Servos hot: the episode being recorded was discarded automatically (COOLING)',frames=frames)
                 self.wait_cooling(index)
                 self.clear_events();continue
             if decision=='discard' or frames<2:
                 episode_events.set_phase('discarding')
-                self.status.emit('DISCARDING',index,'Dang huy buffer/video tam; chua luu luot nay')
+                self.status.emit('DISCARDING',index,'Discarding the buffer/temporary video; this episode is not saved')
                 self.dataset.clear_episode_buffer()
-                self.status.emit('DISCARDED',index,'Da huy. Se thu lai cung luot',frames=frames)
+                self.status.emit('DISCARDED',index,'Discarded. The same episode will be retried',frames=frames)
                 self.clear_events();continue
             episode_events.set_phase('saving')
-            self.status.emit('SAVING',index,'Dang dong video, ghi du lieu va doc kiem tra; chua bat dau luot moi')
+            self.status.emit('SAVING',index,'Closing video, writing data and reading it back; the next episode has not started')
             saving=time.monotonic();path=checkpoint(self.dataset,index,frames)
-            self.status.emit('SAVED',index,'Luu thanh cong va doc lai duoc',frames=frames,
+            self.status.emit('SAVED',index,'Saved and read back OK',frames=frames,
                              save_s=round(time.monotonic()-saving,3),dataset_path=path)
             completed+=1
             if completed==self.cfg.dataset.num_episodes:
@@ -454,17 +454,17 @@ def record(cfg:Kit5RecordConfig):
         if status.value.get('phase')=='SAVING':
             try: atomic_json(error_marker,dict(error='Interrupted while saving; inspect dataset before resuming',at=time.time()))
             except OSError: logging.exception('Cannot write error marker; save remains interrupted')
-            status.emit('ERROR',index,'Luu bi ngat; can kiem tra dataset truoc khi thu tiep')
+            status.emit('ERROR',index,'Saving was interrupted; check the dataset before trying again')
             raise RuntimeError('Save interrupted; dataset requires review')
         if dataset is not None and not dataset._is_finalized: dataset.clear_episode_buffer()
-        status.emit('STOPPED',index,'Da dung; luot dang ghi bi huy, cac luot SAVED van con')
+        status.emit('STOPPED',index,'Stopped; the episode being recorded was discarded, SAVED episodes are kept')
         return None
     except Exception as error:
         dataset=session.dataset if session else None
         if 'B pressed: stop session' in str(error):
             if dataset is not None and not dataset._is_finalized: dataset.clear_episode_buffer()
             status.emit('STOPPED',status.value.get('episode_index',0),
-                        'B da dung host; cac luot SAVED van con. Stop/restart host truoc khi thu tiep')
+                        'B stopped the host; SAVED episodes are kept. Stop/restart the host before trying again')
             return None
         if dataset is not None:
             try: atomic_json(error_marker,dict(error=str(error),phase=status.value.get('phase'),at=time.time()))
@@ -473,7 +473,7 @@ def record(cfg:Kit5RecordConfig):
                 try: dataset.clear_episode_buffer()
                 except Exception: logging.exception('Could not clear failed episode buffer')
         status.emit('ERROR',status.value.get('episode_index',dataset.num_episodes if dataset is not None else 0),
-                    str(error)+'; khong tu bat dau luot tiep')
+                    str(error)+'; the next episode does not start by itself')
         raise
     finally:
         try:

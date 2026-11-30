@@ -4,7 +4,8 @@
     walk_trial_log.py stop    TRACE_DIR [F_HOME_JPG]           walk/arm phases and stop pose from a trial trace
     walk_trial_log.py add     TRIALS_CSV --layout W01 ...      append one row (timing JSON + trace + operator label)
     walk_trial_log.py summary TRIALS_CSV                       success count and one line per trial
-    walk_trial_log.py tally   TRIALS_CSV [--planned N]         demo table: result and block colour per trial, totals
+    walk_trial_log.py tally   TRIALS_CSV [--planned N] [--out FILE]  demo SUMMARY (dated table and totals)
+    walk_trial_log.py progress TRIALS_CSV LAYOUT               one line after a demo trial, with the running total
 
 Stop pose: the trace (kit5_arm_act/eval/trial_trace.py) keeps every command and an RGB frame every few
 observations. The stop frame is the last saved frame after the final gait command and before the arm leaves HOME;
@@ -13,6 +14,7 @@ it is aligned to the arm task's HOME view (ORB + partial affine, as tools/review
 """
 import argparse
 import csv
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -151,7 +153,7 @@ def cmd_add(a):
         row['color'] = a.color  # the colour the operator actually used (layout colour 'any')
     row.update(trial_id=f'{a.layout}_{len(rows) + 1:02d}', checkpoint=a.checkpoint, sha256=a.sha,
                overrides=a.overrides, exit_code=a.exit_code,
-               active_s=(timing.get('summary') or {}).get('active_s', ''),
+               active_s=(timing.get('summary') or {}).get('active_s', a.active_s),
                task_done=int(guard['phase'] == 'done') if guard else (
                    int((timing.get('task_done') or {}).get('done_at') is not None) if timing else ''
                ),
@@ -211,24 +213,73 @@ def cmd_summary(a):
     return 0
 
 
-def cmd_tally(a):
-    """Demo session table: one line per trial (block colour from the operator's answer) and the totals."""
-    rows = read_rows(a.trials)
-    print(f'Demo summary: {Path(a.trials).parent.name}')
+def fmt_time(value):
+    try:
+        return f'{float(value):.1f}'
+    except (TypeError, ValueError):
+        return '-'
+
+
+def pct(k, n):
+    return f'{k}/{n} ({100 * k / n:.0f}%)' if n else '0/0'
+
+
+def last_rows(path):
+    """Last logged row per layout (a demo trial id), in logging order."""
+    return list({r['layout']: r for r in read_rows(path)}.values())
+
+
+def cmd_progress(a):
+    """Demo: one line after a trial. Exit 1 when the trial was not logged (q)."""
+    rows = last_rows(a.trials)
+    row = next((r for r in rows if r['layout'] == a.layout), None)
+    if row is None:
+        return 1
+    ok = sum(r['success'] == '1' for r in rows)
+    result = 'TRUE ' if row['success'] == '1' else 'FALSE'
+    print(f"\u2192 {a.layout}  {result}  {row.get('color', ''):<5}  {fmt_time(row['active_s']):>5} s"
+          f"   Running total: {ok}/{len(rows)}")
+    return 0
+
+
+def tally_lines(rows, planned=0, day=None):
+    """Demo SUMMARY, every line at most 64 columns (the screen is often recorded beside the robot video)."""
+    day = day or datetime.date.today()
+    lines = ['', f'SUMMARY  {day:%Y-%m-%d}', '']
     if not rows:
-        print('No trials logged.')
-        return 0
-    print(f" {'Trial':<8} {'Colour':<7} {'Result':<8} {'Time (s)':>8}")
+        return lines + ['No trials logged.']
+    lines += [f"{'#':<5} {'Colour':<6}  {'Result':<6} {'Time (s)':>8}", '-' * 29]
     for r in rows:
         result = 'true' if r['success'] == '1' else 'false'
-        print(f" {r['layout']:<8} {r.get('color', ''):<7} {result:<8} {r['active_s']:>8}")
-    ok = sum(r['success'] == '1' for r in rows)
-    print(f' Total: {len(rows)} trials, true {ok}, false {len(rows) - ok} ({100 * ok / len(rows):.0f} % success)')
-    for colour in sorted({r.get('color', '') for r in rows}):
-        group = [r for r in rows if r.get('color', '') == colour]
-        print(f"   {colour or '?':<6} true {sum(r['success'] == '1' for r in group)} of {len(group)}")
-    if a.planned and len(rows) < a.planned:
-        print(f' Stopped after {len(rows)} of {a.planned} planned trials.')
+        lines.append(f"{r['layout']:<5} {r.get('color', ''):<6}  {result:<6} {fmt_time(r['active_s']):>8}")
+    ok = [r for r in rows if r['success'] == '1']
+    lines += ['', f"{'Total:':<11}{pct(len(ok), len(rows))}"]
+    colours = []
+    for colour in ('red', 'green'):
+        part = [r for r in rows if r.get('color') == colour]
+        if part:
+            colours.append(f"{colour} {pct(sum(r['success'] == '1' for r in part), len(part))}")
+    if colours:
+        lines.append(f"{'By colour:':<11}" + ',  '.join(colours))
+    times = []
+    for r in ok:
+        try:
+            times.append(float(r['active_s']))
+        except (TypeError, ValueError):
+            pass
+    if times:
+        lines.append(f'Mean time of successful trials: {sum(times) / len(times):.1f} s')
+    if planned and len(rows) < planned:
+        lines.append(f'Stopped after {len(rows)} of {planned} planned trials.')
+    return lines
+
+
+def cmd_tally(a):
+    """Demo session SUMMARY: one line per trial (block colour from the operator's answer) and the totals."""
+    text = '\n'.join(tally_lines(last_rows(a.trials), a.planned))
+    print(text)
+    if a.out:
+        Path(a.out).write_text(text.lstrip('\n') + '\n')
     return 0
 
 
@@ -239,6 +290,8 @@ def main(argv=None):
     st = s.add_parser('stop'); st.add_argument('trace'); st.add_argument('ref', nargs='?', default=F_HOME_JPG)
     su = s.add_parser('summary'); su.add_argument('trials')
     ta = s.add_parser('tally'); ta.add_argument('trials'); ta.add_argument('--planned', type=int, default=0)
+    ta.add_argument('--out', help='also write the summary to this file')
+    pr = s.add_parser('progress'); pr.add_argument('trials'); pr.add_argument('layout')
     ad = s.add_parser('add'); ad.add_argument('trials')
     ad.add_argument('--layouts', default=str(KIT / 'eval/layouts_walk.csv'))
     ad.add_argument('--layout', required=True); ad.add_argument('--checkpoint', default='')
@@ -253,8 +306,10 @@ def main(argv=None):
     ad.add_argument('--stop-ruler-cm', default='', help='stop error measured with a ruler from the marked stop')
     ad.add_argument('--reached', choices=('', '0', '1'), default='')
     ad.add_argument('--grasp-held', choices=('', '0', '1'), default='')
+    ad.add_argument('--active-s', default='', help='trial time when there is no timing file (demo --dry)')
     a = p.parse_args(argv)
-    return dict(next=cmd_next, stop=cmd_stop, summary=cmd_summary, tally=cmd_tally, add=cmd_add)[a.cmd](a)
+    return dict(next=cmd_next, stop=cmd_stop, summary=cmd_summary, tally=cmd_tally, progress=cmd_progress,
+                add=cmd_add)[a.cmd](a)
 
 
 if __name__ == '__main__':

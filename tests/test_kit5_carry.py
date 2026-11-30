@@ -317,8 +317,8 @@ def test_boot_default_unchanged_without_carry(tmp_path, monkeypatch):
 def test_ready_shows_the_plan_row_of_the_next_episode(recorder, tmp_path):
     from lerobot_teleoperator_spiderpi.record_session import plan_prompt
     plan = tmp_path / 'plan.csv'
-    plan.write_text('episode,color,prompt\n0,do,Khoi DO thang\n1,xanh la,Khoi XANH LA xoay 15\n')
-    assert plan_prompt(str(plan), 1) == 'Khoi XANH LA xoay 15'
+    plan.write_text('episode,color,prompt\n0,red,RED block straight\n1,green,GREEN block turned 15\n')
+    assert plan_prompt(str(plan), 1) == 'GREEN block turned 15'
     assert plan_prompt(str(plan), 5) is None and plan_prompt(None, 0) is None
     assert plan_prompt(str(tmp_path / 'missing.csv'), 0) is None  # never blocks recording
     statuses, robot, polls, messages = [], Robot(), [0], []
@@ -335,7 +335,7 @@ def test_ready_shows_the_plan_row_of_the_next_episode(recorder, tmp_path):
     run.status.emit = lambda phase, index, message, **kw: (messages.append((phase, message)), emit(phase, index, message, **kw))
     run.home_and_ready(1)
     ready = [m for p, m in messages if p == 'READY']
-    assert ready and ready[0].startswith('LUOT 2: Khoi XANH LA xoay 15 ||')
+    assert ready and ready[0].startswith('EPISODE 2: GREEN block turned 15 ||')
 
 
 def test_carry_legs_mode_turns_with_the_right_stick_sideways(capturing):

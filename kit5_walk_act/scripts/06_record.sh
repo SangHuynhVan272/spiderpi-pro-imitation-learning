@@ -61,7 +61,13 @@ fi
 bash "$KIT_DIR/scripts/plan.sh" "$FIRST" "$NUM"   # block cell and start pose per episode
 [[ "$EPISODE_TIME_S" != 0 ]] || echo 'No per-episode time limit. SELECT saves; X discards; START = arm HOME; hold B 0.5 s to stop.'
 # PC encodes in background during capture; finishing queues/video/data/metadata can still take time at save.
-logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data=true \
+# Rerun live viewer only with a desktop display: without one (SSH session) the viewer fails and logging blocks the
+# recorder, so the pad seems dead (found 30/11/2026).
+DISPLAY_DATA=true
+if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  DISPLAY_DATA=false; echo 'No desktop display (SSH session?): live viewer off; the robot and recording work as usual.'
+fi
+logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data="$DISPLAY_DATA" \
   --setup_contract_file="$EXPECTED_SETUP_FILE" \
   --status_path="$KIT_DIR/outputs/recording_state.json" --home_tolerance_pulses="${HOME_TOLERANCE_PULSES:-20}" \
   --auto_start="${AUTO_START:-true}" --ready_idle_rest_s="${READY_IDLE_REST_S:-15}" --rest_pose="${REST_POSE:-home}" \

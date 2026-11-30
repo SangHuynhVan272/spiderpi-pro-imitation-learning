@@ -63,7 +63,11 @@ def main():
         subprocess.run(['sudo', 'cp', str(tmp), str(UNIT)], check=True)
         systemctl('daemon-reload')
         switch(stop=ARM, start=WALK)
-        print('Boot pad: KIT5 WALK (MODE: walk 1 / XYZ 2 / legs 3 / joints 4). Back: walk_boot.py arm')
+        if '--carry' in a.args.split():
+            print('Boot pad: KIT5 CARRY (boots in XYZ, 2 beeps; START -> HOME keeping the gripper -> WALK, 1 beep; '
+                  'R1 in WALK opens the gripper). Back: 02_boot_pad.sh --arm')
+        else:
+            print('Boot pad: KIT5 WALK (MODE: walk 1 / XYZ 2 / legs 3 / joints 4). Back: 02_boot_pad.sh --arm')
     elif a.command == 'arm':
         switch(stop=WALK, start=ARM)
         print('Boot pad: arm task kit5-pad.service (MODE: XYZ 1 / legs 2 / joints 3)')

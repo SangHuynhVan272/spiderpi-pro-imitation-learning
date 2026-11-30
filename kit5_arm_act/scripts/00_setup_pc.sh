@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PC environment for this checkout: LeRobot 0.6.2 (pinned commit), PyTorch and both plugins (editable), then the
 # plugin tests. Two ways (docs/CARRY_GUIDE.md, section 1):
-#   conda create -y -n spiderpi python=3.12 && conda activate spiderpi
+#   conda create -y -n spiderpi -c conda-forge --override-channels python=3.12 && conda activate spiderpi
 #   bash kit5_arm_act/scripts/00_setup_pc.sh      installs into the active conda env (not base)
 #   bash kit5_arm_act/scripts/00_setup_pc.sh      without an active conda env: a uv venv in ~/.local/share/kit5/lerobot
 # TORCH_BACKEND=cpu on a PC without an NVIDIA GPU (default cu128). Creates kit5_arm_act/config.env from the example
@@ -18,7 +18,7 @@ if [[ -n "${CONDA_PREFIX:-}" && "${CONDA_DEFAULT_ENV:-base}" != base ]]; then
   PYTHON="$CONDA_PREFIX/bin/python"
   echo "Installing into the conda env $CONDA_DEFAULT_ENV ($PYTHON)"
   "$PYTHON" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 12))' || {
-    echo 'Use Python 3.12: conda create -y -n spiderpi python=3.12' >&2; exit 1; }
+    echo 'Use Python 3.12: conda create -y -n spiderpi -c conda-forge --override-channels python=3.12' >&2; exit 1; }
   # PyTorch from its own index first (the CUDA or CPU build), then the rest; pip keeps that torch.
   "$PYTHON" -m pip install torch==2.11.0 torchvision==0.26.0 --index-url "https://download.pytorch.org/whl/$TORCH_BACKEND"
   "$PYTHON" -m pip install -r "$KIT_DIR/requirements-pc.txt"
@@ -58,4 +58,4 @@ line = f'LEROBOT_PY="{python}"  # set by 00_setup_pc.sh'
 text, n = re.subn(r'^LEROBOT_PY=.*$', lambda _: line, text, flags=re.M)
 path.write_text(text if n else text.rstrip('\n') + '\n' + line + '\n')
 PY
-echo "LEROBOT_PY=$PYTHON set in $CONFIG. Next: edit PI_HOST, PI_MAC and CAMERA_INDEX there, then bash kit5_arm_act/scripts/00_doctor.sh"
+echo "LEROBOT_PY=$PYTHON set in $CONFIG. Next: bash kit5_arm_act/scripts/00_doctor.sh; on the robot hotspot, bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1 sets PI_HOST and CAMERA_INDEX (README section 2)."

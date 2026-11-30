@@ -55,12 +55,12 @@ cd spiderpi-pro-imitation-learning
 Cài [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install) nếu máy chưa có, rồi tạo môi trường và chạy script cài đặt:
 
 ```bash
-conda create -y -n spiderpi python=3.12
+conda create -y -n spiderpi -c conda-forge --override-channels python=3.12
 conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
+PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Python lấy từ kênh miễn phí `conda-forge`, nên Miniconda mới cài không dừng lại hỏi điều khoản kênh Anaconda.
 
 Script cài PyTorch 2.11 (bản CUDA 12.8 hoặc CPU), LeRobot 0.6.2 đúng commit đã ghim (`kit5_arm_act/requirements-pc.txt`) và hai plugin trong `plugins/` ở chế độ editable. Sau đó script chạy test plugin, tạo `kit5_arm_act/config.env` từ `config.env.example` và ghi `LEROBOT_PY` vào đó. Cần khoảng 6 GB ổ đĩa và 5–15 phút.
 
@@ -110,7 +110,7 @@ Nếu `nmcli con modify` báo thiếu mật khẩu (psk), thêm `wifi-sec.psk '<
 
 ```bash
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # không hỏi gì; khoá không có passphrase
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
@@ -285,7 +285,7 @@ bash scripts/10_carry_pipeline.sh select           # run mới nhất; PC không
 
 Mỗi checkpoint được chấm trên các lượt val với 6 kiểu suy luận: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (hàng đợi hành động dài tương ứng) và `tegrasp5` (temporal ensembling khi gắp, sau đó hàng đợi 5 bước). Các cổng kiểm tra: tư thế gắp, thời điểm đóng kẹp, hướng đi, không có lệnh nguy hiểm.
 
-Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` kèm sha256 của checkpoint). Lựa chọn mới nhất trở thành mặc định của `11_carry_eval.sh`. Xem `ranking.csv` trước khi chạy robot; nếu không checkpoint nào qua cổng, kiểm tra lại dataset, hiệu chuẩn và training.
+Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` kèm sha256 của checkpoint). Lựa chọn mới nhất trở thành mặc định của `11_carry_eval.sh`: nó chọn checkpoint, còn trên robot luôn chạy chế độ `tegrasp5` (mục 11). Xem `ranking.csv` trước khi chạy robot; nếu không checkpoint nào qua cổng, kiểm tra lại dataset, hiệu chuẩn và training.
 
 ## 11. Đánh giá trên robot
 
@@ -301,10 +301,10 @@ Chạy một phiên demo, ví dụ 10 lượt:
 bash scripts/11_carry_eval.sh demo --10
 ```
 
-- `demo` không có số là 1 lượt; `demo --5` là 5 lượt.
-- Trước mỗi lượt, đặt robot ở vạch xuất phát và khối đỏ hoặc xanh lá ở tâm ô, rồi Enter (q = dừng phiên). Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.
-- Sau mỗi lượt trả lời `t` = thành công (khối trong cốc, không ai chạm robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ, `g` = xanh lá). Policy chỉ nhận camera và state, không được báo màu.
-- Hết phiên, terminal in bảng từng lượt (màu, true/false, thời gian) và tổng số lượt true/false theo từng màu.
+- `demo` không có số là 1 lượt; `demo --5` là 5 lượt. `demo --dry` tập dượt màn hình và câu hỏi với bộ đếm giờ ngắn, không dùng robot.
+- Mỗi lượt mở đầu bằng `TRIAL 01 / 10   DEMO`. Đặt robot ở vạch xuất phát và khối đỏ hoặc xanh lá ở tâm ô, rồi Enter (q = dừng phiên): màn hình hiện `▶ START` kèm ngày giờ, bộ đếm giờ, rồi `■ STOP`. Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.
+- Sau mỗi lượt trả lời `t` = thành công (khối trong cốc, không ai chạm robot hay khối) hoặc `f` = thất bại, rồi màu khối đã dùng (`r` = đỏ, `g` = xanh lá); khi thất bại có thể ghi chú một dòng. Tiếp theo là một dòng như `→ D02  FALSE  red    31.0 s   Running total: 1/2`. Policy chỉ nhận camera và state, không được báo màu.
+- Hết phiên, terminal in `SUMMARY  YYYY-MM-DD`: mỗi lượt một dòng (màu, true/false, thời gian), tỷ lệ thành công tổng và theo màu, thời gian trung bình của các lượt thành công. Mọi dòng vừa 64 cột, để có thể quay màn hình terminal cạnh video robot.
 - Mỗi phiên có thư mục riêng `evidence/06_eval/demo_YYYYMMDD_HHMMSS/`: `trials.csv`, `summary.txt` và một thư mục trace cho mỗi lượt.
 - Chạy model khác: `KIT5_CARRY_SELECTION=evidence/07_offline/<run>_select/selection.json bash scripts/11_carry_eval.sh demo --10`.
 - `robot RED` / `robot GREEN` chạy layout cố định đỏ / xanh trong `eval/layouts_carry.csv`, khi cần lặp lại đúng một cảnh.
@@ -352,6 +352,8 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 | Hiện tượng | Cách xử lý |
 |---|---|
 | `Pi ... not reachable` | Robot đã bật và Pi đã khởi động (~40 s), PC đang ở `HW-54001210`; chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc |
+| `Robot is resting; run 00_start_session.sh --wake` | Lần nghỉ trước đã tắt lực mọi servo. Đỡ thân và cánh tay, để trống vùng chân, rồi từ thư mục gốc chạy `bash kit5_arm_act/scripts/00_start_session.sh --wake` (chân về tư thế của hãng) |
+| `No action acknowledgement from Pi` | Wi-Fi quá chậm cho luồng camera (JPEG 30 fps cần khoảng 20 Mbit/s). Kiểm tra: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` nên xong dưới khoảng 7 s. Đặt PC gần robot hơn hoặc dùng card Wi-Fi tốt hơn; cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
 | Wi-Fi rớt từng lúc | Kiểm tra Bước 2.2 trên Pi (`systemctl is-enabled wifi.service` phải là `disabled`) và tiết kiệm pin đã tắt trên PC (Bước 2.3) |
 | `config.env and measured task_home.json differ` | Từ thư mục gốc chạy lại `bash kit5_arm_act/scripts/03_home.sh --default`; với carry, `HOME_PULSES` trong `carry.env` phải khớp `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop` rồi chạy lại lệnh |

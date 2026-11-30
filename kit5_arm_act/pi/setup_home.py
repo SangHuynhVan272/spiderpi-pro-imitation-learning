@@ -146,20 +146,20 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
     """Only arm IDs are addressed; save only stable, complete, operator-confirmed feedback."""
     released = False
     if release:
-        confirm('DO CANH TAY bang tay. Enter de nha luc servo 21-24 (chan giu nguyen)... ')
+        confirm('SUPPORT THE ARM by hand. Enter releases torque on servos 21-24 (legs stay as they are)... ')
     try:
         if release:
             released = True
             bus.torque(False, joints=JOINTS if release_gripper else JOINTS[:-1])
         preview.update(phase='move_by_hand' if release else 'capture_held_pose')
-        print('Camera: http://127.0.0.1:8085/ | Di chuyen tay, dung yen, Enter de LUU HOME; Ctrl+C huy.',flush=True)
+        print('Camera: http://127.0.0.1:8085/ | Move the arm, hold it still, Enter SAVES HOME; Ctrl+C cancels.',flush=True)
         while True:
             if getattr(preview,'error',None): raise ConnectionError('Camera: '+preview.error)
             values = bus.read()  # raises only after ArmBus.MAX_STALE_READS incomplete scans in a row
             if bus.failures:
                 # A missed reply happens on the kit; keep torque state as is and try again, never save it.
                 preview.update(feedback='incomplete')
-                print('\rFeedback servo thieu, doc lai...'+' '*30,end='',flush=True)
+                print('\rServo feedback missing, reading again...'+' '*30,end='',flush=True)
                 time.sleep(.1)
                 continue
             pose = {j: min(max(int(round(values[j])), 0), 1000) for j in JOINTS}
@@ -174,10 +174,10 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
                     for _ in range(3):
                         time.sleep(.08); samples.append(held_pose(bus))
                 except ConnectionError:
-                    print('\nFeedback servo thieu khi lay mau. Giu yen va Enter lai.',flush=True)
+                    print('\nServo feedback missing while sampling. Hold still and press Enter again.',flush=True)
                     continue
                 if any(max(p[j] for p in samples)-min(p[j] for p in samples)>4 for j in JOINTS):
-                    print('\nTay con di chuyen. Dung yen va Enter lai.',flush=True)
+                    print('\nThe arm is still moving. Hold still and press Enter again.',flush=True)
                     continue
                 try:
                     pose = validate_home(samples[-1], limits)
@@ -197,7 +197,7 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
                             raise ValueError('Current feedback differs from selected candidate: '+json.dumps(delta))
                     tip = measured_tip(goal, limits)
                 except ValueError as error:
-                    print('\n[HOME NOT SAVED] '+str(error)+'. Chinh vi tri va Enter lai.',flush=True)
+                    print('\n[HOME NOT SAVED] '+str(error)+'. Adjust the pose and press Enter again.',flush=True)
                     continue
                 # Never jump to the previous HOME: the goal is the held pose or its verified load-corrected goal.
                 # Up to MAX_LOAD_OFFSET pulses back to the corrected goal: 1 s keeps it below HOMING speed.
@@ -218,20 +218,20 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
                         if max(abs(v) for v in sag.values()) > home_tolerance:
                             raise ValueError('HOME feedback settles beyond the recorder HOME tolerance: '+json.dumps(sag))
                     except (ValueError, ConnectionError) as error:
-                        print('\n[HOME NOT SAVED] '+str(error)+'. Tay dang giu tai dich; kiem tra roi Enter lai.',flush=True)
+                        print('\n[HOME NOT SAVED] '+str(error)+'. The arm is holding at the goal; check it, then press Enter again.',flush=True)
                         continue
                 else:
                     try: observed = held_pose(bus)
                     except ConnectionError: observed = None  # informational only outside a candidate capture
                     if observed and max(abs(observed[j]-goal[j]) for j in JOINTS) > home_tolerance:
-                        print('\n[CANH BAO] Feedback sau khi giu lech HOME qua dung sai recorder; START/recorder co the khong toi HOME.',flush=True)
+                        print('\n[WARNING] Held feedback is outside the recorder HOME tolerance; START/recorder may not reach HOME.',flush=True)
                 record = save_home(directory,goal,limits=limits,tip=tip,mock=bus.mock,setup_context=setup_context,
                     candidate_reference=dict(pose=expected_pose,goal=goal,tolerance_pulses=candidate_tolerance)
                         if expected_pose is not None else None,
                     observed_feedback=observed)
                 preview.update(phase='saved',home=goal,observed=observed,tip_model=tip)
                 print('\n[SAVED HOME] goal '+json.dumps(goal)+' | feedback '+json.dumps(observed)+
-                      '\nDang giu tai HOME vua chon; chan khong nhan lenh.',flush=True)
+                      '\nHolding at the selected HOME; the legs receive no commands.',flush=True)
                 return record
     finally:
         if released:
@@ -240,13 +240,13 @@ def set_pose(bus, preview, directory, *, release=True, release_gripper=False, li
                 try:
                     pose = held_pose(bus)
                     bus.write(pose,.3); bus.torque(True,joints=JOINTS)
-                    print('\nDa bat lai luc giu tai vi tri hien tai; HOME cu giu nguyen.',flush=True)
+                    print('\nTorque is back on at the current pose; the previous HOME is unchanged.',flush=True)
                     break
                 except Exception as caught:
                     error = caught
                     time.sleep(.1)
             else:
-                print('\nKHONG doc du feedback de bat giu an toan: '+str(error)+'. Tiep tuc do canh tay.',file=sys.stderr,flush=True)
+                print('\nCould NOT read enough feedback to hold safely: '+str(error)+'. Keep supporting the arm.',file=sys.stderr,flush=True)
 
 
 def goto_pose(bus, preview, directory, goal, *, limits=None, confirm=input, setup_context=None,
@@ -259,18 +259,18 @@ def goto_pose(bus, preview, directory, goal, *, limits=None, confirm=input, setu
     goal = validate_home(goal, limits)
     tip = measured_tip(goal, limits)
     text = ','.join(str(goal[j]) for j in JOINTS)
-    confirm(f'Tay se di chuyen toi HOME {text} trong {move_s:g} s. Don vung tay, Enter de chay (Ctrl+C huy)... ')
+    confirm(f'The arm will move to HOME {text} in {move_s:g} s. Clear the arm area, Enter to run (Ctrl+C cancels)... ')
     bus.torque(True, joints=JOINTS)  # load first: switching torque on holds the present position, which would stop a move
     bus.write(goal, move_s)
     time.sleep(move_s + settle_s)
     observed = stable_pose(bus)
     preview.update(phase='goto', positions=observed, home=goal)
     sag = {j: observed[j] - goal[j] for j in JOINTS}
-    print('Feedback ' + json.dumps(observed) + ' | lech ' + json.dumps(sag), flush=True)
+    print('Feedback ' + json.dumps(observed) + ' | sag ' + json.dumps(sag), flush=True)
     if max(abs(v) for v in sag.values()) > home_tolerance:
         raise ValueError(f'HOME feedback is more than {home_tolerance:g} pulses off the goal: {json.dumps(sag)}; '
                          'HOME not saved')
-    confirm('Camera: http://127.0.0.1:8085/ - thay o dat khoi? Enter de LUU HOME (Ctrl+C huy)... ')
+    confirm('Camera: http://127.0.0.1:8085/ - is the block cell in view? Enter SAVES HOME (Ctrl+C cancels)... ')
     record = save_home(directory, goal, limits=limits, tip=tip, mock=bus.mock, setup_context=setup_context,
                        candidate_reference=dict(goal=goal, tolerance_pulses=home_tolerance,
                                                 chosen_by='fixed default HOME, 03_home.sh --default'),
