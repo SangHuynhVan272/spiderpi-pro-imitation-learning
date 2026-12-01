@@ -69,6 +69,26 @@ if [[ -z "$IP" ]]; then
 fi
 echo "Pi address: $IP"
 
+# 01/12: a PC ran 'nmcli con modify ... powersave 2' while already connected; NetworkManager applies it only on the
+# next connection, so power saving stayed on, the rtw88 USB dongle stalled ("firmware failed to leave lps state")
+# and recording stopped with "No action acknowledgement from Pi". Check the live state of the card, not the profile.
+WIFI_DEV=$(ip route get "$IP" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
+if [[ -n "$WIFI_DEV" && -d "/sys/class/net/$WIFI_DEV/wireless" ]]; then
+  echo "== PC Wi-Fi =="
+  IW=$(command -v iw || echo /usr/sbin/iw)
+  ps=$("$IW" dev "$WIFI_DEV" get power_save 2>/dev/null | awk '{print $NF}')
+  con=$(nmcli -g GENERAL.CONNECTION dev show "$WIFI_DEV" 2>/dev/null)
+  case "$ps" in
+    off) echo "$WIFI_DEV ($con): power saving off" ;;
+    on)
+      echo "WARNING: $WIFI_DEV ($con) has Wi-Fi power saving ON: recording can stop with 'No action acknowledgement'." >&2
+      echo "Turn it off and reconnect (the setting applies only to a new connection):" >&2
+      echo "  nmcli con modify \"$con\" 802-11-wireless.powersave 2" >&2
+      echo "  nmcli con up \"$con\"" >&2 ;;
+    *) echo "$WIFI_DEV ($con): power saving unknown (install 'iw' to check)" ;;
+  esac
+fi
+
 echo "== SSH =="
 if ! timeout 4 bash -c "exec 3<>/dev/tcp/$IP/22" 2>/dev/null; then
   echo "No answer from $IP port 22: Pi off/booting, wrong address, or cable/profile down." >&2

@@ -93,30 +93,38 @@ nmcli connection add type ethernet ifname <enx...> con-name kit5-pi-direct \
   ipv6.method ignore connection.autoconnect yes
 ```
 
-Mỗi buổi: cắm dây, bật robot, chờ khoảng 40 s, rồi chạy:
+Mỗi buổi: cắm dây, bật robot, chờ khoảng 40 s, rồi tìm Pi theo `PI_MAC` trên đường dây:
 
 ```bash
-bash kit5_arm_act/scripts/00_find_pi.sh             # tìm Pi theo PI_MAC trên đường dây
+bash kit5_arm_act/scripts/00_find_pi.sh
 ```
 
 **Cách B: Wi-Fi.** PC cần card Wi-Fi hoặc dongle USB. Mỗi robot làm một lần: cố định hotspot của Pi (qua dây, hoặc qua hotspot đang có). `wifi.service` của hãng dựng lại hotspot mỗi lần boot và có lúc lên ở chế độ mở, sai kênh hoặc sai IP; các lệnh dưới đây giữ một hotspot cố định thay cho nó:
 
+Trong phiên SSH trên Pi (`ssh pi@192.168.149.1`, hoặc địa chỉ trên dây; mật khẩu `raspberrypi`):
+
 ```bash
-# Trên Pi
 sudo systemctl disable wifi.service
-C=HW-54001210                    # this robot's hotspot profile (SSID)
-sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # trống thì thêm: wifi-sec.psk '<mật khẩu>'
+C=HW-54001210
+sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
-sudo nmcli con up "$C"          # Wi-Fi rớt khoảng 10 s rồi lên lại
+sudo nmcli con up "$C"
 ```
 
-Mỗi PC làm một lần: kết nối hotspot `HW-54001210` và tắt tiết kiệm pin:
+`C` là profile hotspot (SSID) của robot. Nếu dòng `show` không in gì, thêm `wifi-sec.psk '<mật khẩu>'` vào lệnh `modify`. Lệnh cuối khởi động lại hotspot: Wi-Fi rớt khoảng 10 s và phiên SSH ngừng phản hồi. Thoát khỏi Pi (nếu terminal không phản hồi, nhấn Enter rồi gõ `~.`), vì các lệnh tiếp theo chạy trên PC:
+
+```bash
+exit
+```
+
+Mỗi PC làm một lần: kết nối hotspot `HW-54001210`, tắt tiết kiệm pin rồi kết nối lại (cài đặt chỉ có tác dụng với kết nối mới; `00_find_pi.sh` cảnh báo nếu tiết kiệm pin còn bật):
 
 ```bash
 nmcli --ask dev wifi connect HW-54001210
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+nmcli con up HW-54001210
 ```
 
 Mỗi buổi: bật robot, chờ khoảng 40 s tới khi PC vào được hotspot, rồi chạy:
@@ -125,11 +133,11 @@ Mỗi buổi: bật robot, chờ khoảng 40 s tới khi PC vào được hotspo
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-**Cả hai cách, lần đầu trên một PC:** cài khoá SSH (user `pi`, mật khẩu mặc định `raspberrypi`).
+**Cả hai cách, lần đầu trên một PC:** cài khoá SSH (user `pi`, mật khẩu mặc định `raspberrypi`; trên dây dùng địa chỉ `00_find_pi.sh` tìm được).
 
 ```bash
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # không hỏi gì; khoá không có passphrase
-ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 

@@ -60,14 +60,14 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Python lấy từ kênh miễn phí `conda-forge`, nên Miniconda mới cài không dừng lại hỏi điều khoản kênh Anaconda.
+PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
-Script cài PyTorch 2.11 (bản CUDA 12.8 hoặc CPU), LeRobot 0.6.2 đúng commit đã ghim (`kit5_arm_act/requirements-pc.txt`) và hai plugin trong `plugins/` ở chế độ editable. Sau đó script chạy test plugin, tạo `kit5_arm_act/config.env` từ `config.env.example` và ghi `LEROBOT_PY` vào đó. Cần khoảng 6 GB ổ đĩa và 5–15 phút.
+Script cài PyTorch 2.11, LeRobot 0.6.2 (ghim trong `kit5_arm_act/requirements-pc.txt`) và hai plugin, chạy test và tạo `kit5_arm_act/config.env`. Cần khoảng 6 GB ổ đĩa và 5–15 phút.
 
-Kiểm tra cài đặt (chạy được khi robot đang tắt):
+Kiểm tra cài đặt (chạy được khi robot đang tắt; dòng đầu in `True` trên PC có GPU):
 
 ```bash
-python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"   # True trên PC có GPU
+python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"
 python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
@@ -76,46 +76,64 @@ Lúc mới clone, `00_doctor.sh` báo thiếu calibration và HOME là bình th�
 
 Mỗi terminal mới: `conda activate spiderpi` trước khi chạy script. Không dùng conda: cài [uv](https://docs.astral.sh/uv/getting-started/installation/), `conda deactivate`, rồi chạy cùng script; venv được tạo ở `~/.local/share/kit5/lerobot` (`source ~/.local/share/kit5/lerobot/bin/activate`).
 
-**Cấu hình.** Mọi script đọc `kit5_arm_act/config.env`; script carry đọc thêm `kit5_walk_act/walk.env` và `kit5_walk_act/carry.env`. Giá trị mặc định đã khớp robot này: `PI_HOST="pi@192.168.149.1"` (hotspot của robot); `CAMERA_INDEX` do Bước 2 kiểm tra.
+**Cấu hình.** Script đọc `kit5_arm_act/config.env` (carry đọc thêm `kit5_walk_act/walk.env` và `carry.env`); giá trị mặc định đã khớp robot này.
 
 Làm xong mục này khi PC còn Internet, trước khi vào hotspot robot.
 
 ## 2. Kết nối qua Wi-Fi (mặc định)
 
-PC kết nối thẳng vào hotspot của Raspberry Pi trên robot: SSID `HW-54001210`, địa chỉ Pi `192.168.149.1`. ZeroMQ truyền dữ liệu robot và lệnh; SSH để cài đặt. Không cần router, ROS hay rosbridge.
+PC kết nối thẳng vào hotspot của robot: SSID `HW-54001210`, địa chỉ Pi `192.168.149.1`. Không cần router, ROS hay rosbridge.
 
-### 2.1 Vào hotspot robot
+### 2.1 Vào hotspot robot (PC)
 
 1. Bật robot, chờ khoảng 40 s để Pi khởi động.
-2. Trên PC, mở menu Wi-Fi và kết nối `HW-54001210` bằng mật khẩu Wi-Fi của robot (mặc định của hãng: `hiwonder`).
-3. Mở terminal trên PC và SSH vào Pi: `ssh pi@192.168.149.1` (user `pi`, mật khẩu mặc định `raspberrypi`; khác với mật khẩu Wi-Fi). Sau bước `ssh-copy-id` ở mục 2.3, SSH không hỏi mật khẩu nữa.
+2. Trên PC, kết nối Wi-Fi `HW-54001210` (mật khẩu mặc định của hãng: `hiwonder`).
+3. Trong terminal trên PC, đăng nhập Pi. User `pi`, mật khẩu mặc định `raspberrypi` (khác mật khẩu Wi-Fi):
 
-### 2.2 Cố định hotspot trên Pi (một lần)
+```bash
+ssh pi@192.168.149.1
+```
 
-Dịch vụ `wifi.service` của hãng tạo lại hotspot ở mỗi lần khởi động và có thể đổi bảo mật, kênh hoặc IP, làm Wi-Fi rớt từng lúc. Tắt dịch vụ này và cố định profile `HW-54001210`. **Chạy trong phiên SSH trên Pi:**
+### 2.2 Cố định hotspot (Pi, một lần)
+
+Dịch vụ `wifi.service` của hãng tạo lại hotspot ở mỗi lần khởi động, có lúc đổi kênh hoặc IP, làm Wi-Fi rớt. **Trong phiên SSH trên Pi**, tắt dịch vụ này và giữ một hotspot cố định:
 
 ```bash
 sudo systemctl disable wifi.service
 sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
-sudo nmcli con up HW-54001210    # Wi-Fi rớt khoảng 10 s rồi lên lại
+sudo nmcli con up HW-54001210
 ```
 
-Nếu `nmcli con modify` báo thiếu mật khẩu (psk), thêm `wifi-sec.psk '<mật khẩu>'` vào cuối lệnh. Kết nối lại PC vào `HW-54001210` sau khi Wi-Fi lên lại. Muốn trả về như cũ: `sudo systemctl enable wifi.service` rồi reboot Pi.
+Nếu `nmcli con modify` báo thiếu mật khẩu (psk), thêm `wifi-sec.psk '<mật khẩu>'` vào cuối lệnh đó.
 
-### 2.3 Cấu hình PC (một lần)
+Lệnh cuối khởi động lại hotspot: Wi-Fi rớt khoảng 10 s và phiên SSH ngừng phản hồi. Thoát khỏi Pi, vì Bước 2.3 chạy trên PC:
 
-**Trên PC:** tắt tiết kiệm pin Wi-Fi cho profile robot và cho nó ưu tiên tự kết nối, rồi cài SSH key:
+```bash
+exit
+```
+
+Nếu terminal không phản hồi, nhấn Enter rồi gõ `~.` để đóng phiên SSH. Kiểm tra PC đã kết nối lại `HW-54001210`.
+
+### 2.3 Cấu hình PC (PC, một lần)
+
+Tắt tiết kiệm pin Wi-Fi cho mạng robot rồi kết nối lại: cài đặt chỉ có tác dụng với kết nối mới.
 
 ```bash
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # không hỏi gì; khoá không có passphrase
+nmcli con up HW-54001210
+```
+
+Cài SSH key để script đăng nhập không cần mật khẩu (`ssh-copy-id` hỏi `raspberrypi` một lần):
+
+```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
 
-Nếu PC đã lưu các mạng Wi-Fi khác, tắt tự kết nối của chúng để PC không tự nhảy khỏi hotspot robot.
+Nếu PC đã lưu các mạng Wi-Fi khác, tắt tự kết nối của chúng để PC ở lại hotspot robot.
 
 ### 2.4 Kiểm tra Pi (mỗi phiên)
 
@@ -125,10 +143,10 @@ Bật robot, chờ khoảng 40 s, đảm bảo PC đang ở `HW-54001210`. Từ 
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-Script kiểm tra SSH và camera, cập nhật `PI_HOST` và `CAMERA_INDEX` trong `config.env`, và chỉnh đồng hồ Pi theo PC khi lệch quá 2 s (trên hotspot Pi không có Internet nên không tự đồng bộ giờ).
+Script kiểm tra SSH, camera và tiết kiệm pin Wi-Fi của PC (nếu còn bật, script in lệnh sửa), cập nhật `config.env` và chỉnh đồng hồ Pi theo PC.
 
 > [!NOTE]
-> **Tuỳ chọn: dây Ethernet.** PC dùng profile `kit5-pi-direct` ở `10.42.1.1/24`; đặt `PI_MAC` trong `config.env` rồi chạy `bash kit5_arm_act/scripts/00_find_pi.sh` (không có IP), script tìm Pi theo MAC và ghi `PI_HOST`. Xem [hướng dẫn mạng](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Khi dùng dây, thay `192.168.149.1` trong các lệnh phía sau bằng địa chỉ script tìm được.
+> **Tuỳ chọn: dây Ethernet.** Xem [hướng dẫn mạng](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Khi dùng dây, thay `192.168.149.1` trong các lệnh phía sau bằng địa chỉ `00_find_pi.sh` tìm được.
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
@@ -260,10 +278,10 @@ Kết quả: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), tạ
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda   # KIT5_CARRY_RAW vẫn đang đặt
+bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda
 ```
 
-Hai cờ này là giá trị mặc định của dự án, ghi ra để dễ đổi ngay trên lệnh: `--steps=10000` để chạy thử nhanh, `--policy.device=cpu` khi PC không có GPU NVIDIA (chậm hơn nhiều). Cờ `lerobot-train` khác cũng được chuyển tiếp, ví dụ `--batch_size=4` nếu GPU hết bộ nhớ.
+`KIT5_CARRY_RAW` phải vẫn đang đặt. Hai cờ này là giá trị mặc định của dự án, ghi ra để dễ đổi ngay trên lệnh: `--steps=10000` để chạy thử nhanh, `--policy.device=cpu` khi PC không có GPU NVIDIA (chậm hơn nhiều). Cờ `lerobot-train` khác cũng được chuyển tiếp, ví dụ `--batch_size=4` nếu GPU hết bộ nhớ.
 
 Mỗi lần train có tên run kèm ngày giờ, ví dụ `act_spiderpi_carry_20261129_1430`, nên train nhiều lần trong ngày không bị trùng. Tên run mới nhất được ghi vào `outputs/train/latest_carry_run.txt`; `select` dùng run này nếu không chỉ định. Muốn tự đặt tên: `bash scripts/10_carry_pipeline.sh train act_spiderpi_<tên> --steps=40000`.
 
@@ -280,10 +298,10 @@ Mở terminal mới thì activate môi trường, `cd kit5_walk_act` và đặt 
 ## 10. Chọn checkpoint offline
 
 ```bash
-bash scripts/10_carry_pipeline.sh select           # run mới nhất; PC không có GPU: KIT5_SELECT_DEVICE=cpu
+bash scripts/10_carry_pipeline.sh select
 ```
 
-Mỗi checkpoint được chấm trên các lượt val với 6 kiểu suy luận: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (hàng đợi hành động dài tương ứng) và `tegrasp5` (temporal ensembling khi gắp, sau đó hàng đợi 5 bước). Các cổng kiểm tra: tư thế gắp, thời điểm đóng kẹp, hướng đi, không có lệnh nguy hiểm.
+Lệnh chấm run mới nhất (PC không có GPU: thêm `KIT5_SELECT_DEVICE=cpu` phía trước). Mỗi checkpoint được chấm trên các lượt val với 6 kiểu suy luận: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (hàng đợi hành động dài tương ứng) và `tegrasp5` (temporal ensembling khi gắp, sau đó hàng đợi 5 bước). Các cổng kiểm tra: tư thế gắp, thời điểm đóng kẹp, hướng đi, không có lệnh nguy hiểm.
 
 Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` kèm sha256 của checkpoint). Lựa chọn mới nhất trở thành mặc định của `11_carry_eval.sh`: nó chọn checkpoint, còn trên robot luôn chạy chế độ `tegrasp5` (mục 11). Xem `ranking.csv` trước khi chạy robot; nếu không checkpoint nào qua cổng, kiểm tra lại dataset, hiệu chuẩn và training.
 
@@ -353,7 +371,7 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 |---|---|
 | `Pi ... not reachable` | Robot đã bật và Pi đã khởi động (~40 s), PC đang ở `HW-54001210`; chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc |
 | `Robot is resting; run 00_start_session.sh --wake` | Lần nghỉ trước đã tắt lực mọi servo. Đỡ thân và cánh tay, để trống vùng chân, rồi từ thư mục gốc chạy `bash kit5_arm_act/scripts/00_start_session.sh --wake` (chân về tư thế của hãng) |
-| `No action acknowledgement from Pi` | Wi-Fi quá chậm cho luồng camera (JPEG 30 fps cần khoảng 20 Mbit/s). Kiểm tra: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` nên xong dưới khoảng 7 s. Đặt PC gần robot hơn hoặc dùng card Wi-Fi tốt hơn; cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
+| `No action acknowledgement from Pi` | Thường do tiết kiệm pin Wi-Fi trên PC: chạy `00_find_pi.sh` (Bước 2.4) và làm theo lệnh sửa nó in ra, rồi chuyển `data/<dataset>/KIT5_CAPTURE_ERROR.json` ra khỏi thư mục dataset và thu lại (các lượt đã lưu vẫn giữ). Nếu không, Wi-Fi quá chậm cho luồng camera (JPEG 30 fps cần khoảng 20 Mbit/s). Kiểm tra: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` nên xong dưới khoảng 7 s. Đặt PC gần robot hơn hoặc dùng card Wi-Fi tốt hơn; cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
 | Wi-Fi rớt từng lúc | Kiểm tra Bước 2.2 trên Pi (`systemctl is-enabled wifi.service` phải là `disabled`) và tiết kiệm pin đã tắt trên PC (Bước 2.3) |
 | `config.env and measured task_home.json differ` | Từ thư mục gốc chạy lại `bash kit5_arm_act/scripts/03_home.sh --default`; với carry, `HOME_PULSES` trong `carry.env` phải khớp `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop` rồi chạy lại lệnh |

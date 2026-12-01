@@ -93,30 +93,38 @@ nmcli connection add type ethernet ifname <enx...> con-name kit5-pi-direct \
   ipv6.method ignore connection.autoconnect yes
 ```
 
-Each session: plug the cable, power the robot, wait about 40 s, then:
+Each session: plug the cable, power the robot, wait about 40 s, then find the Pi by `PI_MAC` on the cable:
 
 ```bash
-bash kit5_arm_act/scripts/00_find_pi.sh             # finds the Pi by PI_MAC on the cable
+bash kit5_arm_act/scripts/00_find_pi.sh
 ```
 
 **Option B: Wi-Fi.** The PC needs a Wi-Fi card or USB dongle. Once per robot, fix the Pi's hotspot (over the cable, or over the hotspot as it is). The vendor `wifi.service` rebuilds the hotspot at every boot and sometimes brings it up open, on another channel or with another IP; this keeps one fixed hotspot instead:
 
+In an SSH session on the Pi (`ssh pi@192.168.149.1`, or the cable address; password `raspberrypi`):
+
 ```bash
-# On the Pi
 sudo systemctl disable wifi.service
-C=HW-54001210                    # this robot's hotspot profile (SSID)
-sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"   # if empty, add: wifi-sec.psk '<password>'
+C=HW-54001210
+sudo nmcli -s -g 802-11-wireless-security.psk con show "$C"
 sudo nmcli con modify "$C" 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
-sudo nmcli con up "$C"          # Wi-Fi drops for about 10 s, then comes back
+sudo nmcli con up "$C"
 ```
 
-Once per PC, join the hotspot `HW-54001210` with power saving off:
+`C` is this robot's hotspot profile (SSID). If the `show` line prints nothing, add `wifi-sec.psk '<password>'` to the `modify` command. The last command restarts the hotspot: Wi-Fi drops for about 10 s and the SSH session stops answering. Leave the Pi (press Enter, then `~.` if the terminal does not respond), because the next commands run on the PC:
+
+```bash
+exit
+```
+
+Once per PC, join the hotspot `HW-54001210` with power saving off, then reconnect (the setting applies only to a new connection; `00_find_pi.sh` warns if power saving is still on):
 
 ```bash
 nmcli --ask dev wifi connect HW-54001210
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
+nmcli con up HW-54001210
 ```
 
 Each session: power the robot, wait about 40 s until the PC is on the hotspot, then:
@@ -125,11 +133,11 @@ Each session: power the robot, wait about 40 s until the PC is on the hotspot, t
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-**Both options, first time on a PC:** install your SSH key (Pi user `pi`, default password `raspberrypi`).
+**Both options, first time on a PC:** install your SSH key (Pi user `pi`, default password `raspberrypi`; on the cable use the address `00_find_pi.sh` found).
 
 ```bash
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # no questions; key without passphrase
-ssh-copy-id pi@192.168.149.1                     # cable: the address 00_find_pi.sh found
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 

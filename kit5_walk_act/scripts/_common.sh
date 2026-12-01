@@ -164,10 +164,22 @@ sync_pi_clock() {
     echo "Pi clock is off by $((pc - pi)) s and sudo on the Pi needs a password: logs' Pi times will be wrong." >&2
   fi
 }
+# 01/12: power saving on the PC's Wi-Fi card (USB rtw88 dongles stall in it) stopped recordings with "No action
+# acknowledgement from Pi". 'nmcli con modify ... powersave 2' only applies after reconnecting: check the live state.
+warn_wifi_powersave() {
+  local dev ps con
+  dev=$(ip route get "${PI_HOST#*@}" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
+  [[ -n "$dev" && -d "/sys/class/net/$dev/wireless" ]] || return 0
+  ps=$("$(command -v iw || echo /usr/sbin/iw)" dev "$dev" get power_save 2>/dev/null | awk '{print $NF}')
+  [[ "$ps" == on ]] || return 0
+  con=$(nmcli -g GENERAL.CONNECTION dev show "$dev" 2>/dev/null)
+  echo "WARNING: Wi-Fi power saving is ON on $dev ($con); the link can stall and stop the session. Fix, then retry:" >&2
+  echo "  nmcli con modify \"$con\" 802-11-wireless.powersave 2 && nmcli con up \"$con\"" >&2
+}
 require_pi() {
   local i
   for i in $(seq 1 12); do
-    ssh -o ConnectTimeout=3 -o BatchMode=yes "$PI_HOST" true 2>/dev/null && { sync_pi_clock; return 0; }
+    ssh -o ConnectTimeout=3 -o BatchMode=yes "$PI_HOST" true 2>/dev/null && { sync_pi_clock; warn_wifi_powersave; return 0; }
     if (( i == 1 )); then
       echo "Pi $PI_HOST not reachable; bringing up the kit5-pi-direct network profile and waiting (up to ~40 s)..." >&2
       nmcli connection up kit5-pi-direct >/dev/null 2>&1 || true

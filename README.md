@@ -60,14 +60,14 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
-PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`. Python comes from the free `conda-forge` channel, so a new Miniconda does not stop to ask for the Anaconda channel terms.
+PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
-The script installs PyTorch 2.11 (CUDA 12.8 or CPU build), LeRobot 0.6.2 at its pinned commit (`kit5_arm_act/requirements-pc.txt`) and the two plugins in `plugins/` in editable mode. It then runs the plugin tests, creates `kit5_arm_act/config.env` from `config.env.example` and writes `LEROBOT_PY` into it. It needs about 6 GB of disk and 5–15 minutes.
+The script installs PyTorch 2.11, LeRobot 0.6.2 (pinned in `kit5_arm_act/requirements-pc.txt`) and the two plugins, runs the tests and creates `kit5_arm_act/config.env`. It needs about 6 GB of disk and 5–15 minutes.
 
-Check the installation (works with the robot switched off):
+Check the installation (works with the robot switched off; the first line prints `True` on a GPU PC):
 
 ```bash
-python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"   # True on a GPU PC
+python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"
 python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
@@ -76,46 +76,64 @@ Right after cloning, `00_doctor.sh` reports missing calibration and HOME; step 3
 
 In every new terminal run `conda activate spiderpi` first. Without conda: install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `conda deactivate`, then the same script; it creates a venv in `~/.local/share/kit5/lerobot` (`source ~/.local/share/kit5/lerobot/bin/activate`).
 
-**Configuration.** Every script reads `kit5_arm_act/config.env`; the carry scripts also read `kit5_walk_act/walk.env` and `kit5_walk_act/carry.env`. The defaults match this robot: `PI_HOST="pi@192.168.149.1"` (the robot's hotspot); step 2 checks `CAMERA_INDEX`.
+**Configuration.** Scripts read `kit5_arm_act/config.env` (carry also `kit5_walk_act/walk.env` and `carry.env`); the defaults match this robot.
 
 Finish this section while the PC still has Internet, before joining the robot hotspot.
 
 ## 2. Connect over Wi-Fi (default)
 
-The PC joins the Raspberry Pi's own hotspot on the robot: SSID `HW-54001210`, Pi address `192.168.149.1`. ZeroMQ carries robot data and commands; SSH is used for setup. No router, ROS or rosbridge is needed.
+The PC joins the robot's own hotspot: SSID `HW-54001210`, Pi address `192.168.149.1`. No router, ROS or rosbridge is needed.
 
-### 2.1 Join the robot hotspot
+### 2.1 Join the robot hotspot (PC)
 
 1. Power the robot and wait about 40 s for the Pi to boot.
-2. On the PC, open the Wi-Fi menu and join `HW-54001210` with the robot's Wi-Fi password (vendor default: `hiwonder`).
-3. Open a terminal on the PC and SSH into the Pi: `ssh pi@192.168.149.1` (user `pi`, default password `raspberrypi`; not the Wi-Fi password). After `ssh-copy-id` in step 2.3, SSH no longer asks for it.
+2. On the PC, join the Wi-Fi `HW-54001210` (vendor default password: `hiwonder`).
+3. In a PC terminal, log in to the Pi. User `pi`, default password `raspberrypi` (not the Wi-Fi password):
 
-### 2.2 Fix the hotspot on the Pi (once)
+```bash
+ssh pi@192.168.149.1
+```
 
-The vendor `wifi.service` recreates the hotspot at every boot and may change its security, channel or IP, which makes Wi-Fi drop out at times. Disable it and fix the `HW-54001210` profile. **Run in the SSH session on the Pi:**
+### 2.2 Fix the hotspot (Pi, once)
+
+The vendor `wifi.service` rebuilds the hotspot at every boot, sometimes on another channel or IP, so Wi-Fi drops out. **In the SSH session on the Pi**, turn it off and keep one fixed hotspot:
 
 ```bash
 sudo systemctl disable wifi.service
 sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv4.addresses 192.168.149.1/24 \
   wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
-sudo nmcli con up HW-54001210    # Wi-Fi drops for about 10 s, then comes back
+sudo nmcli con up HW-54001210
 ```
 
-If `nmcli con modify` reports a missing password (psk), add `wifi-sec.psk '<password>'` at the end of the command. Rejoin `HW-54001210` on the PC once Wi-Fi is back. To undo: `sudo systemctl enable wifi.service`, then reboot the Pi.
+If `nmcli con modify` reports a missing password (psk), add `wifi-sec.psk '<password>'` at the end of it.
 
-### 2.3 Configure the PC (once)
+The last command restarts the hotspot: Wi-Fi drops for about 10 s and the SSH session stops answering. Leave the Pi, because step 2.3 runs on the PC:
 
-**On the PC:** turn off Wi-Fi power saving for the robot profile, give it auto-connect priority, and install an SSH key:
+```bash
+exit
+```
+
+If the terminal does not respond, press Enter, then type `~.` to close the SSH session. Make sure the PC is back on `HW-54001210`.
+
+### 2.3 Configure the PC (PC, once)
+
+Turn off Wi-Fi power saving for the robot network and reconnect: the setting applies only to a new connection.
 
 ```bash
 nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-priority 10
-ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519   # no questions; key without passphrase
+nmcli con up HW-54001210
+```
+
+Install an SSH key so scripts can log in without a password (`ssh-copy-id` asks for `raspberrypi` once):
+
+```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
 
-If the PC has other saved Wi-Fi networks, turn off their auto-connect so the PC does not leave the robot hotspot by itself.
+If the PC has other saved Wi-Fi networks, turn off their auto-connect so it stays on the robot hotspot.
 
 ### 2.4 Check the Pi (each session)
 
@@ -125,10 +143,10 @@ Power the robot, wait about 40 s, make sure the PC is on `HW-54001210`. From the
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-The script checks SSH and the camera, updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and sets the Pi clock from the PC when it is off by more than 2 s (on its hotspot the Pi has no Internet and no time sync).
+The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and sets the Pi clock from the PC.
 
 > [!NOTE]
-> **Optional: Ethernet cable.** The PC uses the profile `kit5-pi-direct` at `10.42.1.1/24`; set `PI_MAC` in `config.env` and run `bash kit5_arm_act/scripts/00_find_pi.sh` (no IP): it finds the Pi by MAC and writes `PI_HOST`. See the [network guide](docs/CARRY_GUIDE.md#2-network-and-ssh). On the cable, replace `192.168.149.1` in later commands with the address the script found.
+> **Optional: Ethernet cable.** See the [network guide](docs/CARRY_GUIDE.md#2-network-and-ssh). On the cable, replace `192.168.149.1` in later commands with the address `00_find_pi.sh` found.
 
 ## 3. Robot setup: deploy, calibration, HOME
 
@@ -260,10 +278,10 @@ Result: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), made by t
 ## 9. Train ACT
 
 ```bash
-bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda   # KIT5_CARRY_RAW still set
+bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda
 ```
 
-Both flags are the project defaults, written out so they are easy to change on the command line: `--steps=10000` for a quick trial run, `--policy.device=cpu` on a PC without an NVIDIA GPU (much slower). Other `lerobot-train` flags are passed on too, e.g. `--batch_size=4` if the GPU runs out of memory.
+`KIT5_CARRY_RAW` must still be set. Both flags are the project defaults, written out so they are easy to change on the command line: `--steps=10000` for a quick trial run, `--policy.device=cpu` on a PC without an NVIDIA GPU (much slower). Other `lerobot-train` flags are passed on too, e.g. `--batch_size=4` if the GPU runs out of memory.
 
 Each training gets a run name with the date and time, e.g. `act_spiderpi_carry_20261129_1430`, so several runs on one day never collide. The latest run name is written to `outputs/train/latest_carry_run.txt`; `select` uses it unless told otherwise. Your own name: `bash scripts/10_carry_pipeline.sh train act_spiderpi_<name> --steps=40000`.
 
@@ -280,10 +298,10 @@ In a new terminal, activate the environment, `cd kit5_walk_act` and set `KIT5_CA
 ## 10. Offline checkpoint selection
 
 ```bash
-bash scripts/10_carry_pipeline.sh select           # latest run; PC without a GPU: KIT5_SELECT_DEVICE=cpu
+bash scripts/10_carry_pipeline.sh select
 ```
 
-Every checkpoint is scored on the validation episodes with 6 inference modes: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (action queues of that length) and `tegrasp5` (temporal ensembling for the grasp, then a 5-step queue). Gates: grasp pose, gripper-close timing, walking direction, no unsafe command.
+This scores the latest run (PC without a GPU: prefix `KIT5_SELECT_DEVICE=cpu`). Every checkpoint is scored on the validation episodes with 6 inference modes: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (action queues of that length) and `tegrasp5` (temporal ensembling for the grasp, then a 5-step queue). Gates: grasp pose, gripper-close timing, walking direction, no unsafe command.
 
 Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). The latest selection becomes the default of `11_carry_eval.sh`: it picks the checkpoint, while the robot always runs `tegrasp5` (section 11). Read `ranking.csv` before running the robot; if no checkpoint passes the gates, check the dataset, calibration and training.
 
@@ -353,7 +371,7 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 |---|---|
 | `Pi ... not reachable` | Robot on and the Pi booted (~40 s), PC on `HW-54001210`; run `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` from the repository root |
 | `Robot is resting; run 00_start_session.sh --wake` | All servos were left without torque by a rest. Support the body and arm, clear the legs, then from the repository root `bash kit5_arm_act/scripts/00_start_session.sh --wake` (the legs return to the vendor stance) |
-| `No action acknowledgement from Pi` | The Wi-Fi link is too slow for the camera stream (30 fps JPEG needs about 20 Mbit/s). Test it: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` should take under about 7 s. Move the PC closer or use a better Wi-Fi adapter; as a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
+| `No action acknowledgement from Pi` | Usually Wi-Fi power saving on the PC: run `00_find_pi.sh` (step 2.4) and apply the fix it prints, then move `data/<dataset>/KIT5_CAPTURE_ERROR.json` out of the dataset folder and record again (saved episodes are kept). Otherwise the Wi-Fi link is too slow for the camera stream (30 fps JPEG needs about 20 Mbit/s). Test it: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` should take under about 7 s. Move the PC closer or use a better Wi-Fi adapter; as a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
 | Wi-Fi drops out at times | Check step 2.2 on the Pi (`systemctl is-enabled wifi.service` must say `disabled`) and power saving off on the PC (step 2.3) |
 | `config.env and measured task_home.json differ` | From the repository root run `bash kit5_arm_act/scripts/03_home.sh --default` again; for carry, `HOME_PULSES` in `carry.env` must match `calibration/carry_home.json` |
 | `Existing host has another HOME/stance/configuration` | `bash scripts/04_start_host.sh --stop`, then run the command again |
