@@ -159,8 +159,8 @@ vendor_stopped() {
 # Walk sessions own the pad completely: whichever boot pad runs (kit5-walk-pad or the arm task's kit5-pad) is stopped
 # for the session and started again after it (pi/walk_boot.py pause / resume; unit files unchanged). So whatever mode
 # the boot pad was left in, the PC never waits for a hand-over that may not come.
-# The robot cable / USB dock drops now and then: bring the kit5-pi-direct profile up again (it also reconnects by
-# itself when created with connection.autoconnect yes) instead of hanging on the first ssh.
+# The Wi-Fi link to the robot hotspot can drop now and then: bring the HW-54001210 profile up again instead of
+# hanging on the first ssh.
 # 28/11: on the Pi's own Wi-Fi hotspot the Pi has no Internet, so no NTP: after a reboot its clock was 6.6 h behind
 # (logs' obs_host_age_ms and Pi log times wrong; the 1.5 s frame guard is offset-safe). Set it from the PC when off > 2 s.
 sync_pi_clock() {
@@ -187,12 +187,12 @@ require_pi() {
   for i in $(seq 1 12); do
     ssh -o ConnectTimeout=3 -o BatchMode=yes "$PI_HOST" true 2>/dev/null && { sync_pi_clock; warn_wifi_powersave; return 0; }
     if (( i == 1 )); then
-      echo "Pi $PI_HOST not reachable; bringing up the kit5-pi-direct network profile and waiting (up to ~40 s)..." >&2
-      nmcli connection up kit5-pi-direct >/dev/null 2>&1 || true
+      echo "Pi $PI_HOST not reachable; reconnecting to the robot hotspot HW-54001210 and waiting (up to ~40 s)..." >&2
+      nmcli connection up HW-54001210 >/dev/null 2>&1 || true
     fi
     sleep 2
   done
-  echo "Pi $PI_HOST still not reachable: check the robot is on (Pi boots ~40 s) and the cable or the PC's Wi-Fi to the hotspot, then retry." >&2
+  echo "Pi $PI_HOST still not reachable: check the robot is on (Pi boots ~40 s) and the PC is on the robot hotspot HW-54001210, then retry." >&2
   exit 1
 }
 kitpad_pause() {

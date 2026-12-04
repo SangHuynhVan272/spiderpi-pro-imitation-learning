@@ -31,8 +31,8 @@ case "${1:-}" in
   --rest-status) bash "$KIT_DIR/scripts/00_rest_robot.sh" status; exit $? ;;
 esac
 
-echo "== 1/4 USB network =="
-nmcli connection up kit5-pi-direct || echo "(could not bring the profile up; 00_find_pi.sh prints what to do)"
+echo "== 1/4 Robot Wi-Fi =="
+nmcli connection up HW-54001210 || echo "(could not join the robot hotspot HW-54001210; README section 2)"
 sleep 3
 echo "== 2/4 Find the Pi =="
 bash "$KIT_DIR/scripts/00_find_pi.sh" || exit 1

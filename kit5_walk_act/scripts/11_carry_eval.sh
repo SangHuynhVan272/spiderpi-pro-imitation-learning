@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Carry task, robot side (docs/CARRY_GUIDE.md, section 11): check the checkpoint chosen by 10_carry_pipeline.sh select,
+# Carry task, robot side (README section 11): check the checkpoint chosen by 10_carry_pipeline.sh select,
 # then run it on the robot with the evaluated settings: tegrasp5, carry guard (grasp latch, HOME, walk gating, final
 # turn, 4 s release fallback), arm write deadband and changed-servo writes on the host.
 set -euo pipefail

@@ -183,9 +183,6 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 
 The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and reports the Pi clock offset without changing it.
 
-> [!NOTE]
-> **Optional: Ethernet cable.** See the [network guide](docs/CARRY_GUIDE.md#2-network-and-ssh). On the cable, replace `192.168.149.1` in later commands with the address `00_find_pi.sh` found.
-
 ## 3. Robot setup: deploy, calibration, HOME
 
 Do this once, in the order below, from the repository root. Move to the next command only when the previous one has finished and passed.
@@ -332,9 +329,9 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 > (grip about 650, `arm@HOME ok`) and `Boot pad resumed after clone session: [...]`. Warnings
 > `Control loop is running slower (... Hz) than the target FPS` are common, more on Wi-Fi; the data are fine when
 > Integrity is OK. The recorder status lines are in Vietnamese without accents: `Luot` = episode, `Dang ghi` =
-> recording, `Luu thanh cong` = saved. For long sessions use the Ethernet cable and a charged battery.
+> recording, `Luu thanh cong` = saved. Charge the battery before long sessions.
 
-- Each run records 10 episodes and appends them to the same dataset. The reference retained 39 of 50 raw recordings (34 train / 5 validation).
+- Each run records 10 episodes and appends them to the same dataset.
 - The READY screen shows the next episode from `eval/recording_plan_carry.csv`: red and green blocks alternate, straight in the centre of the cell.
 - After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and adds a line to `evidence/03_recording/sessions.csv`.
 
@@ -501,7 +498,7 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 | `No action acknowledgement from Pi` | Usually Wi-Fi power saving on the PC: run `00_find_pi.sh` (step 2.4) and apply the fix it prints, then move `data/<dataset>/KIT5_CAPTURE_ERROR.json` out of the dataset folder and record again (saved episodes are kept). Otherwise the Wi-Fi link is too slow for the camera stream (30 fps JPEG needs about 20 Mbit/s). Test it: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` should take under about 7 s. Move the PC closer or use a better Wi-Fi adapter; as a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
 | `No action acknowledgement from Pi` together with `[HINT] ... arm servos stopped answering`, or the host log shows `Position feedback incomplete` / `No position feedback from servo 21` | The servo bus stopped answering (battery or servo power), not the network; it stays dead until a power cycle (the boot pad then restarts in a loop). Support the robot, switch it off and on, charge the battery (about 12.4 V or more at rest; 12.0 V failed while walking), run `bash kit5_arm_act/scripts/02_kit_check.sh` from the repository root (all five servos must read), then record again. If it repeats on a full battery, check the arm servo cables |
 | `[FAIL] The last session into <dataset> stopped with an error` | Printed by `06_record.sh` after a failed session. If no episode was saved it prints the `rm -rf` command for the empty folder; otherwise check the saved episodes (section 7), then remove `KIT5_CAPTURE_ERROR.json` to continue, or record under a new name |
-| `[HINT] The Pi could not be reached` / `ssh: ... No route to host` during a session | The PC lost the link. A USB Wi-Fi adapter can hang (`journalctl -k` shows `failed to get tx report from firmware`, a Wi-Fi scan finds no network at all): unplug and replug it or reboot the PC, `nmcli con up HW-54001210`, then `bash scripts/04_start_host.sh --stop`. The Ethernet cable (section 2) avoids this |
+| `[HINT] The Pi could not be reached` / `ssh: ... No route to host` during a session | The PC lost the link. A USB Wi-Fi adapter can hang (`journalctl -k` shows `failed to get tx report from firmware`, a Wi-Fi scan finds no network at all): unplug and replug it or reboot the PC, `nmcli con up HW-54001210`, then `bash scripts/04_start_host.sh --stop`. If it keeps happening, use a PC with built-in Wi-Fi or another adapter |
 | `CUDA available: False` on a PC with an NVIDIA GPU, `nvidia-smi` says `Driver/library version mismatch`, or the live viewer warns `Software rasterizer detected` | The NVIDIA driver was updated but the PC was not restarted. Reboot, then `python -c "import torch; print(torch.cuda.is_available())"` must print `True`. Recording works without the GPU (with more `Control loop is running slower` warnings); training needs it |
 | `kit5_arm_act/scripts/...: No such file or directory` | You are in `kit5_walk_act/`: use `../kit5_arm_act/scripts/...`, or run it from the repository root |
 | Wi-Fi drops out at times | Check step 2.2 on the Pi (`systemctl is-enabled wifi.service` must say `disabled`) and power saving off on the PC (step 2.3) |
@@ -521,10 +518,9 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 | `kit5_arm_act/` | Shared setup: PC install, `config.env.example`, Pi deployment, calibration, HOME, host; Pi programs in `pi/` |
 | `kit5_walk_act/` | Carry task: `carry.env`, record / train / select / evaluate scripts, carry guard, relabel and state-mask tools, boot pad |
 | `tests/`, `kit5_walk_act/tests/` | Hardware-free tests (no robot, GPU or network) |
-| `docs/` | Full carry guide (EN/VI) |
 
 ## 16. License
 
 The code is under the [MIT license](LICENSE); see the [third-party notices](THIRD_PARTY_NOTICES.md). This is not an official Hiwonder package.
 
-Source provenance and the reference 50 → 39 episode pipeline: [Reference reproduction](docs/REFERENCE_REPRODUCTION.md).
+Source provenance: `tools/reference_manifest.json`, checked by `tools/check_reference.py` (part of `tools/check_release.sh`).

@@ -12,4 +12,4 @@ The MIT license applies to this project's original code and documentation. Depen
 
 Vendor SDK code, compiled kinematics binaries, action files, manuals and firmware are not redistributed here. No vendor license is inferred from a source download or from this project's MIT license. The mathematical arm mapping implements the documented pulse/angle convention and does not bundle vendor executables.
 
-ACT ([Zhao et al., 2023](https://arxiv.org/abs/2304.13705)) is the policy used in [the carry guide](docs/CARRY_GUIDE.md). Its published benchmark results do not constitute performance claims for this robot, camera or collected data.
+ACT ([Zhao et al., 2023](https://arxiv.org/abs/2304.13705)) is the policy used in [the README](README.md). Its published benchmark results do not constitute performance claims for this robot, camera or collected data.

@@ -28,7 +28,7 @@ def test_reference_check_rejects_paths_outside_export(tmp_path):
 
 
 def test_export_preserves_original_control_and_recording_core():
-    manifest = json.loads((ROOT / 'docs/reference_manifest.json').read_text())
+    manifest = json.loads((ROOT / 'tools/reference_manifest.json').read_text())
     core = [name for name in manifest['files'] if name.startswith('plugins/')]
     core += ['kit5_walk_act/pi/pad_walk.py', 'kit5_walk_act/tools/relabel_carry.py',
              'kit5_walk_act/tools/mask_gait_state.py', 'kit5_walk_act/tools/carry_guard.py']

@@ -68,7 +68,7 @@ def test_doctor_next_line_on_fresh_install_and_failure():
 def test_setup_hints_point_at_the_next_readme_step():
     assert 'Next: bash kit5_arm_act/scripts/03_home.sh --default' in (ROOT/'kit5_arm_act/scripts/03_calibrate.sh').read_text()
     find_pi = (ROOT/'kit5_arm_act/scripts/00_find_pi.sh').read_text()
-    assert 'fine, using the given address $GIVEN (Wi-Fi)' in find_pi
+    assert 'IP="${GIVEN:-192.168.149.1}"' in find_pi and 'PI_MAC' not in find_pi and 'kit5-pi-direct' not in find_pi
 
 
 def test_rest_and_wake_prompts_are_english():

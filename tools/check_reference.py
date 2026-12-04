@@ -29,7 +29,7 @@ def check(root, manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest', type=Path, default=ROOT / 'docs/reference_manifest.json')
+    parser.add_argument('--manifest', type=Path, default=ROOT / 'tools/reference_manifest.json')
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text())
     failures = check(ROOT, manifest)

@@ -1,70 +1,12 @@
 {
   "schema_version": 1,
-  "reference_base_commit": "b4eb096de1b200498b246b7171aa2237dda27d32",
-  "reference_snapshot": "Original PC project snapshot inspected on 2026-12-04; includes pre-existing video/eval local changes.",
-  "note": "The reference snapshot and base commit differ for some video/evaluation files. Byte hashes describe files, not successful hardware trials.",
-  "reference_data": {
-    "raw_episodes": 50,
-    "raw_frames": 23009,
-    "retained_episodes": 39,
-    "retained_frames": 16356,
-    "train_episodes": 34,
-    "validation_episodes": 5,
-    "raw_keep": [
-      0,
-      1,
-      2,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      18,
-      19,
-      20,
-      21,
-      22,
-      23,
-      26,
-      27,
-      28,
-      30,
-      31,
-      33,
-      37,
-      39,
-      40,
-      43,
-      44,
-      45,
-      46,
-      47,
-      48,
-      49
-    ],
-    "validation_renumbered": [
-      6,
-      14,
-      24,
-      31,
-      35
-    ]
-  },
+  "note": "Per-file provenance of the export: reference and shipped SHA-256, and the reason for each difference.",
   "files": {
     "kit5_walk_act/carry.env": {
       "reference_sha256": "82fe7d7950f30dececc9b37ca0c7137fd295bcabe7b9192a0c0645a6b7294319",
       "base_commit_sha256": "82fe7d7950f30dececc9b37ca0c7137fd295bcabe7b9192a0c0645a6b7294319",
-      "shipped_sha256": "6e606ba8207a545c512d30d4aeeb67d5ed3ba8fb8a636ec1c8957e1ba47df6c2",
-      "adaptation": "Public dataset/policy defaults, explicit reference gait for every carry name, local HOME; no machine-specific paths."
+      "shipped_sha256": "4d184e6690a59f93af09babacf104e0b141482c9a488619d961d5aa872c2da6d",
+      "adaptation": "Public dataset/policy defaults, explicit reference gait for every carry name, local HOME; no machine-specific paths; comments point to the README, no internal capture counts."
     },
     "kit5_walk_act/walk.env": {
       "reference_sha256": "ec47552b586629ee091f37ed5d3645d189731bf79a258f5111ccffbbc30c4369",
@@ -134,8 +76,8 @@
     "kit5_arm_act/scripts/00_find_pi.sh": {
       "reference_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
       "base_commit_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
-      "shipped_sha256": "4b50fa2d6a611b6b65d60a3c66f582cca7ff0842f249173279ba7b8bb2a3bfb0",
-      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check; with an explicit Wi-Fi address, no request to plug a cable."
+      "shipped_sha256": "ac092435feabb2171ea5f7457d98fcf60ea724db507d9ce8d4442777fb9c2acd",
+      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
     },
     "kit5_arm_act/scripts/00_rest_robot.sh": {
       "reference_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
@@ -146,13 +88,14 @@
     "kit5_arm_act/scripts/00_setup_pc.sh": {
       "reference_sha256": "c69aa4038b21abb1bb76bf0f5bee2ea1fc3042e368ce67da30dd6f2bbffba0c7",
       "base_commit_sha256": "c69aa4038b21abb1bb76bf0f5bee2ea1fc3042e368ce67da30dd6f2bbffba0c7",
-      "shipped_sha256": "ae3744903a5ba5bd21a9fc65cdd0f46b650054a00c920821171a6f7d11d747e0",
-      "adaptation": "Public installer supports active Conda or uv and creates local config; does not alter control code."
+      "shipped_sha256": "f9682aebae59ec720838c53b9e84a0eea02e5de15dafc3d6363f25a6a4ae21c4",
+      "adaptation": "Public installer supports active Conda or uv and creates local config; does not alter control code; comment points to README section 1."
     },
     "kit5_arm_act/scripts/00_start_session.sh": {
       "reference_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a",
       "base_commit_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a",
-      "shipped_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a"
+      "shipped_sha256": "a7ed1a25990a63073fb77b3e3a7d1eb09a53beb336b965c419841ce8dd828670",
+      "adaptation": "Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
     },
     "kit5_arm_act/scripts/01_deploy_pi.sh": {
       "reference_sha256": "e4db9f69e6716a9ce2229fc9a986e097ccd97ae87e582e8101912156384ce936",
@@ -364,8 +307,8 @@
     "kit5_walk_act/scripts/06_record.sh": {
       "reference_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
       "base_commit_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
-      "shipped_sha256": "3a5fdc1a9446f61ff0511d1b0eef79946d1b4eca06540bbc4656caa421cd6e17",
-      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures; public paths/messages; live viewer off without a desktop (KIT5_DISPLAY_DATA); after a failed session show only this session's host log with a servo-bus or network hint; explain an unresolved KIT5_CAPTURE_ERROR.json."
+      "shipped_sha256": "e44274ff93a8e1f036d78fa06e9cacbf74756e45cdaf80f70f2c94122f7faa25",
+      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures; public paths/messages; live viewer off without a desktop (KIT5_DISPLAY_DATA); after a failed session show only this session's host log with a servo-bus or network hint; explain an unresolved KIT5_CAPTURE_ERROR.json; comment points to README section 6; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
     },
     "kit5_walk_act/scripts/08_train.sh": {
       "reference_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6",
@@ -421,8 +364,8 @@
     "kit5_walk_act/scripts/_common.sh": {
       "reference_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
       "base_commit_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
-      "shipped_sha256": "5965fecbdafb28b087becf9a95a041dfafedf79822c0f33e5f4080fa72206271",
-      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells."
+      "shipped_sha256": "9552dd3d66f746e9bdd2c547a099f1744e384e77cf58be6eb50d953d80b0bcb2",
+      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
     },
     "kit5_walk_act/scripts/_lerobot.sh": {
       "reference_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
@@ -864,8 +807,8 @@
     "tools/check_reference.py": {
       "reference_sha256": null,
       "base_commit_sha256": null,
-      "shipped_sha256": "e3e0b8332909fec10ced3013317d39a49114b52b250fb33b195e23d1b697d0a5",
-      "adaptation": "New source provenance checker; software only."
+      "shipped_sha256": "ede902cdf3482feb5a4e0476b686b02cf8225b503506528b66aac7aaf39ef819",
+      "adaptation": "New source provenance checker; software only; manifest kept in tools/."
     },
     "tools/check_release.sh": {
       "reference_sha256": null,
@@ -882,14 +825,14 @@
     "kit5_walk_act/scripts/10_carry_pipeline.sh": {
       "reference_sha256": null,
       "base_commit_sha256": null,
-      "shipped_sha256": "f4a5e1395948ead093288e1ef8e6189354cc5cd4d22e040b3178376a0a6eb333",
-      "adaptation": "Public wrapper for new recordings; optional operator-reviewed raw episode keep list."
+      "shipped_sha256": "8e006197e894e787f464ccb8b27dac92958b6882da69e880f2190f633846ce4e",
+      "adaptation": "Public wrapper for new recordings; optional operator-reviewed raw episode keep list; comments and messages point to the README."
     },
     "kit5_arm_act/config.env.example": {
       "reference_sha256": null,
       "base_commit_sha256": null,
-      "shipped_sha256": "c34e9d9665aa767232db2fd3e18079953211b2622984e9251086caecf9350fa1",
-      "adaptation": "Public local configuration template with isolated Pi runtime defaults."
+      "shipped_sha256": "640bf16a76585f870864429b8b35a9c84deaf46797e3954e9566b34374bc5cae",
+      "adaptation": "Public local configuration template with isolated Pi runtime defaults; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
     },
     "kit5_arm_act/tools/manual_home_assistant.py": {
       "reference_sha256": null,

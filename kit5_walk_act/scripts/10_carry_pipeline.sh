@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Carry training pipeline in three commands (docs/CARRY_GUIDE.md): build the training dataset from a recording, train ACT,
+# Carry training pipeline in three commands (README sections 8-10): build the training dataset from a recording, train ACT,
 # score every checkpoint offline. The robot run stays in 11_carry_eval.sh.
 #   bash scripts/10_carry_pipeline.sh build                 relabel + mask the recorded episodes
 #   bash scripts/10_carry_pipeline.sh train [POLICY] [--steps=N] [--policy.device=cuda|cpu] [LeRobot flags]
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 RAW="${KIT5_CARRY_RAW:-}"
-[[ -n "$RAW" ]] || { echo 'Set KIT5_CARRY_RAW=spiderpi_carry_<name>, the dataset you recorded (docs/CARRY_GUIDE.md).' >&2; exit 2; }
+[[ -n "$RAW" ]] || { echo 'Set KIT5_CARRY_RAW=spiderpi_carry_<name>, the dataset you recorded (README sections 8-10).' >&2; exit 2; }
 [[ "$RAW" =~ ^spiderpi_carry_[A-Za-z0-9_]+$ ]] || { echo "KIT5_CARRY_RAW must look like spiderpi_carry_<name> (got $RAW)." >&2; exit 2; }
 export KIT5_TASK=carry KIT5_DATASET_NAME="$RAW"  # carry gait and setup contract (_common.sh)
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"

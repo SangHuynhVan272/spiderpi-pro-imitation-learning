@@ -24,9 +24,9 @@ PRIVATE_FILES = {'task_home.json', 'carry_home.json', 'temporary_home.json', 'co
 # /home/pi is the vendor image's default user; /home/train_user is the documented placeholder.
 PRIVATE_ROOT = re.compile(r'/(?:home|media|mnt|Users)/(?!pi/|pi\b|train_user/|train_user\b)[A-Za-z0-9_.-]+')
 IPV4 = re.compile(r'(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])')
-# 10.42.1.1: the PC cable profile's address in the setup instructions; 192.168.149.1: the Pi's address on its own
-# vendor hotspot. Both are the same on every kit; not lab addresses.
-ALLOWED_IPS = {'127.0.0.1', '0.0.0.0', '10.42.1.1', '192.168.149.1'}
+# 192.168.149.1: the Pi's address on its own
+# vendor hotspot; the same on every kit, not a lab address.
+ALLOWED_IPS = {'127.0.0.1', '0.0.0.0', '192.168.149.1'}
 MAC = re.compile(r'(?<![\w:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![\w:])')
 # Scientific profile/version names are provenance, not secrets; use --deny-file for private labels.
 SECRET = re.compile(r'(?:hf_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|'

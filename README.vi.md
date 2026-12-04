@@ -183,9 +183,6 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 
 Script kiểm tra SSH, camera và tiết kiệm pin Wi-Fi của PC (nếu còn bật, script in lệnh sửa), cập nhật `config.env` và báo độ lệch đồng hồ Pi; không tự đổi đồng hồ hệ thống.
 
-> [!NOTE]
-> **Tuỳ chọn: dây Ethernet.** Xem [hướng dẫn mạng](docs/CARRY_GUIDE.vi.md#2-mạng-và-ssh). Khi dùng dây, thay `192.168.149.1` trong các lệnh phía sau bằng địa chỉ `00_find_pi.sh` tìm được.
-
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
 Deploy dùng thư mục riêng trên Pi: `~/kit5_clone` và `~/kit5walk_clone`, mỗi thư mục có `.venv` và `calibration/` riêng. Không ghi đè chương trình gốc, cache hiệu chuẩn hay file dịch vụ khởi động. Phiên điều khiển tạm dừng boot pad đang chạy rồi khôi phục trạng thái trước đó khi kết thúc. Chỉ mở một phiên điều khiển.
@@ -333,9 +330,9 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 > `Integrity: OK (8 channels, frames/videos, every episode starts at HOME)`, bảng mỗi lượt một dòng (kẹp khoảng
 > 650, `arm@HOME ok`) và `Boot pad resumed after clone session: [...]`. Cảnh báo
 > `Control loop is running slower (... Hz) than the target FPS` thường gặp, nhiều hơn khi dùng Wi-Fi; dữ liệu vẫn
-> tốt khi Integrity là OK. Phiên thu dài nên dùng cáp LAN và pin đã sạc.
+> tốt khi Integrity là OK. Sạc pin trước các phiên thu dài.
 
-- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Bài mẫu chọn giữ 39 trong 50 lượt thu ban đầu: 34 train và 5 validation.
+- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset.
 - Màn hình READY hiện lượt kế tiếp theo `eval/recording_plan_carry.csv`: khối đỏ và xanh lá xen kẽ, đặt thẳng ở tâm ô.
 - Sau mỗi phiên, script kiểm tra các lượt mới (`tools/check_walk_dataset.py`) và ghi một dòng vào `evidence/03_recording/sessions.csv`.
 
@@ -502,7 +499,7 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 | `No action acknowledgement from Pi` | Thường do tiết kiệm pin Wi-Fi trên PC: chạy `00_find_pi.sh` (Bước 2.4) và làm theo lệnh sửa nó in ra, rồi chuyển `data/<dataset>/KIT5_CAPTURE_ERROR.json` ra khỏi thư mục dataset và thu lại (các lượt đã lưu vẫn giữ). Nếu không, Wi-Fi quá chậm cho luồng camera (JPEG 30 fps cần khoảng 20 Mbit/s). Kiểm tra: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` nên xong dưới khoảng 7 s. Đặt PC gần robot hơn hoặc dùng card Wi-Fi tốt hơn; cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
 | `No action acknowledgement from Pi` kèm `[HINT] ... arm servos stopped answering`, hoặc log host có `Position feedback incomplete` / `No position feedback from servo 21` | Servo bus ngừng trả lời (pin hoặc nguồn servo), không phải lỗi mạng; bus giữ nguyên trạng thái lỗi tới khi tắt/bật nguồn (boot pad khởi động lại liên tục). Đỡ robot, tắt rồi bật lại, sạc pin (khoảng 12,4 V trở lên khi đứng yên; 12,0 V đã lỗi khi đi), từ thư mục gốc chạy `bash kit5_arm_act/scripts/02_kit_check.sh` (đọc được cả 5 servo), rồi thu lại. Nếu pin đầy vẫn lặp lại, kiểm tra dây servo tay |
 | `[FAIL] The last session into <dataset> stopped with an error` | `06_record.sh` in ra sau một phiên lỗi. Nếu chưa lưu lượt nào, nó in lệnh `rm -rf` để xóa thư mục rỗng; nếu có, xem lại các lượt đã lưu (mục 7), rồi xóa `KIT5_CAPTURE_ERROR.json` để thu tiếp, hoặc thu với tên mới |
-| `[HINT] The Pi could not be reached` / `ssh: ... No route to host` trong phiên | PC mất kết nối. USB Wi-Fi có thể bị treo (`journalctl -k` có `failed to get tx report from firmware`, quét Wi-Fi không thấy mạng nào): rút ra cắm lại hoặc khởi động lại PC, `nmcli con up HW-54001210`, rồi `bash scripts/04_start_host.sh --stop`. Dùng cáp LAN (mục 2) thì tránh được lỗi này |
+| `[HINT] The Pi could not be reached` / `ssh: ... No route to host` trong phiên | PC mất kết nối. USB Wi-Fi có thể bị treo (`journalctl -k` có `failed to get tx report from firmware`, quét Wi-Fi không thấy mạng nào): rút ra cắm lại hoặc khởi động lại PC, `nmcli con up HW-54001210`, rồi `bash scripts/04_start_host.sh --stop`. Nếu lặp lại nhiều lần, dùng PC có Wi-Fi tích hợp hoặc card khác |
 | `CUDA available: False` trên PC có GPU NVIDIA, `nvidia-smi` báo `Driver/library version mismatch`, hoặc trình xem báo `Software rasterizer detected` | Driver NVIDIA đã cập nhật nhưng PC chưa khởi động lại. Khởi động lại, rồi `python -c "import torch; print(torch.cuda.is_available())"` phải in `True`. Thu dữ liệu vẫn chạy khi không có GPU (nhiều cảnh báo `Control loop is running slower` hơn); train thì cần GPU |
 | `kit5_arm_act/scripts/...: No such file or directory` | Bạn đang ở `kit5_walk_act/`: dùng `../kit5_arm_act/scripts/...`, hoặc chạy từ thư mục gốc |
 | Wi-Fi rớt từng lúc | Kiểm tra Bước 2.2 trên Pi (`systemctl is-enabled wifi.service` phải là `disabled`) và tiết kiệm pin đã tắt trên PC (Bước 2.3) |
@@ -522,10 +519,9 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 | `kit5_arm_act/` | Phần dùng chung: cài PC, `config.env.example`, deploy lên Pi, hiệu chuẩn, HOME, host; chương trình Pi trong `pi/` |
 | `kit5_walk_act/` | Bài carry: `carry.env`, script thu / train / chọn / đánh giá, carry guard, tool gán nhãn và che state, boot pad |
 | `tests/`, `kit5_walk_act/tests/` | Test không cần phần cứng (không robot, GPU hay mạng) |
-| `docs/` | Hướng dẫn carry đầy đủ (EN/VI) |
 
 ## 16. Giấy phép
 
 Code dùng [giấy phép MIT](LICENSE); xem [thông báo bên thứ ba](THIRD_PARTY_NOTICES.md). Đây không phải package chính thức của Hiwonder.
 
-Nguồn chương trình và cách tái lập pipeline 50 → 39 lượt: [Reference reproduction](docs/REFERENCE_REPRODUCTION.md).
+Nguồn gốc chương trình: `tools/reference_manifest.json`, kiểm tra bằng `tools/check_reference.py` (nằm trong `tools/check_release.sh`).

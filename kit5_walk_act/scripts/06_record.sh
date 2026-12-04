@@ -10,7 +10,7 @@
 #   B: stop and discard unfinished attempt. Saved episodes remain. Terminal PC shows each transition.
 #   READY idle > READY_IDLE_REST_S: arm to the rest pose (RESTING); first motion -> HOME, 1 s, beep, record.
 #   THERMAL_MODE=off (default): no KIT5 thermal gates/cooling. The legacy COOLING flow is guard-only.
-# Carry task (KIT5_TASK=carry, carry.env, docs/CARRY_GUIDE.md): each episode opens in ARM mode; grasp (sticks + R2),
+# Carry task (KIT5_TASK=carry, carry.env, README section 6): each episode opens in ARM mode; grasp (sticks + R2),
 #   START = arm HOME keeping the gripper, then LEGS automatically (1 beep, recorded); D-pad walk; R1 = open; SELECT.
 # Usage: bash scripts/06_record.sh [NUM_EPISODES]        (carry: KIT5_TASK=carry bash scripts/06_record.sh [N])
 #   The first run creates data/<DATASET_NAME>; later runs append (--resume) to the same dataset.
@@ -85,7 +85,7 @@ cleanup_recording() {
       fi
     elif (( ! stop_ok )); then
       echo '[HINT] The Pi could not be reached, so its host log was not copied: the PC lost the network link.' >&2
-      echo '       Check the Wi-Fi/cable (nmcli con up HW-54001210, 00_find_pi.sh), then 04_start_host.sh --stop (README section 14).' >&2
+      echo '       Check the Wi-Fi (nmcli con up HW-54001210, 00_find_pi.sh), then 04_start_host.sh --stop (README section 14).' >&2
     fi
   fi
   rm -f "$SESSION_MARK"

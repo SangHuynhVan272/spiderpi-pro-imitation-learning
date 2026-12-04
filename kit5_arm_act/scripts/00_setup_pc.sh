@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PC environment for this checkout: LeRobot 0.6.2 (pinned commit), PyTorch and both plugins (editable), then the
-# plugin tests. Two ways (docs/CARRY_GUIDE.md, section 1):
+# plugin tests. Two ways (README section 1):
 #   conda create -y -n spiderpi -c conda-forge --override-channels python=3.12 && conda activate spiderpi
 #   bash kit5_arm_act/scripts/00_setup_pc.sh      installs into the active conda env (not base)
 #   bash kit5_arm_act/scripts/00_setup_pc.sh      without an active conda env: a uv venv in ~/.local/share/kit5/lerobot
