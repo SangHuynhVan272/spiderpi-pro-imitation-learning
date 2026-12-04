@@ -164,7 +164,7 @@ bash kit5_arm_act/scripts/03_calibrate.sh           # ĐỠ TAY: servo nhả l�
 bash kit5_arm_act/scripts/03_home.sh --default      # tay tự tới HOME cố định 499,470,60,240,111, Enter để lưu
 ```
 
-- `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`.
+- `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`, rồi báo lỗi nếu HOME `499,470,60,240,111` nằm ngoài tầm đo được (hay gặp nhất: kẹp chưa mở hết, MIN lớn hơn 111). Hiệu chuẩn lại và đưa khớp được nêu tới tận cùng.
 - `03_home.sh --default` đưa tay tới HOME cố định `499,470,60,240,111` (tư thế của dữ liệu mẫu; không đặt bằng tay), kiểm tra độ chùng (tối đa 20 xung) và góc camera, rồi ghi `kit5_arm_act/calibration/task_home.json`, rồi đặt `HOME_PULSES` và `HOME_VERIFIED="true"` trong `config.env`.
 
 ## 4. HOME carry và boot pad

@@ -172,8 +172,8 @@
     "kit5_arm_act/scripts/03_calibrate.sh": {
       "reference_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
       "base_commit_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
-      "shipped_sha256": "f232036cc902ba7f1b62be0412ce04f9a9d9b9e82266d554b991e91c6d91dcb2",
-      "adaptation": "Write calibration only in the private Pi runtime."
+      "shipped_sha256": "17776221f2990a38b5b1115490df66d71ccc340e800728d33b0844fb027dcb24",
+      "adaptation": "Write calibration only in the private Pi runtime; fail at once when the fixed HOME lies outside the measured ranges."
     },
     "kit5_arm_act/scripts/03_home.sh": {
       "reference_sha256": "37fded896b7426d536c512aedb4742f2bcd5a86a5441b4302d44a9b7a6202bb1",
@@ -898,6 +898,12 @@
       "base_commit_sha256": null,
       "shipped_sha256": "bf9e74bc77c19071ca0ca1f558b5885b7e7d337735dd495df948898c23dcd838",
       "adaptation": "New clone-only temporary handoff helper; status/pause/resume only, no unit installer."
+    },
+    "kit5_arm_act/tools/check_calibration_home.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "c9e5fd510dd86e406b4a1b3208d6312f1c31b9510c21a0d6f27db663c6b030f8",
+      "adaptation": "New post-calibration check: names each joint whose measured range does not reach the fixed HOME; software only."
     }
   }
 }

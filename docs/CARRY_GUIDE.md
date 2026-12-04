@@ -164,7 +164,7 @@ bash kit5_arm_act/scripts/03_calibrate.sh           # SUPPORT THE ARM: torque is
 bash kit5_arm_act/scripts/03_home.sh --default      # arm moves to the fixed HOME 499,470,60,240,111, Enter saves it
 ```
 
-- `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`.
+- `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`, then fails if HOME `499,470,60,240,111` lies outside a measured range (most often: gripper not opened fully, MIN above 111). Calibrate again and move the named joint to its end.
 - `03_home.sh --default` moves the arm to the fixed HOME `499,470,60,240,111` (the pose of the reference data; no hand placement), checks the sag (at most 20 pulses) and the camera view, then writes `kit5_arm_act/calibration/task_home.json` and sets `HOME_PULSES` and `HOME_VERIFIED="true"` in `config.env`.
 
 ## 4. Carry HOME and boot pad

@@ -166,7 +166,7 @@ Tiếp theo kiểm tra robot: SDK, dịch vụ của hãng, 5 servo tay (21–25
 bash kit5_arm_act/scripts/02_kit_check.sh
 ```
 
-Sau khi `02_kit_check.sh` đạt, hiệu chuẩn tay robot. **ĐỠ TAY ROBOT:** sau khi chạy lệnh, servo tay nhả lực; lần lượt đưa từng khớp trong 5 khớp tới hai đầu tầm xoay theo hướng dẫn trên terminal. Giới hạn khớp đo được lưu ở `kit5_arm_act/calibration/spiderpi_kit5.json`.
+Sau khi `02_kit_check.sh` đạt, hiệu chuẩn tay robot. **ĐỠ TAY ROBOT:** sau khi chạy lệnh, servo tay nhả lực; lần lượt đưa từng khớp trong 5 khớp tới hai đầu tầm xoay theo hướng dẫn trên terminal. Mở kẹp hết cỡ và đẩy từng khớp tới tận cùng: HOME cố định bên dưới cần mọi khớp nằm trong tầm đo được (kẹp 111 cần MIN từ 111 trở xuống). Giới hạn khớp đo được lưu ở `kit5_arm_act/calibration/spiderpi_kit5.json`; sau đó script kiểm tra HOME với các giới hạn này, nếu khớp nào chưa tới thì báo tên khớp và yêu cầu hiệu chuẩn lại.
 
 ```bash
 bash kit5_arm_act/scripts/03_calibrate.sh

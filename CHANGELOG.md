@@ -7,6 +7,7 @@
 - BUG-01: include `iw` in setup dependencies; a missing power-save diagnostic warns and continues. Clone discovery reports clock drift without changing the Pi clock.
 - BUG-02: interactive carry pad applies the same forward drift compensation as recording (steps 2, 5, 8). Gait settings apply to every carry dataset name.
 - BUG-04: recorder output is logged without waiting indefinitely for a viewer process holding stdout open. Cleanup preserves the recorder error, shows the Pi host log and reports boot-pad resume failures.
+- `03_calibrate.sh` checks the fixed HOME against the measured ranges right after calibration and names each joint that fell short (found on a fresh clone: gripper MIN 114 > HOME 111, which surfaced only as a range error in `03_home.sh`).
 - Avoid a first-run zsh glob warning when rotating clone host logs; propagate post-session integrity failures rather than hiding them.
 - PC readiness now prints PASS/TODO/FAIL and keeps the full JSON on disk. One software/package check: `bash tools/check_release.sh`.
 - Corrected reference data description: 50 raw recordings, 39 retained, 34 train / 5 validation. New recordings use their own reviewed keep/split lists. Original pipeline and 50-row plan are included; data and weights are not bundled.

@@ -164,7 +164,7 @@ Next check the robot: SDK, vendor services, the 5 arm servos (21–25), camera a
 bash kit5_arm_act/scripts/02_kit_check.sh
 ```
 
-Once `02_kit_check.sh` passes, calibrate the arm. **SUPPORT THE ARM:** after the command starts, the arm servos are released; move each of the 5 joints to both ends of its range, one after another, as the terminal says. The measured joint limits are saved to `kit5_arm_act/calibration/spiderpi_kit5.json`.
+Once `02_kit_check.sh` passes, calibrate the arm. **SUPPORT THE ARM:** after the command starts, the arm servos are released; move each of the 5 joints to both ends of its range, one after another, as the terminal says. Open the gripper fully and push each joint all the way: the fixed HOME below needs every joint inside the measured range (gripper 111 needs a MIN of 111 or lower). The measured joint limits are saved to `kit5_arm_act/calibration/spiderpi_kit5.json`; the script then checks HOME against them and, if a joint fell short, names it and asks you to calibrate again.
 
 ```bash
 bash kit5_arm_act/scripts/03_calibrate.sh
