@@ -117,7 +117,8 @@
     "kit5_arm_act/pi/setup_home.py": {
       "reference_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d",
       "base_commit_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d",
-      "shipped_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d"
+      "shipped_sha256": "29cafeae342b0e47bb7e82a3dc32876c66f026db696348b804af3cfb80d0aa88",
+      "adaptation": "Keep the public fixed-HOME mode (--mode goto, used by 03_home.sh --default) and English prompts from release 83e3944; set/capture/camera logic unchanged."
     },
     "kit5_arm_act/pi/vendor_mode.py": {
       "reference_sha256": "212f1814b7bbb376282f50074e27a88a9565524bddd16a8009b0dadb0a2d2415",
