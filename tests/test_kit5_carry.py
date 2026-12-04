@@ -402,3 +402,27 @@ def test_boot_pad_home_name_prefers_the_carry_home(tmp_path):
     assert walk.load_home(tmp_path)[0] == PAD_HOME  # default unchanged
     (tmp_path / 'carry_home.json').unlink()
     assert walk.load_home(tmp_path, None, 'carry_home.json')[0] == PAD_HOME  # falls back
+
+
+def test_boot_xyz_carry_ignores_right_stick_sideways_and_y_a():
+    """Carry pad: the right stick moves Z only; its left/right and Y/A no longer tilt the wrist (walk v1 keeps them)."""
+    from test_kit5_phase2 import HOME as P_HOME, REST, LIMITS, SnapPad, FakeArm, Clock
+    import pad_test_kit5
+    tilt = [([0.] * 4, [], {})] * 3 + [([0., 0., 1., 0.], [0], {})] * 12  # neutral, then right stick sideways + Y
+
+    def run(carry):
+        arm, clock = FakeArm(P_HOME, LIMITS), Clock()
+        walk.xyz_mode(SnapPad(tilt + [([0.] * 4, [], {12: 1})]), arm, pad_test_kit5.load_kinematics(), P_HOME, REST,
+                      NS(linear_speed=None, fps=15., transit_s=1.5, idle_rest_s=0.), mode_button=12,
+                      clock=clock, sleep=lambda s: setattr(clock, 't', clock.t + 1 / 15), carry=carry)
+        return [s['wrist'] for s in arm.sends]
+    walk_v1 = run(False)
+    assert walk_v1 and max(walk_v1) - min(walk_v1) > 5  # walk v1: the wrist tilts
+    carry = run(True)
+    assert carry and max(carry) - min(carry) < 1  # carry: wrist stays where the reach schedule puts it
+
+
+def test_carry_recording_turns_manual_tilt_off():
+    from pathlib import Path
+    script = (Path(__file__).resolve().parents[1] / 'kit5_walk_act/scripts/_common.sh').read_text()
+    assert '--teleop.pitch_speed=0 --teleop.tilt_up_button=-1 --teleop.tilt_down_button=-1' in script

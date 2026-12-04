@@ -267,8 +267,8 @@
     "kit5_walk_act/pi/kit5_walk_pad_service.py": {
       "reference_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
       "base_commit_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
-      "shipped_sha256": "ad81de70f71cb29baa9816aabc39173c35924ca280d62c5a51c2cd9a7fa76ab5",
-      "adaptation": "Apply reference forward-trim after steps 2,5,8 in pad test and private calibration default."
+      "shipped_sha256": "12517e8e4785d81a4fb791016b331c7e8f720c4d1ebfda76e8ff96e2a669f45f",
+      "adaptation": "Apply reference forward-trim after steps 2,5,8 in pad test and private calibration default; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
     },
     "kit5_walk_act/pi/pad_walk.py": {
       "reference_sha256": "f79015f0f1b36331b1ed0be486b6f323e934a4eb1434ed1621d06148c2330b8b",
@@ -364,8 +364,8 @@
     "kit5_walk_act/scripts/_common.sh": {
       "reference_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
       "base_commit_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
-      "shipped_sha256": "9552dd3d66f746e9bdd2c547a099f1744e384e77cf58be6eb50d953d80b0bcb2",
-      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
+      "shipped_sha256": "bd6683f2ccfb722ec9bb76c3b924a4dd47886aee46642afb033471e54adcf1df",
+      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
     },
     "kit5_walk_act/scripts/_lerobot.sh": {
       "reference_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
@@ -683,7 +683,8 @@
     "tests/test_kit5_carry.py": {
       "reference_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
       "base_commit_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
-      "shipped_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62"
+      "shipped_sha256": "e0375ccba6c3f81cc7725ba36a4a365720cbeb6bad8978106df09f3f6fa86fa0",
+      "adaptation": "Carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
     },
     "tests/test_kit5_pad_service.py": {
       "reference_sha256": "0d0c321e766d0b5bec9c61a38ed25d84cf41822c6fcf1d06cca514a51f587082",
@@ -831,8 +832,8 @@
     "kit5_arm_act/config.env.example": {
       "reference_sha256": null,
       "base_commit_sha256": null,
-      "shipped_sha256": "640bf16a76585f870864429b8b35a9c84deaf46797e3954e9566b34374bc5cae",
-      "adaptation": "Public local configuration template with isolated Pi runtime defaults; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
+      "shipped_sha256": "d5176f7b204b8731a4ede650edfe06e92d9107d445c3f8e79ee7119ac6cbd3d4",
+      "adaptation": "Public local configuration template with isolated Pi runtime defaults; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
     },
     "kit5_arm_act/tools/manual_home_assistant.py": {
       "reference_sha256": null,

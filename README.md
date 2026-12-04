@@ -303,7 +303,9 @@ Practise in the interactive pad test first (keep its PC terminal open). Recordin
 | Mode | Button | Effect |
 |---|---|---|
 | READY | START | Check the arm is at HOME, start recording in ARM mode |
-| ARM | Sticks, D-pad, R2 | Reach the block and close the gripper (hold L1 = slow) |
+| ARM | Left stick / D-pad | Gripper forward / back and sideways (hold L1 = slow) |
+| ARM | Right stick up / down | Gripper up / down (Z only: right stick left / right and Y / A do nothing) |
+| ARM | R2 | Close the gripper on the block |
 | ARM | START | Arm back to HOME still gripping, switch to LEGS (1 beep) |
 | LEGS | D-pad up (hold) | Walk forward, 51 mm per step |
 | LEGS | Right stick left / right | Turn 10° (hold L1: quarter steps) |

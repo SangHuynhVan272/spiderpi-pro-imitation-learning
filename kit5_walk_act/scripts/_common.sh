@@ -100,6 +100,11 @@ teleop_flags() {
     flags+=(--teleop.gait=true --teleop.mode_button="${MODE_BUTTON:-12}" --teleop.start_mode=legs)
     # carry: every episode opens in ARM; START = HOME keeping the gripper -> LEGS; R1 in LEGS = open (teleop.py)
     if [[ "$TASK_FLOW" == carry ]]; then flags+=(--teleop.task_flow=carry); fi
+    # carry: no manual wrist tilt, as on the boot pad: right stick = Z only, Y/A unused; the reach schedule still
+    # sets the pitch. TELEOP_EXTRA below can override.
+    if [[ "$TASK_FLOW" == carry ]]; then
+      flags+=(--teleop.pitch_speed=0 --teleop.tilt_up_button=-1 --teleop.tilt_down_button=-1)
+    fi
     if [[ "$PAD_LOCATION" == pi ]]; then flags+=(--teleop.remote_ip="$PI_IP"); fi
   fi
   if [[ -f "$CALIB_FILE" ]]; then

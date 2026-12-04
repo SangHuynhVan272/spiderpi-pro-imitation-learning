@@ -305,7 +305,9 @@ Tập trước trong phiên kiểm tra tay cầm (giữ terminal PC mở). Lúc 
 | Chế độ | Nút | Tác dụng |
 |---|---|---|
 | READY | START | Kiểm tra tay ở HOME, bắt đầu ghi ở chế độ ARM |
-| ARM | Cần, D-pad, R2 | Vươn tới khối và đóng kẹp (giữ L1 = chậm) |
+| ARM | Cần trái / D-pad | Kẹp tiến / lùi và sang ngang (giữ L1 = chậm) |
+| ARM | Cần phải lên / xuống | Kẹp lên / xuống (chỉ trục Z: gạt cần phải ngang và Y / A không có tác dụng) |
+| ARM | R2 | Đóng kẹp vào khối |
 | ARM | START | Tay về HOME vẫn giữ kẹp, chuyển sang LEGS (1 tiếng bíp) |
 | LEGS | D-pad lên (giữ) | Đi tiến, 51 mm mỗi bước |
 | LEGS | Cần phải sang trái / phải | Quay 10° (giữ L1: bước bằng 1/4) |

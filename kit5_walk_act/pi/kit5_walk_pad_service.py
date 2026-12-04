@@ -152,8 +152,11 @@ def xyz_mode(pad, arm, kin, home, rest, args, mode_button=None, interrupt=None, 
     at the recording FPS. Away from HOME (boot/idle rest pose) the first motion moves the arm HOME (pad ignored for
     the transit + settle, beep); idle -> rest pose; START = HOME; B holds the arm. Returns the reason it ended.
     carry=True: START = HOME keeping the gripper value (the block stays gripped) and returns 'carry home' (-> WALK).
+    Carry has no manual wrist tilt: the right stick moves Z only (its left/right does nothing) and Y/A are unused;
+    the pitch still follows the reach schedule, as in carry recording (_common.sh teleop_flags).
     """
     d = kin.TELEOP_DEFAULTS
+    pitch_speed = 0. if carry else d['pitch_speed']
     speed = args.linear_speed or d['linear_speed']
     home_pitch = kin.forward(home)[3]
 
@@ -161,7 +164,7 @@ def xyz_mode(pad, arm, kin, home, rest, args, mode_button=None, interrupt=None, 
         return kin.CartesianIntegrator(
             None, None, arm.limits, d['workspace'], geo=kin.ArmGeometry(*d['link_lengths']), pitch=home_pitch,
             pitch_range=(home_pitch, home_pitch), linear_speed=speed, gripper_speed=d['gripper_speed'],
-            slow_factor=d['slow_factor'], start_pulses=home, tilt_range=d['tilt_range'], pitch_speed=d['pitch_speed'],
+            slow_factor=d['slow_factor'], start_pulses=home, tilt_range=d['tilt_range'], pitch_speed=pitch_speed,
             pitch_schedule=d['pitch_schedule'], pitch_tau=d['pitch_tau_s'])
     cart = integrator()
     snapshot = pad.snapshot()
@@ -173,7 +176,7 @@ def xyz_mode(pad, arm, kin, home, rest, args, mode_button=None, interrupt=None, 
     period, ready = 1. / args.fps, False
     last = last_motion = clock()
     busy_until = 0.
-    tilt_buttons = (d['tilt_up_button'], d['tilt_down_button'])
+    tilt_buttons = (-1, -1) if carry else (d['tilt_up_button'], d['tilt_down_button'])
     while True:
         tick = clock()
         snapshot = pad.snapshot()
