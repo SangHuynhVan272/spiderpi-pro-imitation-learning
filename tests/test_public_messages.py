@@ -78,3 +78,17 @@ def test_rest_and_wake_prompts_are_english():
         assert 'Support the BODY and the ARM' in text, name
         operator_lines = [l for l in text.splitlines() if re.search(r"\b(echo|read)\b", l)]
         assert not [l for l in operator_lines if vietnamese.search(l)], name
+
+
+def test_readme_shows_expected_results_for_every_step():
+    for name, label in (('README.md', '> Expected result:'), ('README.vi.md', '> Kết quả mong đợi:')):
+        text = (ROOT/name).read_text()
+        assert text.count(label) >= 21, name
+        # every quoted final line must exist in the scripts that print it
+    sources = '\n'.join(p.read_text(errors='ignore') for p in ROOT.rglob('*') if p.suffix in ('.sh', '.py') and p.is_file())
+    for line in ('Clone Pi environment OK', 'lies inside every measured joint range', 'Measured HOME saved on Pi and PC',
+                 'Previous boot-pad activity restored after clone setup', 'Boot pad resumed after clone session',
+                 'Clone pad test: keep this terminal open', 'Integrity: OK', 'Training snapshot verified',
+                 'now the default of 11_carry_eval.sh', 'Torque is OFF on all 23 servos', 'All 23 servos have torque again',
+                 'TODO is normal before the robot steps', 'Up to date: PI_HOST=', 'SSH key OK'):
+        assert line in sources or line in (ROOT/'README.md').read_text().split('```bash')[1], line

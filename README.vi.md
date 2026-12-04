@@ -39,6 +39,12 @@ Repository không kèm model, dataset hay file hiệu chuẩn: bạn tự tạo 
 
 Chạy từng code block trong đúng terminal (PC hoặc Pi, có ghi rõ). Dừng lại xử lý lỗi trước khi sang bước sau.
 
+> [!IMPORTANT]
+> **Kết quả mong đợi.** Dưới mỗi khối lệnh có một ghi chú cho biết terminal phải in gì khi bước đó thành công. So
+> sánh trước khi chạy khối tiếp theo. Các con số (frame, thời gian, xung, số test) có thể khác; câu chữ của các dòng
+> `[PASS]`, `OK` và `Next:` phải giống. Dừng lại khi thấy `[FAIL]`, `Error` hoặc `Traceback`, hoặc khi lệnh treo quá
+> khoảng một phút, rồi tra [mục 14](#14-xử-lý-sự-cố).
+
 > [!WARNING]
 > Robot thật sẽ chuyển động. Giữ tay và vật cản ngoài vùng hoạt động, đỡ tay và thân trước khi nhả lực servo, luôn sẵn sàng dừng bằng tay cầm (giữ B 0,5 s).
 
@@ -60,6 +66,12 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: script kết thúc bằng
+> `Imports OK. Python: .../envs/spiderpi/bin/python | torch 2.11.0+cu128 | CUDA available: True`
+> (`False` trên PC không có GPU NVIDIA), một dòng test `... passed`, rồi
+> `LEROBOT_PY=... set in .../kit5_arm_act/config.env. Next: bash kit5_arm_act/scripts/00_doctor.sh; ...`.
+
 PC không có GPU NVIDIA: thay dòng cuối bằng `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
 Script cài PyTorch 2.11, LeRobot 0.6.2 (ghim trong `kit5_arm_act/requirements-pc.txt`) và hai plugin, chạy test và tạo `kit5_arm_act/config.env`. Cần khoảng 6 GB ổ đĩa và 5–15 phút.
@@ -71,6 +83,12 @@ python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_availab
 python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `2.11.0+cu128 True` (PC có GPU), `... passed` và không có `failed`, doctor in
+> `[PASS] Python/plugins: 9/9 imports`, `[TODO] Calibration`, `[TODO] HOME`, `[NOT CHECKED] ...` và
+> `Next: the PC is ready. TODO is normal before the robot steps: ...`. Hai dòng TODO lúc này là bình thường.
+> PC có GPU NVIDIA mà in `False`: xem mục 14 (driver lệch phiên bản, khởi động lại).
 
 Lúc mới clone, `00_doctor.sh` báo thiếu calibration và HOME là bình thường (Bước 3 sẽ tạo).
 
@@ -94,6 +112,10 @@ PC kết nối thẳng vào hotspot của robot: SSID `HW-54001210`, địa ch�
 ssh pi@192.168.149.1
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: lời chào của Pi (`Linux raspberrypi ...`) và dấu nhắc của Pi. Nếu 30 s không có gì, PC chưa vào
+> `HW-54001210`: Ctrl+C, kiểm tra Wi-Fi rồi chạy lại.
+
 ### 2.2 Cố định hotspot (Pi, một lần)
 
 Dịch vụ `wifi.service` của hãng tạo lại hotspot ở mỗi lần khởi động, có lúc đổi kênh hoặc IP, làm Wi-Fi rớt. **Trong phiên SSH trên Pi**, tắt dịch vụ này và giữ một hotspot cố định:
@@ -105,6 +127,9 @@ sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
 sudo nmcli con up HW-54001210
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `Connection successfully activated (D-Bus active path: ...)`; sau đó phiên SSH ngừng phản hồi.
 
 Nếu `nmcli con modify` báo thiếu mật khẩu (psk), thêm `wifi-sec.psk '<mật khẩu>'` vào cuối lệnh đó.
 
@@ -125,6 +150,9 @@ nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-
 nmcli con up HW-54001210
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: `Connection successfully activated (D-Bus active path: ...)`.
+
 Cài SSH key để script đăng nhập không cần mật khẩu (`ssh-copy-id` hỏi `raspberrypi` một lần):
 
 ```bash
@@ -132,6 +160,10 @@ ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: dòng cuối là `SSH key OK`. Chạy lần hai thì dòng `WARNING: All keys were skipped because they
+> already exist on the remote system` là bình thường.
 
 Nếu PC đã lưu các mạng Wi-Fi khác, tắt tự kết nối của chúng để PC ở lại hotspot robot.
 
@@ -142,6 +174,12 @@ Bật robot, chờ khoảng 40 s, đảm bảo PC đang ở `HW-54001210`. Từ 
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `== SSH ==` có `raspberrypi | Raspberry Pi 5 Model B ... | Python 3.11.2`, `== PC Wi-Fi ==` có
+> `power saving off`, `== Cameras on the Pi ==` có `/dev/video0`, dòng cuối là `Set PI_HOST=...` (lần đầu) hoặc
+> `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`. Dòng `Pi clock offset: ... s (report only)` là bình
+> thường khi dùng hotspot.
 
 Script kiểm tra SSH, camera và tiết kiệm pin Wi-Fi của PC (nếu còn bật, script in lệnh sửa), cập nhật `config.env` và báo độ lệch đồng hồ Pi; không tự đổi đồng hồ hệ thống.
 
@@ -160,11 +198,22 @@ Làm một lần, theo đúng thứ tự dưới đây, từ thư mục gốc re
 bash kit5_arm_act/scripts/01_deploy_pi.sh
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: `Clone Pi environment OK` và `Original boot service and files were not changed.` (các dòng
+> `pygame ... Hello from the pygame community` là bình thường). Nếu treo sau `Deploying clone files only ...` quá
+> 30 s, nhấn Ctrl+C rồi chạy lại.
+
 Tiếp theo kiểm tra robot: SDK, dịch vụ của hãng, 5 servo tay (21–25), camera và pin. Robot không cử động. Chỉ đi tiếp khi mọi mục đều đạt.
 
 ```bash
 bash kit5_arm_act/scripts/02_kit_check.sh
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: báo cáo JSON có 5 `positions`, `battery_mV` (khoảng 12 400 trở lên thì đi an toàn; dưới khoảng
+> 12 000 thì sạc), camera `"ok": true`, rồi `Servo reads: 100.0 Hz for all five servos. ...` và
+> `Report: .../report.json`. Thỉnh thoảng có `WARNING:root:Reused last position for [...] (1 stale cycles)` là
+> bình thường.
 
 Sau khi `02_kit_check.sh` đạt, hiệu chuẩn tay robot. **ĐỠ TAY ROBOT:** sau khi chạy lệnh, servo tay nhả lực; lần lượt đưa từng khớp trong 5 khớp tới hai đầu tầm xoay theo hướng dẫn trên terminal. Mở kẹp hết cỡ và đẩy từng khớp tới tận cùng: HOME cố định bên dưới cần mọi khớp nằm trong tầm đo được (kẹp 111 cần MIN từ 111 trở xuống). Giới hạn khớp đo được lưu ở `kit5_arm_act/calibration/spiderpi_kit5.json`; sau đó script kiểm tra HOME với các giới hạn này, nếu khớp nào chưa tới thì báo tên khớp và yêu cầu hiệu chuẩn lại.
 
@@ -172,11 +221,24 @@ Sau khi `02_kit_check.sh` đạt, hiệu chuẩn tay robot. **ĐỠ TAY ROBOT:**
 bash kit5_arm_act/scripts/03_calibrate.sh
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: bảng MIN / POS / MAX chạy trực tiếp khi bạn đưa các khớp, `Saved ranges ...`, nội dung JSON,
+> rồi `[PASS] HOME 499,470,60,240,111 lies inside every measured joint range.` và
+> `Saved .../calibration/spiderpi_kit5.json. Next: bash kit5_arm_act/scripts/03_home.sh --default ...`.
+> Dòng `[FAIL] ... gripper: measured ..., HOME needs 111` nghĩa là: hiệu chuẩn lại và mở kẹp hết cỡ.
+
 Sau đó lưu HOME, tư thế đầu mỗi lượt. Tay tự di chuyển tới HOME cố định `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper): camera nhìn xuống ô đặt khối, kẹp mở. Dọn vùng quanh tay rồi Enter để chạy. Script kiểm tra tay không chùng quá 20 xung và mở camera trên PC; thấy ô đặt khối thì Enter để lưu. HOME cố định giữ góc camera và vị trí gắp giống dữ liệu mẫu, nên không đặt tay bằng tay.
 
 ```bash
 bash kit5_arm_act/scripts/03_home.sh --default
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: hai lần hỏi Enter, `Feedback {...} | sag {...}` với mọi giá trị sag trong ±20, rồi
+> `[SAVED HOME] goal {...}`, `[HOME SYNCED] {...}`,
+> `Measured HOME saved on Pi and PC. START and recorder use this HOME. No data recorded.` và
+> `Previous boot-pad activity restored after clone setup.` Vài dòng
+> `channel 2: open failed: connect failed: Connection refused` ở đầu là bình thường.
 
 Script lưu `kit5_arm_act/calibration/task_home.json` và đặt `HOME_VERIFIED="true"` trong `config.env`. Nếu script báo lệch quá 20 xung hoặc ngoài giới hạn khớp, kiểm tra lại hiệu chuẩn và servo tay.
 
@@ -191,6 +253,10 @@ cd kit5_walk_act
 bash scripts/01_deploy_pi.sh
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: `Clone Pi environment OK` và
+> `Original runtime, calibration cache and boot service were not deployed or restarted.`
+
 Tiếp theo lưu HOME carry. Bài carry có file HOME riêng (`calibration/carry_home.json`) với cùng tư thế `499,470,60,240,111`: tư thế đầu mỗi lượt, và cũng là tư thế tay quay về khi nhấn START sau khi gắp (kẹp vẫn đóng giữ khối) để robot bắt đầu đi. Bật host; tool đưa tay tới tư thế này, đo phản hồi servo trong 1 s, lưu file cùng một ảnh camera trong `evidence/carry/`; rồi tắt host:
 
 ```bash
@@ -198,6 +264,12 @@ bash scripts/04_start_host.sh --bg
 python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
 bash scripts/04_start_host.sh --stop
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `Host ready. End this session with B or 04_start_host.sh --stop; ...`, rồi `goal`, `feedback`
+> và `error` (mỗi khớp lệch khoảng ±10 trở xuống), `Saved .../calibration/carry_home.json and
+> .../evidence/carry/carry_home_<thời gian>.jpg`, và sau lệnh dừng
+> `Boot pad resumed after clone session: ['kit5-walk-pad.service']`.
 
 Xem ảnh đã lưu: phải thấy ô đặt khối và kẹp đang mở. `HOME_PULSES` trong `carry.env` đã là `499,470,60,240,111`, không cần sửa.
 
@@ -207,6 +279,12 @@ Sau đó chép HOME carry vào thư mục Pi riêng và mở phiên kiểm tra t
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh
 KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `Clone pad test: keep this terminal open. Ctrl+C ends the test and restores the previous boot pad.`
+> và `Pad USB WirelessGamepad: xyz mode, MODE = button 12`. Trong lúc thử: `Carry: START -> arm HOME keeping
+> gripper ... -> WALK` và `Forward drift trim: step 2, right 2.50 deg` (bước 2, 5, 8). Bài thử không tự kết thúc:
+> nhấn Ctrl+C, terminal in `KIT5 pad service stopped` và `Boot pad resumed after clone session: [...]`.
 
 ### Bắt buộc: kiểm tra tay cầm trước khi thu dữ liệu
 
@@ -249,6 +327,14 @@ START và R1 là chuyển động tay lập trình sẵn; lúc robot tự chạy
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: mỗi lượt có `[SAVED] ... frames=...`, cuối phiên `[DONE] ...`,
+> `Saved episodes 0-9 (dataset now has 10).`,
+> `Integrity: OK (8 channels, frames/videos, every episode starts at HOME)`, bảng mỗi lượt một dòng (kẹp khoảng
+> 650, `arm@HOME ok`) và `Boot pad resumed after clone session: [...]`. Cảnh báo
+> `Control loop is running slower (... Hz) than the target FPS` thường gặp, nhiều hơn khi dùng Wi-Fi; dữ liệu vẫn
+> tốt khi Integrity là OK. Phiên thu dài nên dùng cáp LAN và pin đã sạc.
+
 - Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Bài mẫu chọn giữ 39 trong 50 lượt thu ban đầu: 34 train và 5 validation.
 - Màn hình READY hiện lượt kế tiếp theo `eval/recording_plan_carry.csv`: khối đỏ và xanh lá xen kẽ, đặt thẳng ở tâm ô.
 - Sau mỗi phiên, script kiểm tra các lượt mới (`tools/check_walk_dataset.py`) và ghi một dòng vào `evidence/03_recording/sessions.csv`.
@@ -261,13 +347,17 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 - Đặt lại mỗi lượt: robot ở vạch xuất phát, khối ở tâm ô, tay ở HOME, cốc ở cuối vạch.
 - Mặc định build dùng mọi lượt đã lưu. Xem lại chất lượng; dùng `KIT5_CARRY_KEEP` để chọn lượt trước khi build nếu cần. Khi đang thu, nhấn X để bỏ lượt hỏng. Không áp dụng chỉ số 39 lượt mẫu cho dữ liệu mới.
 
-Nghỉ giữa phiên: đỡ thân và tay rồi chạy `bash scripts/00_rest.sh rest` (23 servo nhả lực), sẵn sàng thì `bash scripts/00_rest.sh wake`. Sau khi nghỉ hoặc bị va, so mỗi chân với chân đối xứng: một servo chân bị trượt sẽ làm đổi dáng đi.
+Nghỉ giữa phiên: đỡ thân và tay rồi chạy `bash scripts/00_rest.sh rest` (23 servo nhả lực), sẵn sàng thì `bash scripts/00_rest.sh wake`. Mỗi lệnh hỏi bạn đỡ robot rồi nhấn Enter; `rest` kết thúc bằng `Torque is OFF on all 23 servos; the boot pad is paused. ...`, `wake` bằng `All 23 servos have torque again and the walk boot pad runs. ...`. Sau khi nghỉ hoặc bị va, so mỗi chân với chân đối xứng: một servo chân bị trượt sẽ làm đổi dáng đi.
 
 ## 7. Xem lại các lượt
 
 ```bash
 lerobot-dataset-viz --repo-id local/spiderpi_carry_team1 --root data/spiderpi_carry_team1 --episode-index 0
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: cửa sổ Rerun hiện camera, state và action của lượt; terminal in `Logging to Rerun` và thanh
+> tiến trình tới 100 %.
 
 Kiểm tra camera tay thấy khối khi tiếp cận, robot đi không dừng lâu, khối được thả trên cốc.
 
@@ -279,6 +369,12 @@ Kiểm tra camera tay thấy khối khi tiếp cận, robot đi không dừng l�
 export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: mỗi lượt một dòng (`{'episode': 0, ..., 'kept': ..., 'cut': ...}`), rồi
+> `.../spiderpi_carry_team1_intent: N episodes, M frames (validated)`,
+> `..._intent_nogaitstate: observation.state ['gait.vx', 'gait.vy', 'gait.wz'] = 0 in M frames` và
+> `Next: KIT5_CARRY_RAW=spiderpi_carry_team1 bash scripts/10_carry_pipeline.sh train`.
 
 Kết quả: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), tạo bằng hai tool:
 
@@ -292,6 +388,11 @@ Kết quả: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), tạ
 ```bash
 bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `Train/eval split: ... train, ... eval`, thanh tiến trình tới bước cuối, `End of training`,
+> `Training snapshot verified`, rồi
+> `Checkpoint: .../outputs/train/act_spiderpi_carry_<ngày>_<giờ>/checkpoints/last/pretrained_model ...`.
 
 `KIT5_CARRY_RAW` phải vẫn đang đặt. Hai cờ này là giá trị mặc định của dự án, ghi ra để dễ đổi ngay trên lệnh: `--steps=10000` để chạy thử nhanh, `--policy.device=cpu` khi PC không có GPU NVIDIA (chậm hơn nhiều). Cờ `lerobot-train` khác cũng được chuyển tiếp, ví dụ `--batch_size=4` nếu GPU hết bộ nhớ.
 
@@ -313,6 +414,11 @@ Mở terminal mới thì activate môi trường, `cd kit5_walk_act` và đặt 
 bash scripts/10_carry_pipeline.sh select
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: các dòng `Checkpoint <step>, validation episode <n>: scored`, rồi
+> `Selection: .../evidence/07_offline/<run>_select/selection.json (now the default of 11_carry_eval.sh)` và
+> `Robot: bash scripts/11_carry_eval.sh verify, then bash scripts/11_carry_eval.sh demo`.
+
 Lệnh chấm run mới nhất (PC không có GPU: thêm `KIT5_SELECT_DEVICE=cpu` phía trước). Mỗi checkpoint được chấm trên các lượt val với 6 kiểu suy luận: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (hàng đợi hành động dài tương ứng) và `tegrasp5` (temporal ensembling khi gắp, sau đó hàng đợi 5 bước). Các cổng kiểm tra: tư thế gắp, thời điểm đóng kẹp, hướng đi, không có lệnh nguy hiểm.
 
 Kết quả nằm trong `evidence/07_offline/<run>_select/`, ví dụ `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` kèm sha256 của checkpoint). Lựa chọn mới nhất trở thành mặc định của `11_carry_eval.sh`: nó chọn checkpoint, còn trên robot luôn chạy chế độ `tegrasp5` (mục 11). Xem `ranking.csv` trước khi chạy robot; nếu không checkpoint nào qua cổng, kiểm tra lại dataset, hiệu chuẩn và training.
@@ -325,11 +431,21 @@ Dựng đường chạy như lúc thu. Kiểm tra checkpoint và HOME (robot kh�
 bash scripts/11_carry_eval.sh verify
 ```
 
+> [!NOTE]
+> Kết quả mong đợi: `Selection: evidence/07_offline/<run>_select/selection.json` và
+> `Checkpoint <run> / <step>, offline mode <mode>.`, không có Traceback. Lỗi setup contract nghĩa là calibration,
+> HOME hoặc `SETUP_ID` khác với lúc train model (mục 14).
+
 Chạy một phiên demo, ví dụ 10 lượt:
 
 ```bash
 bash scripts/11_carry_eval.sh demo --10
 ```
+
+> [!NOTE]
+> Kết quả mong đợi: `SpiderPi Pro · Carry task demo`, `TRIAL 01 / 10   DEMO`, `▶ START ...`, `■ STOP ...`, hai câu
+> hỏi, `→ D01  TRUE   green   26.5 s   Running total: 1/1`, cuối phiên `SUMMARY`, `Total: ...` và
+> `Saved: evidence/06_eval/demo_<ngày>_<giờ>`.
 
 - `demo` không có số là 1 lượt; `demo --5` là 5 lượt. `demo --dry` tập dượt màn hình và câu hỏi với bộ đếm giờ ngắn, không dùng robot.
 - Mỗi lượt mở đầu bằng `TRIAL 01 / 10   DEMO`. Đặt robot ở vạch xuất phát và khối đỏ hoặc xanh lá ở tâm ô, rồi Enter (q = dừng phiên): màn hình hiện `▶ START` kèm ngày giờ, bộ đếm giờ, rồi `■ STOP`. Giữ B 0,5 s để dừng robot; lượt đó tính là thất bại.

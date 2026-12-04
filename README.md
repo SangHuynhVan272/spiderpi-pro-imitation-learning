@@ -39,6 +39,12 @@ The repository ships no model, dataset or calibration file: you create them on y
 
 Run each code block in the terminal it names (PC or Pi). Stop and fix any error before the next step.
 
+> [!IMPORTANT]
+> **Expected results.** Under each command block, a note shows the lines the terminal should print when the step
+> worked. Compare them before running the next block. Numbers (frames, times, pulses, test counts) may differ; the
+> wording of `[PASS]`, `OK` and `Next:` lines should match. Stop on `[FAIL]`, `Error` or `Traceback`, or if a command
+> hangs for more than about a minute, and look it up in [section 14](#14-troubleshooting).
+
 > [!WARNING]
 > The real robot moves. Keep hands and obstacles out of its workspace, support the arm and body before servos are released, and keep the gamepad stop ready (hold B for 0.5 s).
 
@@ -60,6 +66,12 @@ conda activate spiderpi
 bash kit5_arm_act/scripts/00_setup_pc.sh
 ```
 
+> [!NOTE]
+> Expected result: the script ends with
+> `Imports OK. Python: .../envs/spiderpi/bin/python | torch 2.11.0+cu128 | CUDA available: True`
+> (`False` on a PC without an NVIDIA GPU), a test line `... passed`, then
+> `LEROBOT_PY=... set in .../kit5_arm_act/config.env. Next: bash kit5_arm_act/scripts/00_doctor.sh; ...`.
+
 PC without an NVIDIA GPU: replace the last line with `TORCH_BACKEND=cpu bash kit5_arm_act/scripts/00_setup_pc.sh`.
 
 The script installs PyTorch 2.11, LeRobot 0.6.2 (pinned in `kit5_arm_act/requirements-pc.txt`) and the two plugins, runs the tests and creates `kit5_arm_act/config.env`. It needs about 6 GB of disk and 5–15 minutes.
@@ -71,6 +83,12 @@ python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_availab
 python -m pytest -q
 bash kit5_arm_act/scripts/00_doctor.sh
 ```
+
+> [!NOTE]
+> Expected result: `2.11.0+cu128 True` (GPU PC), `... passed` with no `failed`, and from the doctor
+> `[PASS] Python/plugins: 9/9 imports`, `[TODO] Calibration`, `[TODO] HOME`, `[NOT CHECKED] ...` and
+> `Next: the PC is ready. TODO is normal before the robot steps: ...`. The two TODO lines are normal here.
+> An NVIDIA PC that prints `False`: see section 14 (driver/library mismatch, reboot).
 
 Right after cloning, `00_doctor.sh` reports missing calibration and HOME; step 3 creates them.
 
@@ -94,6 +112,10 @@ The PC joins the robot's own hotspot: SSID `HW-54001210`, Pi address `192.168.14
 ssh pi@192.168.149.1
 ```
 
+> [!NOTE]
+> Expected result: the Pi login banner (`Linux raspberrypi ...`) and a Pi prompt. If nothing happens for 30 s,
+> the PC is not on `HW-54001210` yet: Ctrl+C, check the Wi-Fi and run it again.
+
 ### 2.2 Fix the hotspot (Pi, once)
 
 The vendor `wifi.service` rebuilds the hotspot at every boot, sometimes on another channel or IP, so Wi-Fi drops out. **In the SSH session on the Pi**, turn it off and keep one fixed hotspot:
@@ -105,6 +127,9 @@ sudo nmcli con modify HW-54001210 802-11-wireless.mode ap ipv4.method shared ipv
   wifi.band bg wifi.channel 11 wifi.powersave 2 connection.autoconnect yes
 sudo nmcli con up HW-54001210
 ```
+
+> [!NOTE]
+> Expected result: `Connection successfully activated (D-Bus active path: ...)`; then the SSH session stops answering.
 
 If `nmcli con modify` reports a missing password (psk), add `wifi-sec.psk '<password>'` at the end of it.
 
@@ -125,6 +150,9 @@ nmcli con modify HW-54001210 802-11-wireless.powersave 2 connection.autoconnect-
 nmcli con up HW-54001210
 ```
 
+> [!NOTE]
+> Expected result: `Connection successfully activated (D-Bus active path: ...)`.
+
 Install an SSH key so scripts can log in without a password (`ssh-copy-id` asks for `raspberrypi` once):
 
 ```bash
@@ -132,6 +160,10 @@ ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
 ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true && echo "SSH key OK"
 ```
+
+> [!NOTE]
+> Expected result: the last line is `SSH key OK`. On a second run `WARNING: All keys were skipped because they
+> already exist on the remote system` is normal.
 
 If the PC has other saved Wi-Fi networks, turn off their auto-connect so it stays on the robot hotspot.
 
@@ -142,6 +174,12 @@ Power the robot, wait about 40 s, make sure the PC is on `HW-54001210`. From the
 ```bash
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
+
+> [!NOTE]
+> Expected result: `== SSH ==` shows `raspberrypi | Raspberry Pi 5 Model B ... | Python 3.11.2`, `== PC Wi-Fi ==`
+> shows `power saving off`, `== Cameras on the Pi ==` lists `/dev/video0`, and the last line is
+> `Set PI_HOST=...` (first run) or `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`.
+> `Pi clock offset: ... s (report only)` is normal on the hotspot.
 
 The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and reports the Pi clock offset without changing it.
 
@@ -158,11 +196,22 @@ First copy the code to the Pi: the script creates `~/kit5_clone` and the Python 
 bash kit5_arm_act/scripts/01_deploy_pi.sh
 ```
 
+> [!NOTE]
+> Expected result: `Clone Pi environment OK` and `Original boot service and files were not changed.`
+> (the `pygame ... Hello from the pygame community` lines are normal). If it hangs after
+> `Deploying clone files only ...` for more than 30 s, press Ctrl+C and run it again.
+
 Next check the robot: SDK, vendor services, the 5 arm servos (21–25), camera and battery. The robot does not move. Continue only when every item passes.
 
 ```bash
 bash kit5_arm_act/scripts/02_kit_check.sh
 ```
+
+> [!NOTE]
+> Expected result: a JSON report with five `positions`, `battery_mV` (about 12 400 or more is safe for
+> walking; charge below about 12 000), a camera with `"ok": true`, then
+> `Servo reads: 100.0 Hz for all five servos. ...` and `Report: .../report.json`. An occasional
+> `WARNING:root:Reused last position for [...] (1 stale cycles)` is normal.
 
 Once `02_kit_check.sh` passes, calibrate the arm. **SUPPORT THE ARM:** after the command starts, the arm servos are released; move each of the 5 joints to both ends of its range, one after another, as the terminal says. Open the gripper fully and push each joint all the way: the fixed HOME below needs every joint inside the measured range (gripper 111 needs a MIN of 111 or lower). The measured joint limits are saved to `kit5_arm_act/calibration/spiderpi_kit5.json`; the script then checks HOME against them and, if a joint fell short, names it and asks you to calibrate again.
 
@@ -170,11 +219,24 @@ Once `02_kit_check.sh` passes, calibrate the arm. **SUPPORT THE ARM:** after the
 bash kit5_arm_act/scripts/03_calibrate.sh
 ```
 
+> [!NOTE]
+> Expected result: a live MIN / POS / MAX table while you move the joints, `Saved ranges ...`, the JSON file, then
+> `[PASS] HOME 499,470,60,240,111 lies inside every measured joint range.` and
+> `Saved .../calibration/spiderpi_kit5.json. Next: bash kit5_arm_act/scripts/03_home.sh --default ...`.
+> A `[FAIL] ... gripper: measured ..., HOME needs 111` line means: calibrate again and open the gripper fully.
+
 Then save HOME, the start pose of every episode. The arm moves by itself to the fixed HOME `499,470,60,240,111` (base, shoulder, elbow, wrist, gripper): camera looking down at the block cell, gripper open. Clear the space around the arm and press Enter to move. The script checks that the arm does not sag more than 20 pulses and opens the camera view on the PC; when the block cell is in view, press Enter to save. A fixed HOME keeps the camera view and the grasp position the same as in the reference data, so the arm is not placed by hand.
 
 ```bash
 bash kit5_arm_act/scripts/03_home.sh --default
 ```
+
+> [!NOTE]
+> Expected result: two Enter prompts, `Feedback {...} | sag {...}` with every sag within ±20, then
+> `[SAVED HOME] goal {...}`, `[HOME SYNCED] {...}`,
+> `Measured HOME saved on Pi and PC. START and recorder use this HOME. No data recorded.` and
+> `Previous boot-pad activity restored after clone setup.` A few
+> `channel 2: open failed: connect failed: Connection refused` lines at the start are normal.
 
 The script saves `kit5_arm_act/calibration/task_home.json` and sets `HOME_VERIFIED="true"` in `config.env`. If it reports more than 20 pulses of sag or a pose outside the joint limits, check the calibration and the arm servos.
 
@@ -189,6 +251,10 @@ cd kit5_walk_act
 bash scripts/01_deploy_pi.sh
 ```
 
+> [!NOTE]
+> Expected result: `Clone Pi environment OK` and
+> `Original runtime, calibration cache and boot service were not deployed or restarted.`
+
 Next save the carry HOME. The carry task has its own HOME file (`calibration/carry_home.json`) with the same pose `499,470,60,240,111`: the start pose of every episode, and also the pose the arm returns to when you press START after the grasp (the gripper stays closed on the block) before the robot walks. Start the host; the tool moves the arm to this pose, averages the servo feedback for 1 s, saves the file and a camera image in `evidence/carry/`; then stop the host:
 
 ```bash
@@ -196,6 +262,12 @@ bash scripts/04_start_host.sh --bg
 python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111
 bash scripts/04_start_host.sh --stop
 ```
+
+> [!NOTE]
+> Expected result: `Host ready. End this session with B or 04_start_host.sh --stop; ...`, then `goal`, `feedback`
+> and `error` (each joint within about ±10), `Saved .../calibration/carry_home.json and
+> .../evidence/carry/carry_home_<time>.jpg`, and after the stop
+> `Boot pad resumed after clone session: ['kit5-walk-pad.service']`.
 
 Check the saved image: the block cell must be visible and the gripper open. `HOME_PULSES` in `carry.env` is already `499,470,60,240,111`, nothing to edit.
 
@@ -205,6 +277,12 @@ Then copy carry HOME to the private Pi runtime and open the interactive pad test
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh
 KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
 ```
+
+> [!NOTE]
+> Expected result: `Clone pad test: keep this terminal open. Ctrl+C ends the test and restores the previous boot pad.`
+> and `Pad USB WirelessGamepad: xyz mode, MODE = button 12`. While you test: `Carry: START -> arm HOME keeping
+> gripper ... -> WALK` and `Forward drift trim: step 2, right 2.50 deg` (steps 2, 5, 8). The test never ends by
+> itself: Ctrl+C prints `KIT5 pad service stopped` and `Boot pad resumed after clone session: [...]`.
 
 ### Required: check the gamepad before recording
 
@@ -247,6 +325,15 @@ Name the dataset `spiderpi_carry_<name>` and use the same name for every session
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
+> [!NOTE]
+> Expected result: for each episode `[SAVED] ... frames=...`, at the end `[DONE] ...`,
+> `Saved episodes 0-9 (dataset now has 10).`,
+> `Integrity: OK (8 channels, frames/videos, every episode starts at HOME)`, a table with one line per episode
+> (grip about 650, `arm@HOME ok`) and `Boot pad resumed after clone session: [...]`. Warnings
+> `Control loop is running slower (... Hz) than the target FPS` are common, more on Wi-Fi; the data are fine when
+> Integrity is OK. The recorder status lines are in Vietnamese without accents: `Luot` = episode, `Dang ghi` =
+> recording, `Luu thanh cong` = saved. For long sessions use the Ethernet cable and a charged battery.
+
 - Each run records 10 episodes and appends them to the same dataset. The reference retained 39 of 50 raw recordings (34 train / 5 validation).
 - The READY screen shows the next episode from `eval/recording_plan_carry.csv`: red and green blocks alternate, straight in the centre of the cell.
 - After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and adds a line to `evidence/03_recording/sessions.csv`.
@@ -259,13 +346,17 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 - Reset every episode: robot on the start line, block in the centre of the cell, arm at HOME, cup at the end of the line.
 - Build uses every saved episode by default. Review quality first; optionally select raw indices with `KIT5_CARRY_KEEP` before building. Do not apply the reference indices to a new recording.
 
-Breaks between sessions: support the body and arm, then `bash scripts/00_rest.sh rest` (23 servos released); when ready, `bash scripts/00_rest.sh wake`. After a rest or a knock, compare each leg with its mirror leg: a slipped leg servo changes the gait.
+Breaks between sessions: support the body and arm, then `bash scripts/00_rest.sh rest` (23 servos released); when ready, `bash scripts/00_rest.sh wake`. Each asks you to support the robot and press Enter; `rest` ends with `Torque is OFF on all 23 servos; the boot pad is paused. ...`, `wake` with `All 23 servos have torque again and the walk boot pad runs. ...`. After a rest or a knock, compare each leg with its mirror leg: a slipped leg servo changes the gait.
 
 ## 7. Review episodes
 
 ```bash
 lerobot-dataset-viz --repo-id local/spiderpi_carry_team1 --root data/spiderpi_carry_team1 --episode-index 0
 ```
+
+> [!NOTE]
+> Expected result: a Rerun window with the camera, state and action of the episode; the terminal shows
+> `Logging to Rerun` and a progress bar to 100 %.
 
 Check that the arm camera sees the block on approach, the robot walks without long stops, and the block is released over the cup.
 
@@ -277,6 +368,12 @@ Set the dataset name once in the terminal; `build`, `train` and `select` all rea
 export KIT5_CARRY_RAW=spiderpi_carry_team1
 bash scripts/10_carry_pipeline.sh build
 ```
+
+> [!NOTE]
+> Expected result: one line per episode (`{'episode': 0, ..., 'kept': ..., 'cut': ...}`), then
+> `.../spiderpi_carry_team1_intent: N episodes, M frames (validated)`,
+> `..._intent_nogaitstate: observation.state ['gait.vx', 'gait.vy', 'gait.wz'] = 0 in M frames` and
+> `Next: KIT5_CARRY_RAW=spiderpi_carry_team1 bash scripts/10_carry_pipeline.sh train`.
 
 Result: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), made by two tools:
 
@@ -290,6 +387,11 @@ Result: `data/spiderpi_carry_team1_intent_nogaitstate` (LeRobot v3.0), made by t
 ```bash
 bash scripts/10_carry_pipeline.sh train --steps=40000 --policy.device=cuda
 ```
+
+> [!NOTE]
+> Expected result: `Train/eval split: ... train, ... eval`, a progress bar to the last step, `End of training`,
+> `Training snapshot verified`, then
+> `Checkpoint: .../outputs/train/act_spiderpi_carry_<date>_<time>/checkpoints/last/pretrained_model ...`.
 
 `KIT5_CARRY_RAW` must still be set. Both flags are the project defaults, written out so they are easy to change on the command line: `--steps=10000` for a quick trial run, `--policy.device=cpu` on a PC without an NVIDIA GPU (much slower). Other `lerobot-train` flags are passed on too, e.g. `--batch_size=4` if the GPU runs out of memory.
 
@@ -311,6 +413,11 @@ In a new terminal, activate the environment, `cd kit5_walk_act` and set `KIT5_CA
 bash scripts/10_carry_pipeline.sh select
 ```
 
+> [!NOTE]
+> Expected result: `Checkpoint <step>, validation episode <n>: scored` lines, then
+> `Selection: .../evidence/07_offline/<run>_select/selection.json (now the default of 11_carry_eval.sh)` and
+> `Robot: bash scripts/11_carry_eval.sh verify, then bash scripts/11_carry_eval.sh demo`.
+
 This scores the latest run (PC without a GPU: prefix `KIT5_SELECT_DEVICE=cpu`). Every checkpoint is scored on the validation episodes with 6 inference modes: `te` (temporal ensembling), `chunk1`, `chunk5`, `chunk10`, `chunk20` (action queues of that length) and `tegrasp5` (temporal ensembling for the grasp, then a 5-step queue). Gates: grasp pose, gripper-close timing, walking direction, no unsafe command.
 
 Results go to `evidence/07_offline/<run>_select/`, e.g. `carry_20261129_1430_select/` (`ranking.csv`, `selection.json` with the checkpoint's sha256). The latest selection becomes the default of `11_carry_eval.sh`: it picks the checkpoint, while the robot always runs `tegrasp5` (section 11). Read `ranking.csv` before running the robot; if no checkpoint passes the gates, check the dataset, calibration and training.
@@ -323,11 +430,21 @@ Set up the track as for recording. Check the checkpoint and HOME (the robot does
 bash scripts/11_carry_eval.sh verify
 ```
 
+> [!NOTE]
+> Expected result: `Selection: evidence/07_offline/<run>_select/selection.json` and
+> `Checkpoint <run> / <step>, offline mode <mode>.` with no Traceback. A setup-contract error means the
+> calibration, HOME or `SETUP_ID` differ from the ones the model was trained with (section 14).
+
 Run a demo session, e.g. 10 trials:
 
 ```bash
 bash scripts/11_carry_eval.sh demo --10
 ```
+
+> [!NOTE]
+> Expected result: `SpiderPi Pro · Carry task demo`, `TRIAL 01 / 10   DEMO`, `▶ START ...`, `■ STOP ...`,
+> the two questions, `→ D01  TRUE   green   26.5 s   Running total: 1/1`, and at the end `SUMMARY`, `Total: ...`
+> and `Saved: evidence/06_eval/demo_<date>_<time>`.
 
 - `demo` without a number is 1 trial; `demo --5` is 5 trials. `demo --dry` rehearses the screen and questions with a short timer, without the robot.
 - Each trial opens with `TRIAL 01 / 10   DEMO`. Put the robot on the start line and a red or green block in the centre of the cell, then press Enter (q = end the session): the screen shows `▶ START` with the date and time, a running timer, then `■ STOP`. Hold B for 0.5 s to stop the robot; that trial counts as a failure.
