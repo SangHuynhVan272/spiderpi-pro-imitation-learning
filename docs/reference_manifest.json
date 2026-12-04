@@ -140,7 +140,8 @@
     "kit5_arm_act/scripts/00_rest_robot.sh": {
       "reference_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
       "base_commit_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
-      "shipped_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c"
+      "shipped_sha256": "51e69fc89cf5587ed8e5a2acdf74b151ca8b01acf085cdcb521ffaf072c1d3af",
+      "adaptation": "English operator prompts and messages (public release 83e3944); rest/wake logic unchanged."
     },
     "kit5_arm_act/scripts/00_setup_pc.sh": {
       "reference_sha256": "c69aa4038b21abb1bb76bf0f5bee2ea1fc3042e368ce67da30dd6f2bbffba0c7",
@@ -340,7 +341,8 @@
     "kit5_walk_act/scripts/00_rest.sh": {
       "reference_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de",
       "base_commit_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de",
-      "shipped_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de"
+      "shipped_sha256": "465e39574de8fae08974aa6353e9eb9161d4fd2b4ec58444be92c4670a563d3b",
+      "adaptation": "English operator prompts and messages (public release 83e3944); rest/wake logic unchanged."
     },
     "kit5_walk_act/scripts/01_deploy_pi.sh": {
       "reference_sha256": "16cb3beec873de4e77021569db4fef298a0925f5aea2471013f45a2e86d6e674",

@@ -12,9 +12,9 @@ if pgrep -u "$(id -u)" -f '[l]erobot_teleoperator_spiderpi.record' >/dev/null; t
   echo 'Recorder still running: hold B 0.5 s, wait for the shell prompt, then retry.' >&2; exit 1
 fi
 if [[ "$MODE" == rest ]]; then
-  read -r -p 'Ke/do THAN va CANH TAY; chan se mem. Enter khi da do an toan: ' _
+  read -r -p 'Support the BODY and the ARM; the legs will go limp. Enter when supported: ' _
 else
-  read -r -p 'Do THAN va CANH TAY, de trong vung chan; robot se ve tu the chan hang. Enter khi san sang: ' _
+  read -r -p 'Support the BODY and the ARM, clear space around the legs; the robot returns to the vendor stance. Enter when ready: ' _
 fi
 if host_running; then bash "$KIT_DIR/scripts/04_start_host.sh" --stop; fi
 if [[ "$MODE" == rest ]]; then
@@ -29,8 +29,8 @@ ssh "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON rest_robot.py $MODE --supported --sdk
 if [[ "$MODE" == wake ]]; then
   ssh "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON vendor_mode.py resume-kitpad --pause-reason rest"  # marker only: kit5-pad stays off
   kitpad_resume
-  echo 'Da bat luc 23 servo, boot pad walk chay lai. Dat robot ve diem xuat phat roi: bash scripts/06_record.sh SO_LUOT'
+  echo 'All 23 servos have torque again and the walk boot pad runs. Put the robot on the start line, then: KIT5_TASK=carry bash scripts/06_record.sh N'
 else
-  echo 'Da TAT luc 23 servo; boot pad dang tam dung. Co the ha than/tay len mat do de nghi.'
-  echo 'Tiep tuc: bash scripts/00_rest.sh wake'
+  echo 'Torque is OFF on all 23 servos; the boot pad is paused. You can lower the body and arm onto a support to rest.'
+  echo 'Continue: bash scripts/00_rest.sh wake'
 fi

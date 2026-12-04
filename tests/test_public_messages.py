@@ -69,3 +69,12 @@ def test_setup_hints_point_at_the_next_readme_step():
     assert 'Next: bash kit5_arm_act/scripts/03_home.sh --default' in (ROOT/'kit5_arm_act/scripts/03_calibrate.sh').read_text()
     find_pi = (ROOT/'kit5_arm_act/scripts/00_find_pi.sh').read_text()
     assert 'fine, using the given address $GIVEN (Wi-Fi)' in find_pi
+
+
+def test_rest_and_wake_prompts_are_english():
+    vietnamese = re.compile(r'[ĂăÂâĐđÊêÔôƠơƯưạ-ỹáàảãéèẻẽíìỉĩóòỏõúùủũýỳỷỹ]|\b(Ke/do|Tiep tuc|Da TAT|Da bat|Enter khi)\b')
+    for name in ('kit5_walk_act/scripts/00_rest.sh', 'kit5_arm_act/scripts/00_rest_robot.sh'):
+        text = (ROOT/name).read_text()
+        assert 'Support the BODY and the ARM' in text, name
+        operator_lines = [l for l in text.splitlines() if re.search(r"\b(echo|read)\b", l)]
+        assert not [l for l in operator_lines if vietnamese.search(l)], name
