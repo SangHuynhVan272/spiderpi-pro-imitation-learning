@@ -21,7 +21,9 @@ mac="${PI_MAC,,}"
 
 echo "== PC network =="
 USB_IFS=$(ip -br link | awk '$1 ~ /^enx/ {print $1}')
-if [[ -z "$USB_IFS" ]]; then
+if [[ -z "$USB_IFS" && -n "$GIVEN" ]]; then
+  echo "No USB Ethernet adapter (enx...): fine, using the given address $GIVEN (Wi-Fi)."
+elif [[ -z "$USB_IFS" ]]; then
   echo "No USB Ethernet adapter (enx...) on this PC. Plug the USB Ethernet cable/adapter, or pass the Pi's Wi-Fi IP."
 fi
 for ifc in $USB_IFS; do

@@ -134,8 +134,8 @@
     "kit5_arm_act/scripts/00_find_pi.sh": {
       "reference_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
       "base_commit_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
-      "shipped_sha256": "81d5ceb8b39d5b024cfae135c5fef1060633bb55dd632fa71841e91863e58a93",
-      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check."
+      "shipped_sha256": "4b50fa2d6a611b6b65d60a3c66f582cca7ff0842f249173279ba7b8bb2a3bfb0",
+      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check; with an explicit Wi-Fi address, no request to plug a cable."
     },
     "kit5_arm_act/scripts/00_rest_robot.sh": {
       "reference_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
@@ -173,8 +173,8 @@
     "kit5_arm_act/scripts/03_calibrate.sh": {
       "reference_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
       "base_commit_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
-      "shipped_sha256": "17776221f2990a38b5b1115490df66d71ccc340e800728d33b0844fb027dcb24",
-      "adaptation": "Write calibration only in the private Pi runtime; fail at once when the fixed HOME lies outside the measured ranges."
+      "shipped_sha256": "776bf53feb7e1a3a68a183ba106dd81bd5ebde84edd2f6c9d8ebe673b40667c6",
+      "adaptation": "Write calibration only in the private Pi runtime; fail at once when the fixed HOME lies outside the measured ranges; Next points to 03_home.sh --default."
     },
     "kit5_arm_act/scripts/03_home.sh": {
       "reference_sha256": "37fded896b7426d536c512aedb4742f2bcd5a86a5441b4302d44a9b7a6202bb1",
@@ -246,8 +246,8 @@
     "kit5_arm_act/tools/capture_doctor.py": {
       "reference_sha256": "9d2b73f2d5958e45c13a9f48cd20ed72cc6da59c9f588f8642e062f317bc2e89",
       "base_commit_sha256": "9d2b73f2d5958e45c13a9f48cd20ed72cc6da59c9f588f8642e062f317bc2e89",
-      "shipped_sha256": "b3ec1b6d2715f190e244fc36b549f40ba53d2c7fde888114ba64bddf95b8b9b0",
-      "adaptation": "Readable PASS/TODO/FAIL readiness summary with JSON option and explicit unchecked hardware."
+      "shipped_sha256": "d2e5c094a9bae556fa4ace46f3974291f39632f73e90aed38d46428d4c00d857",
+      "adaptation": "Readable PASS/TODO/FAIL readiness summary with JSON option and explicit unchecked hardware; next line explains that TODO is expected before the robot steps; FAIL asks for a fix."
     },
     "kit5_arm_act/tools/dataset_report.py": {
       "reference_sha256": "0db162f46cff7d46ef376e24cf54075423273a9e56dd3a7f1155d18972143ebe",
@@ -362,8 +362,8 @@
     "kit5_walk_act/scripts/06_record.sh": {
       "reference_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
       "base_commit_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
-      "shipped_sha256": "50e7e939a2ca2ab70f3ad4071d443d6e16245d9168df135dc1cbd18c29b98b2f",
-      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures."
+      "shipped_sha256": "3a5fdc1a9446f61ff0511d1b0eef79946d1b4eca06540bbc4656caa421cd6e17",
+      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures; public paths/messages; live viewer off without a desktop (KIT5_DISPLAY_DATA); after a failed session show only this session's host log with a servo-bus or network hint; explain an unresolved KIT5_CAPTURE_ERROR.json."
     },
     "kit5_walk_act/scripts/08_train.sh": {
       "reference_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6",
@@ -413,7 +413,8 @@
     "kit5_walk_act/scripts/plan.sh": {
       "reference_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753",
       "base_commit_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753",
-      "shipped_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753"
+      "shipped_sha256": "af9410ecfd38a5341ea74489062852b895dea76b71541eb724a7bf8c4459fe3c",
+      "adaptation": "English plan listing (public release 83e3944); logic unchanged."
     },
     "kit5_walk_act/scripts/_common.sh": {
       "reference_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
@@ -873,8 +874,8 @@
     "kit5_walk_act/eval/recording_plan_carry.csv": {
       "reference_sha256": null,
       "base_commit_sha256": null,
-      "shipped_sha256": "f0b27677fcdf8fd9c79ee65c33b867de1656e1007d1d20afe5ab80672c7c02a8",
-      "adaptation": "Publish the reference 50-row v4 plan under the public default name; LF line endings."
+      "shipped_sha256": "2272b3731313c9633b6e188fac0f89adbae170708701efd4459cd7c9df82a89f",
+      "adaptation": "Publish the reference 50-row v4 plan under the public default name; LF line endings; reference 50-row plan with English prompts and colour/offset words; episode order, colours and poses unchanged."
     },
     "kit5_walk_act/scripts/10_carry_pipeline.sh": {
       "reference_sha256": null,

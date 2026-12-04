@@ -1,4 +1,5 @@
 """Recorder cleanup regression without real hardware."""
+import os
 import subprocess
 import sys
 import time
@@ -47,15 +48,42 @@ def test_recording_reports_original_failure_and_failed_pad_resume(tmp_path):
     scripts.mkdir()
     logs = tmp_path / 'logs'
     logs.mkdir()
-    (logs / 'sample_host.log').write_text('ConnectionError: Position feedback missing from servos 21-25\n')
+    mark = logs / '.record_session_start'
+    mark.write_text('')
+    os.utime(mark, (time.time() - 60, time.time() - 60))  # the session started before its host log was copied
+    (logs / 'sample_host.log').write_text('ConnectionError: Position feedback incomplete for 10 scans; stopping\n')
     (scripts / '04_start_host.sh').write_text('exit 1\n')
     script = tmp_path / 'failure.sh'
-    script.write_text('set -euo pipefail\nKIT_DIR="$1"\n' + helper + '\ntrap cleanup_recording EXIT\nexit 7\n')
+    script.write_text('set -euo pipefail\nKIT_DIR="$1"\nSESSION_MARK="$KIT_DIR/logs/.record_session_start"\n' + helper
+                      + '\ntrap cleanup_recording EXIT\nexit 7\n')
     result = subprocess.run(['bash', str(script), str(tmp_path)], capture_output=True, text=True)
     assert result.returncode == 7
     assert '[FAIL] Recording exited with code 7' in result.stderr
     assert 'boot-pad resume failed' in result.stderr
-    assert 'Position feedback missing' in result.stderr
+    assert 'Position feedback incomplete' in result.stderr
+    assert 'arm servos stopped answering' in result.stderr
+
+
+def test_failed_recording_never_shows_an_older_session_log(tmp_path):
+    # 04/12/2026: the Pi was unreachable, nothing was copied, and the newest log was from the previous session.
+    source = (ROOT / 'kit5_walk_act/scripts/06_record.sh').read_text()
+    helper = source[source.index('cleanup_recording() {'):source.index('trap cleanup_recording EXIT')]
+    (tmp_path / 'scripts').mkdir()
+    logs = tmp_path / 'logs'
+    logs.mkdir()
+    old = logs / 'previous_host.log'
+    old.write_text('INFO Interrupted (previous session)\n')
+    os.utime(old, (time.time() - 60, time.time() - 60))
+    (logs / '.record_session_start').write_text('')
+    (tmp_path / 'scripts/04_start_host.sh').write_text('exit 1\n')
+    script = tmp_path / 'failure.sh'
+    script.write_text('set -euo pipefail\nKIT_DIR="$1"\nSESSION_MARK="$KIT_DIR/logs/.record_session_start"\n' + helper
+                      + '\ntrap cleanup_recording EXIT\nexit 1\n')
+    result = subprocess.run(['bash', str(script), str(tmp_path)], capture_output=True, text=True)
+    assert result.returncode == 1
+    assert 'previous session' not in result.stderr
+    assert 'The Pi could not be reached' in result.stderr
+    assert not (logs / '.record_session_start').exists()
 
 
 def test_first_start_rotation_is_quiet_and_keeps_twenty_archives_in_clone_only(tmp_path):

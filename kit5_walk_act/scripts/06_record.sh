@@ -10,7 +10,7 @@
 #   B: stop and discard unfinished attempt. Saved episodes remain. Terminal PC shows each transition.
 #   READY idle > READY_IDLE_REST_S: arm to the rest pose (RESTING); first motion -> HOME, 1 s, beep, record.
 #   THERMAL_MODE=off (default): no KIT5 thermal gates/cooling. The legacy COOLING flow is guard-only.
-# Carry task (KIT5_TASK=carry, carry.env, RECORD_CARRY.vi.md): each episode opens in ARM mode; grasp (sticks + R2),
+# Carry task (KIT5_TASK=carry, carry.env, docs/CARRY_GUIDE.md): each episode opens in ARM mode; grasp (sticks + R2),
 #   START = arm HOME keeping the gripper, then LEGS automatically (1 beep, recorded); D-pad walk; R1 = open; SELECT.
 # Usage: bash scripts/06_record.sh [NUM_EPISODES]        (carry: KIT5_TASK=carry bash scripts/06_record.sh [N])
 #   The first run creates data/<DATASET_NAME>; later runs append (--resume) to the same dataset.
@@ -20,7 +20,7 @@ if pgrep -u "$(id -u)" -f '[l]erobot_teleoperator_spiderpi.record' >/dev/null; t
   echo 'Another recording is already running (other terminal tab?). Use that one, or stop it with B first.' >&2; exit 1
 fi
 if [[ "$TASK_FLOW" == carry && "$DATASET_NAME" == spiderpi_walk* ]]; then
-  echo "Carry recording must not go into the walk dataset $DATASET_NAME (carry.env: spiderpi_carry_v1)." >&2; exit 1
+  echo "Carry recording must not go into the walk dataset $DATASET_NAME (use spiderpi_carry_<name>)." >&2; exit 1
 fi
 if [[ "$TASK_FLOW" != carry && "$DATASET_NAME" == spiderpi_carry* ]]; then
   echo "Dataset $DATASET_NAME is a carry dataset: run with KIT5_TASK=carry." >&2; exit 1
@@ -29,6 +29,21 @@ echo "Task: $KIT5_TASK ($TASK_FLOW flow) -> dataset $DATASET_NAME; task string: 
 NUM="${1:-$EPISODES_PER_SESSION}"
 [[ "$NUM" =~ ^[1-9][0-9]*$ ]] || { echo 'Episode count must be a positive integer.' >&2; exit 1; }
 prepare_expected_setup
+# A session that stopped with an error leaves KIT5_CAPTURE_ERROR.json; say what to do instead of only refusing.
+if [[ -f "$DATASET_ROOT/KIT5_CAPTURE_ERROR.json" ]]; then
+  saved=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["total_episodes"])' "$DATASET_ROOT/meta/info.json" \
+    2>/dev/null || echo 0)
+  echo "[FAIL] The last session into $DATASET_NAME stopped with an error ($DATASET_ROOT/KIT5_CAPTURE_ERROR.json):" >&2
+  cat "$DATASET_ROOT/KIT5_CAPTURE_ERROR.json" >&2; echo >&2
+  if [[ "$saved" == 0 ]]; then
+    echo "No episode was saved in it. Fix the cause (README section 14), then delete the folder and record again:" >&2
+    echo "  rm -rf \"$DATASET_ROOT\"" >&2
+  else
+    echo "Episodes 0-$(( saved - 1 )) were saved before the error; the episode in progress was not." >&2
+    echo "Check them (section 7), then remove KIT5_CAPTURE_ERROR.json to continue, or record under a new name." >&2
+  fi
+  exit 1
+fi
 "$PY" -m lerobot_robot_spiderpi.setup_contract check-dataset "$DATASET_ROOT" --expected "$EXPECTED_SETUP_FILE"
 
 RESUME=()
@@ -47,18 +62,33 @@ if host_running && ssh "$PI_HOST" "grep -q 'Servo writes: changed joints only' $
   bash "$KIT_DIR/scripts/04_start_host.sh" --stop
 fi
 # Install cleanup before starting the host: a startup error can also leave the boot pad paused.
+mkdir -p "$KIT_DIR/logs"
+SESSION_MARK="$KIT_DIR/logs/.record_session_start"; touch "$SESSION_MARK"  # logs newer than this belong to this session
 cleanup_recording() {
-  local rc=$? host_log
+  local rc=$? host_log stop_ok=1
   trap - EXIT
   if (( rc != 0 )); then echo "[FAIL] Recording exited with code $rc. Inspect recorder and Pi host logs below." >&2; fi
   if ! bash "$KIT_DIR/scripts/04_start_host.sh" --stop; then
+    stop_ok=0
     echo '[FAIL] Host cleanup or boot-pad resume failed. Check 02_boot_pad.sh --status before using the pad.' >&2
     (( rc != 0 )) || rc=1
   fi
   if (( rc != 0 )); then
-    host_log=$(ls -1t "$KIT_DIR"/logs/*_host.log 2>/dev/null | head -n 1) || host_log=''
-    if [[ -n "$host_log" ]]; then echo "Pi host log: $host_log" >&2; tail -n 25 "$host_log" >&2; fi
+    # Only this session's copy: an older log would point at the wrong cause.
+    host_log=$(find "$KIT_DIR/logs" -maxdepth 1 -name '*_host.log' -newer "$SESSION_MARK" -printf '%T@ %p\n' 2>/dev/null |
+      sort -rn | head -n 1 | cut -d ' ' -f 2-) || host_log=''
+    if [[ -n "$host_log" ]]; then
+      echo "Pi host log: $host_log" >&2; tail -n 25 "$host_log" >&2
+      if grep -qE 'Position feedback incomplete|No position feedback' "$host_log"; then
+        echo '[HINT] The Pi host stopped because the arm servos stopped answering (servo bus or power), not the network.' >&2
+        echo '       Power the robot off and on, charge the battery, run 02_kit_check.sh, then record again (README section 14).' >&2
+      fi
+    elif (( ! stop_ok )); then
+      echo '[HINT] The Pi could not be reached, so its host log was not copied: the PC lost the network link.' >&2
+      echo '       Check the Wi-Fi/cable (nmcli con up HW-54001210, 00_find_pi.sh), then 04_start_host.sh --stop (README section 14).' >&2
+    fi
   fi
+  rm -f "$SESSION_MARK"
   exit "$rc"
 }
 trap cleanup_recording EXIT
@@ -74,8 +104,14 @@ else
 fi
 bash "$KIT_DIR/scripts/plan.sh" "$FIRST" "$NUM"   # block cell and start pose per episode
 [[ "$EPISODE_TIME_S" != 0 ]] || echo 'No per-episode time limit. SELECT saves; X discards; START = arm HOME; hold B 0.5 s to stop.'
+# Rerun live viewer only with a desktop display: without one (SSH session) the viewer fails and logging blocks the
+# recorder, so the pad seems dead (found 30/11/2026). KIT5_DISPLAY_DATA=false turns it off anyway (less PC load).
+DISPLAY_DATA="${KIT5_DISPLAY_DATA:-true}"
+if [[ "$DISPLAY_DATA" == true && -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  DISPLAY_DATA=false; echo 'No desktop display (SSH session?): live viewer off; the robot and recording work as usual.'
+fi
 # PC encodes in background during capture; finishing queues/video/data/metadata can still take time at save.
-logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data=true \
+logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data="$DISPLAY_DATA" \
   --setup_contract_file="$EXPECTED_SETUP_FILE" \
   --status_path="$KIT_DIR/outputs/recording_state.json" --home_tolerance_pulses="${HOME_TOLERANCE_PULSES:-20}" \
   --auto_start="${AUTO_START:-true}" --ready_idle_rest_s="${READY_IDLE_REST_S:-15}" --rest_pose="${REST_POSE:-home}" \

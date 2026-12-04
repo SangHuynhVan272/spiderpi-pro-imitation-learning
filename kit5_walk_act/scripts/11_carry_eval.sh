@@ -127,10 +127,13 @@ case "$mode" in
       echo "Session: $(basename "$session")$([[ $dry == 0 ]] || echo '  (dry run, no robot)')"
       echo "Trials planned: $trials"
       export KIT5_EVAL_QUICK=1 KIT5_EVAL_NO_SUMMARY=1 KIT5_DEMO_TOTAL="$trials"
+      # The robot trial screen comes from 09_eval_walk.sh (reference _video_ui.sh), which numbers trials with
+      # KIT5_VIDEO_*; without them every banner read "TRIAL 01 / 01".
+      export KIT5_VIDEO_TOTAL="$trials" KIT5_VIDEO_GROUP=demo
       export KIT5_EVAL_LAYOUTS="$layouts" KIT5_WALK_TRIALS_CSV="$log" KIT5_EVAL_DIR="$session"
       for ((i = 1; i <= trials; i++)); do
         id="$(printf 'D%02d' "$i")"
-        export KIT5_DEMO_INDEX="$i"
+        export KIT5_DEMO_INDEX="$i" KIT5_VIDEO_INDEX="$i"
         if [[ "$dry" == 1 ]]; then  # rehearsal: same screen and questions, a short timer instead of the robot
           du_banner
           if du_wait_start; then

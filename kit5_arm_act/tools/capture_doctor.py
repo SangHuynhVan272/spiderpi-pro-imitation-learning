@@ -21,8 +21,13 @@ def summary(report):
     tag = 'PASS' if home['valid'] else 'FAIL' if home.get('exists') and home.get('error') else 'TODO'
     lines.append(f'[{tag}] HOME: ' + ('measured and verified' if home['valid'] else 'run step 3: 03_home.sh --default'))
     lines.append('[NOT CHECKED] Real camera, servo feedback and gamepad: check on the robot before recording.')
-    lines.append('Next: ' + ('run the manual pad/gait check, then the pilot recording.'
-                              if report['ready_for_hardware_teleop'] else 'complete the FAIL/TODO items above.'))
+    if report['ready_for_hardware_teleop']:
+        lines.append('Next: run the manual pad/gait check, then the pilot recording.')
+    elif any(line.startswith('[FAIL]') for line in lines):
+        lines.append('Next: fix the FAIL items above, then run 00_doctor.sh again.')
+    else:  # fresh install: only the robot steps are left, which is expected at this point
+        lines.append('Next: the PC is ready. TODO is normal before the robot steps: connect the Pi (README section 2), '
+                     'then calibration and HOME (section 3) turn these lines into PASS.')
     return '\n'.join(lines)
 
 
