@@ -4,13 +4,13 @@
 LeRobot 0.6.2 (`--dataset.eval_split`) holds out the LAST ceil(n * eval_split) episodes of each task, in the
 order of `--dataset.episodes` (recording order by default), and does not save which ones. This tool:
   * computes that split and writes it to a CSV (episode, split, length);
-  * with --hold-out, keeps a chosen validation set (e.g. an earlier run's) by putting those episodes last in
-    `--dataset.episodes` and picking eval_split so LeRobot holds out exactly them. Needed when correction
+  * with --hold-out, keeps a chosen validation set (e.g. the v1 one) by putting those episodes last in
+    `--dataset.episodes` and picking eval_split so LeRobot holds out exactly them. Needed for v2: correction
     episodes are recorded last and would otherwise become validation instead of training data.
 
-    split_report.py data/spiderpi_pick_place --eval-split 0.2 --csv evidence/04_dataset/split_act_spiderpi_run1.csv
-    split_report.py data/spiderpi_pick_place --hold-out evidence/04_dataset/split_act_spiderpi_run1.csv \
-        --csv evidence/04_dataset/split_act_spiderpi_run2.csv --bash
+    split_report.py data/spiderpi_pick_place --eval-split 0.2 --csv evidence/04_dataset/split_act_spiderpi_v1.csv
+    split_report.py data/spiderpi_pick_place --hold-out evidence/04_dataset/split_act_spiderpi_v1.csv \
+        --csv evidence/04_dataset/split_act_spiderpi_v2.csv --bash
 
 --exclude 2,7 leaves failed episodes out of training and validation (they stay in the dataset and are listed
 as "excluded" in the CSV); the kept episodes go to LeRobot through `--dataset.episodes`.

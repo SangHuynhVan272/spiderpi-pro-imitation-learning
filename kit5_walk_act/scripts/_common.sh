@@ -1,17 +1,22 @@
-# KIT5 walk/carry task: copy of kit5_arm_act/scripts/_common.sh. Reads the arm task's config.env and calibration from
-# ../kit5_arm_act (read only), then walk.env overrides (Pi folder, dataset, gait). Uses this checkout's plugins.
+# KIT5 walk task: copy of kit5_arm_act/scripts/_common.sh. Reads the arm task's config.env and calibration from the
+# main checkout (read only), then walk.env overrides (Pi folder, dataset, gait). Uses this worktree's plugins.
 set -euo pipefail
 
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="$(cd "$KIT_DIR/.." && pwd)"
 PLUGINS_DIR="$REPO_DIR/plugins"
 MAIN_KIT_DIR="${KIT5_MAIN_KIT_DIR:-$REPO_DIR/kit5_arm_act}"
+[[ "$MAIN_KIT_DIR" == "$REPO_DIR/kit5_arm_act" ]] || {
+  echo 'Clone scripts require the arm config/calibration inside this clone.' >&2; exit 2;
+}
 
 [[ -f "$MAIN_KIT_DIR/config.env" ]] || { echo "Missing $MAIN_KIT_DIR/config.env (arm task config)." >&2; exit 1; }
 # shellcheck disable=SC1091
 source "$MAIN_KIT_DIR/config.env"
 # shellcheck disable=SC1091
 source "$KIT_DIR/walk.env"
+source "$REPO_DIR/tools/pi_test_target.sh"
+require_pi_test_target kit5walk_clone
 # Carry task (20/11): KIT5_TASK=carry adds carry.env on top (own dataset, task string, pad flow, policy).
 KIT5_TASK="${KIT5_TASK:-walk}"
 case "$KIT5_TASK" in
@@ -22,8 +27,8 @@ case "$KIT5_TASK" in
 esac
 KIT_TASK="${KIT_TASK:-walk}"
 TASK_FLOW="${TASK_FLOW:-walk}"
-RECORDING_PLAN="${RECORDING_PLAN:-eval/recording_plan_walk.csv}"
-# Always use this checkout's plugins, also when another copy is installed in the venv.
+RECORDING_PLAN="${RECORDING_PLAN:-eval/recording_plan_walk_v1.csv}"
+# The plugins are installed (editable) from the main checkout; the walk code lives in this worktree.
 export PYTHONPATH="$PLUGINS_DIR/lerobot_robot_spiderpi:$PLUGINS_DIR/lerobot_teleoperator_spiderpi${PYTHONPATH:+:$PYTHONPATH}"
 # One-off runs without editing config.env, e.g. a short pipeline check:
 #   KIT5_POLICY_NAME=act_spiderpi_smoke KIT5_TRAIN_STEPS=2000 bash scripts/08_train.sh local
@@ -33,9 +38,15 @@ TRAIN_STEPS="${KIT5_TRAIN_STEPS:-$TRAIN_STEPS}"
 #   KIT5_DATASET_NAME=spiderpi_pilot_20261115 bash scripts/06_record.sh 5   (same variable for 07_dataset.sh)
 DATASET_NAME="${KIT5_DATASET_NAME:-$DATASET_NAME}"
 case "$TASK_FLOW:$DATASET_NAME" in
-  carry:spiderpi_carry_*)  # carry gait, measured on the course robot: stride 51 mm, -2.5 deg drift trim after
-    # forward steps 2, 5, 8; recording, eval and the setup contract all use these (docs/CARRY_GUIDE.md).
-    RECORDING_PLAN="eval/recording_plan_carry.csv"
+  carry:spiderpi_carry_v2) RECORDING_PLAN="eval/recording_plan_carry_v2.csv" ;;
+  carry:spiderpi_carry_v2_pilot) RECORDING_PLAN="eval/recording_plan_carry_v2_pilot.csv" ;;
+  carry:spiderpi_carry_v3_pilotA) RECORDING_PLAN="eval/recording_plan_carry_v3_pilotA.csv" ;;  # 22/11 grasp style test
+  carry:spiderpi_carry_v3_pilotB) RECORDING_PLAN="eval/recording_plan_carry_v3_pilotB.csv" ;;
+  carry:spiderpi_carry_v3A) RECORDING_PLAN="eval/recording_plan_carry_v3A.csv" ;;  # 24/11: straight block, grasp style A (as F)
+  carry:spiderpi_carry_steptest*) RECORDING_PLAN="eval/recording_plan_carry_steptest.csv" ;;  # 24/11: pad step calibration, not for training
+  carry:spiderpi_carry_v4*)  # 24/11: v3A task with the calibrated gait (eval/THU_BU_LECH_20261124.vi.md): stride 51 mm,
+    # -2.5 deg drift trim after forward steps 2, 5, 8 (...); recording, eval and the setup contract all use these.
+    RECORDING_PLAN="eval/recording_plan_carry_v4.csv"
     GAIT_STRIDE_MM="${KIT5_GAIT_STRIDE_MM:-51}"; GAIT_FORWARD_TRIM_DEG="${KIT5_GAIT_FORWARD_TRIM_DEG:--2.5}"
     GAIT_FORWARD_TRIM_EVERY="${KIT5_GAIT_FORWARD_TRIM_EVERY:-3}"; GAIT_FORWARD_TRIM_FIRST="${KIT5_GAIT_FORWARD_TRIM_FIRST:-2}" ;;
 esac
@@ -64,7 +75,7 @@ ROBOT_FLAGS=(
   --robot.gait=true
 )
 # Evaluation only: allow older host frames before the client stops the run (default 0.5 s). Set per run, e.g.
-# KIT5_MAX_OBS_AGE_S=1.5 (22/11: two runs ended on 0.6 / 1.1 s old frames, USB dock unstable).
+# KIT5_MAX_OBS_AGE_S=1.5 (carry v2 eval 22/11: two runs ended on 0.6 / 1.1 s old frames, USB dock unstable).
 if [[ -n "${KIT5_MAX_OBS_AGE_S:-}" ]]; then ROBOT_FLAGS+=(--robot.max_observation_age_s="$KIT5_MAX_OBS_AGE_S"); fi
 # Same values on the host (--gait-*) and in the setup contract.
 GAIT_FLAGS=(--gait-stride-mm "$GAIT_STRIDE_MM" --gait-side-mm "$GAIT_SIDE_MM" --gait-turn-deg "$GAIT_TURN_DEG"
@@ -107,17 +118,17 @@ stamp() { date +%Y%m%d_%H%M%S; }
 HOST_LOG="~/$PI_DIR/host.log"
 require_measured_setup() {
   [[ -f "$CALIB_FILE" ]] || { echo "Missing $CALIB_FILE; run 03_calibrate.sh first." >&2; return 1; }
-  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run kit5_arm_act/scripts/03_home.sh --default to save the measured HOME on Pi and PC.' >&2; return 1; }
+  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run 03_home.sh --set (or --capture) to save measured HOME on Pi and PC.' >&2; return 1; }
   "$PY" - "$CALIB_FILE" "$HOME_FILE" "$HOME_PULSES" <<'PY'
 import json,sys
 from lerobot_robot_spiderpi.home import JOINTS,validate_home
 from lerobot_robot_spiderpi.hardware import load_limits
 with open(sys.argv[2]) as stream: record=json.load(stream)
 if not record.get('operator_selected') or record.get('source')!='real_servo_feedback_operator_selected':
-    raise SystemExit('HOME has not been measured on the real robot. Run kit5_arm_act/scripts/03_home.sh --default.')
+    raise SystemExit('HOME has not been measured/selected on the real robot. Run 03_home.sh --set.')
 home=validate_home(record['home'],load_limits(sys.argv[1]))
 if ','.join(str(home[j]) for j in JOINTS)!=sys.argv[3]:
-    raise SystemExit('config.env and measured task_home.json differ. Run kit5_arm_act/scripts/03_home.sh --default again.')
+    raise SystemExit('config.env and measured task_home.json differ. Run 03_home.sh --capture to sync.')
 PY
 }
 prepare_expected_setup() {
@@ -125,7 +136,7 @@ prepare_expected_setup() {
   EXPECTED_SETUP_FILE="$KIT_DIR/outputs/current_setup_${ROBOT_ID}_${KIT_TASK}.json"  # walk / carry
   "$PY" -m lerobot_robot_spiderpi.setup_contract current --gait "${GAIT_FLAGS[@]}" \
     --home-file "$HOME_FILE" --calibration-file "$CALIB_FILE" \
-    --home "$HOME_PULSES" --verified "${HOME_VERIFIED:-false}" --setup-id "${SETUP_ID:-factory_stand}" \
+    --home "$HOME_PULSES" --verified "${HOME_VERIFIED:-false}" --setup-id "${SETUP_ID:-factory_stand_v1}" \
     --legs "${LEGS_MODE:-stand}" --camera "$CAMERA_INDEX" --fps "$FPS" --task "$TASK" \
     --thermal-mode "${THERMAL_MODE:-off}" --camera-fps "${CAMERA_FPS:-30}" \
     --move-time-s "${MOVE_TIME_S:-0.1}" --max-relative-target "${MAX_RELATIVE_TARGET:-40}" \
@@ -153,26 +164,21 @@ vendor_stopped() {
 # 28/11: on the Pi's own Wi-Fi hotspot the Pi has no Internet, so no NTP: after a reboot its clock was 6.6 h behind
 # (logs' obs_host_age_ms and Pi log times wrong; the 1.5 s frame guard is offset-safe). Set it from the PC when off > 2 s.
 sync_pi_clock() {
-  local pi pc
-  pi=$(ssh -o ConnectTimeout=3 -o BatchMode=yes "$PI_HOST" 'date +%s' 2>/dev/null) || return 0
-  [[ "$pi" =~ ^[0-9]+$ ]] || return 0
-  pc=$(date +%s)
-  (( pi - pc > 2 || pc - pi > 2 )) || return 0
-  if ssh -o ConnectTimeout=3 -o BatchMode=yes "$PI_HOST" "sudo -n date -u -s @$(date +%s) >/dev/null"; then
-    echo "Pi clock was off by $((pc - pi)) s (no NTP on the hotspot); set from the PC." >&2
-  else
-    echo "Pi clock is off by $((pc - pi)) s and sudo on the Pi needs a password: logs' Pi times will be wrong." >&2
-  fi
+  # Test sessions do not change the Pi system clock or other original system settings.
+  return 0
 }
-# 01/12: power saving on the PC's Wi-Fi card (USB rtw88 dongles stall in it) stopped recordings with "No action
-# acknowledgement from Pi". 'nmcli con modify ... powersave 2' only applies after reconnecting: check the live state.
 warn_wifi_powersave() {
   local dev ps con
   dev=$(ip route get "${PI_HOST#*@}" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
   [[ -n "$dev" && -d "/sys/class/net/$dev/wireless" ]] || return 0
-  ps=$("$(command -v iw || echo /usr/sbin/iw)" dev "$dev" get power_save 2>/dev/null | awk '{print $NF}')
-  [[ "$ps" == on ]] || return 0
-  con=$(nmcli -g GENERAL.CONNECTION dev show "$dev" 2>/dev/null)
+  # Keep this optional diagnostic from aborting deploy/host startup under set -euo pipefail.
+  ps=$("$(command -v iw || echo /usr/sbin/iw)" dev "$dev" get power_save 2>/dev/null | awk '{print $NF}') || ps=unknown
+  case "$ps" in
+    off) return 0 ;;
+    on) ;;
+    *) echo "WARNING: Wi-Fi power saving on $dev could not be checked; continuing. If 'iw' is missing, install it with: sudo apt install iw" >&2; return 0 ;;
+  esac
+  con=$(nmcli -g GENERAL.CONNECTION dev show "$dev" 2>/dev/null) || con="$dev"
   echo "WARNING: Wi-Fi power saving is ON on $dev ($con); the link can stall and stop the session. Fix, then retry:" >&2
   echo "  nmcli con modify \"$con\" 802-11-wireless.powersave 2 && nmcli con up \"$con\"" >&2
 }
@@ -194,12 +200,12 @@ kitpad_pause() {
   ssh "${tty[@]}" "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON walk_boot.py pause"
 }
 kitpad_resume() {
-  if host_running; then echo 'Walk host still running: boot pad stays paused.' >&2; return 0; fi
+  if host_running; then echo '[FAIL] Walk host still running: boot pad stays paused.' >&2; return 1; fi
   local tty=(); [[ -t 0 ]] && tty=(-t)
-  ssh "${tty[@]}" "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON walk_boot.py resume" || true
+  ssh "${tty[@]}" "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON walk_boot.py resume"
 }
 host_command() {
-  local cal="~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/$ROBOT_ID.json"
+  local cal="~/$PI_DIR/calibration/$ROBOT_ID.json"
   local thermal_mode="${THERMAL_MODE:-off}" heat_flags=""
   case "$thermal_mode" in
     off|monitor) ;;
@@ -217,7 +223,7 @@ host_command() {
     "--rest-pose ${REST_POSE:-home} --grip-squeeze ${GRIP_SQUEEZE:-25} --legs ${LEGS_MODE:-stand} ${GAIT_FLAGS[*]} ${HOST_EXTRA:-}"
 }
 # "[l]erobot" so the pattern does not match the remote shell that carries this very command line.
-HOST_PATTERN='[l]erobot_robot_spiderpi.host|[p]ad_kit5.py|[p]ad_walk.py|[p]ad_test_kit5.py|[p]ad_xyz_kit5.py|[s]etup_home.py'
+HOST_PATTERN="^$PI_PYTHON (.*lerobot_robot_spiderpi[.]host|pad_walk[.]py|setup_home[.]py)"
 host_running() { ssh "$PI_HOST" "pgrep -u \$(id -u) -f '$HOST_PATTERN' >/dev/null"; }
 
 # Start the host in the background and wait until it is ready (keep leg posture, arm at measured task pose).
@@ -248,13 +254,14 @@ start_host_bg() {
   fi
   echo "Starting the host on $PI_HOST: keep current legs; move arm to measured HOME_PULSES."
   # Keep the previous host log (KIT5 15/11: restarting after an unexplained stop deleted the evidence); 20 kept.
-  ssh "$PI_HOST" "if [ -f $HOST_LOG ]; then mv -f $HOST_LOG $HOST_LOG.\$(date +%Y%m%d_%H%M%S); fi; ls -1t $HOST_LOG.* 2>/dev/null | tail -n +21 | xargs -r rm -f; nohup bash -c \"$(host_command) $*\" > $HOST_LOG 2>&1 < /dev/null &"
+  rotate_host_logs
+  ssh "$PI_HOST" "nohup bash -c \"$(host_command) $*\" > $HOST_LOG 2>&1 < /dev/null &"
   # The KIT5 boot pad hands the servo bus over by itself (no sudo); if it is cooling the robot down, the host waits
   # until the robot stood up again (up to 15 min) instead of failing after 60 s.
   local waited=0 said=""
   while (( waited < 900 )); do
     if ssh "$PI_HOST" "grep -q 'host ready' $HOST_LOG 2>/dev/null"; then
-      echo "Host ready. The boot pad takes the robot back when the host stops (04_start_host.sh --stop, B, or no PC for 2 min)."
+      echo "Host ready. End this session with B or 04_start_host.sh --stop; cleanup restores the previous boot pad."
       return 0
     fi
     if ! host_running; then break; fi
@@ -273,18 +280,34 @@ start_host_bg() {
 }
 ensure_host() { start_host_bg; }
 
+# Run rotation in bash: Pi login shells such as zsh reject an empty host.log.* glob.
+rotate_host_logs() {
+  ssh "$PI_HOST" "bash -s -- '$PI_DIR'" <<'REMOTE'
+set -euo pipefail
+folder="$HOME/$1"
+if [[ -f "$folder/host.log" ]]; then
+  mv -f "$folder/host.log" "$folder/host.log.$(date +%Y%m%d_%H%M%S)"
+fi
+find "$folder" -maxdepth 1 -type f -name 'host.log.*' -printf '%f\n' |
+  sort -r | tail -n +21 | while IFS= read -r name; do rm -f "$folder/$name"; done
+REMOTE
+}
+
 # Run a command and keep a copy of its output in logs/ (evidence for the progress reports).
 logged() {
   local name="$1"; shift
   local log="$KIT_DIR/logs/$(stamp)_$name.log"
   echo "+ $*" | tee "$log"
-  local statuses=()
-  if "$@" 2>&1 | tee -a "$log"; then
-    statuses=("${PIPESTATUS[@]}")
-  else
-    statuses=("${PIPESTATUS[@]}")
-  fi
+  # A viewer spawned by the command can inherit stdout and outlive it. With command | tee,
+  # that keeps the pipe open and delays the EXIT trap that stops the host/resumes the pad.
+  # Write directly to the log; follow it separately so cleanup waits only for the command.
+  local follower parent_pid=$BASHPID status=0
+  tail -n +2 --follow=descriptor --sleep-interval=0.1 --pid="$parent_pid" "$log" &
+  follower=$!
+  "$@" >> "$log" 2>&1 || status=$?
+  sleep 0.2  # let the follower flush the final lines before stopping it
+  kill "$follower" 2>/dev/null || true
+  wait "$follower" 2>/dev/null || true
   echo "Log: $log"
-  if (( statuses[0] != 0 )); then return "${statuses[0]}"; fi
-  return "${statuses[1]}"
+  return "$status"
 }

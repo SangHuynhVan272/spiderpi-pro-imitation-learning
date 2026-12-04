@@ -317,7 +317,7 @@ def register_candidate(checkpoint,expected,output,candidate_id,*,n_action_steps=
         overrides.append('--policy.temporal_ensemble_coeff='+str(temporal_ensemble_coeff))
     target=Path(output)
     contract=expected['contract'];runtime=contract['runtime']
-    plan=dict(protocol='kit5_standing_eval',timeout_s=60,setup=dict(
+    plan=dict(protocol='kit5_standing_eval_v1',timeout_s=60,setup=dict(
         setup_sha256=expected['sha256'],legs_mode=runtime['legs_mode'],fps=contract['fps'],
         home_pulses=','.join(str(runtime['home'][j]) for j in JOINTS),camera='arm same mount as capture'),candidates={})
     if target.exists():

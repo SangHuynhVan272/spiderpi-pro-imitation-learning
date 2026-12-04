@@ -20,10 +20,4 @@ case "${1:-}" in
   *) mapfile -t TF < <(teleop_flags) ;;
 esac
 [[ "${1:-}" == --probe ]] || ensure_host
-# Rerun live viewer only with a desktop display: without one (SSH session) the viewer fails and logging blocks the
-# recorder, so the pad seems dead (found 30/11/2026).
-DISPLAY_DATA=true
-if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
-  DISPLAY_DATA=false; echo 'No desktop display (SSH session?): live viewer off; the robot and recording work as usual.'
-fi
-logged teleop lr teleoperate "${ROBOT_FLAGS[@]}" "${TF[@]}" --fps="$FPS" --display_data="$DISPLAY_DATA"
+logged teleop lr teleoperate "${ROBOT_FLAGS[@]}" "${TF[@]}" --fps="$FPS" --display_data=true

@@ -25,6 +25,8 @@ from lerobot_robot_spiderpi.home import atomic_json
 ALL_IDS = tuple(range(1, 19)) + tuple(range(21, 26))
 STOOD = Path('/dev/shm/kit5_pad_stood')
 PAD_PAUSE = Path('/dev/shm/kit5_rest_pad_pause.json')
+if HERE.name.endswith('_clone'):
+    PAD_PAUSE = Path('/dev/shm/kit5_clone_rest_pad_pause.json')
 
 
 def read_all(board, method):

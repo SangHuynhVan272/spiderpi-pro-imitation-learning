@@ -20,8 +20,8 @@ STABLE_TICKS = 5
 STAND_SECONDS = 0.75  # The gait worker can still be settling into stand after its last step.
 TURN_TIMEOUT_S = 3.0  # Allows the worker to stand and complete a fine turn, with feedback.
 DEFAULT_START_REGION = (0.2, 0.45, 0.8, 0.85)
-# Grasp audit: at the first close, the training frames show the block top edge at y >= 268 px (p10 309,
-# median 368). Every robot latch was at 100-261 px with the shoulder ~20 pulses lower than in the data,
+# 25/11 grasp audit: at the first close, carry v4 train frames show the block top edge at y >= 268 px (p10 309,
+# median 368). Every robot latch on V201/V202 was at 100-261 px with the shoulder ~20 pulses lower than in the data,
 # and the latch then let the arm rise 10-20 pulses while the fingers closed (data: the arm sinks ~3). Misses had the
 # lowest top edges. Align lets the arm stop, raises the shoulder by the step the view asks for, checks, then closes.
 # 25/11 evening, first align (ramp +2/tick until the view matched): 0/3. The loaded shoulder trailed its target by
@@ -138,7 +138,7 @@ class CommandDeadband:
     """Hold each arm joint's command until the policy moves it by at least `pulses` (rollout only, 25/11/2026).
 
     The host writes all five servos whenever any integer goal changes and skips an unchanged goal. Teleop goals stay
-    constant when the operator lets go (0.6 writes per 6 still-shoulder ticks in the recordings), but ACT jitters by about
+    constant when the operator lets go (0.6 writes per 6 still-shoulder ticks in carry v4), but ACT jitters by about
     1 pulse, so the robot got 3.5 writes per 6 ticks. Each write restarts the loaded servo's ramp, and the shoulder
     sagged 23 pulses under its goal (18 without writes; 10-11 in the data). Holding sub-threshold changes gives the
     servo the same unchanged goal as during recording. Gait channels pass through.
@@ -179,7 +179,7 @@ class CarryGuard:
         self.closed_grip = float(rt["joint_limits"]["gripper"][1])
         self.home_step = 300 / contract["fps"]  # Same pulse rate as the recorded START ramp.
         self.stop_reference = stop_reference
-        # 24/11: a policy stopped at the basket and never commanded the release (view differed from the recorded drop
+        # 24/11: v3A stopped at the basket and never commanded the release (view differed from the recorded drop
         # spot). Policy stop mode only: after walking, a policy that stands still this long at HOME holding the
         # block has chosen its stop; release there. Recorded stand-still before R1: 1.0-3.3 s.
         self.release_fallback_s = release_fallback_s
@@ -197,7 +197,7 @@ class CarryGuard:
         self.max_attempts = max_attempts
         self.retain_final_turn = retain_final_turn
         # 26/11: the retained turn used to be one fine 2.5 deg step whatever the policy asked. Every recorded final
-        # turn is a normal 10 deg step, and the policy asks for one (wz ~ -1.05); after 2.5 deg the robot
+        # turn in carry v4 is a normal 10 deg step, and the policy asks for one (wz ~ -1.05); after 2.5 deg the robot
         # stayed angled left and mostly stopped short. Now the turn has the size the policy requested (fine only if
         # every retained request was fine); final_turn_fine=True restores the 25/11 fine step for comparison.
         self.final_turn_fine = final_turn_fine
@@ -259,7 +259,7 @@ class CarryGuard:
         )
 
     def _home_command(self, state, grip):
-        """Open-loop ramp to HOME from the last target sent, like the recorder's START ramp. Stepping
+        """Open-loop ramp to HOME from the last target sent, like the recorder's START ramp (22/11 V202). Stepping
         from measured feedback stalled: holding the block, the shoulder sagged more than one step below its goal, so
         goal = feedback + step never rose (the host's ArmController.send avoids the same trap). Arrival is still judged
         on feedback (at_home)."""

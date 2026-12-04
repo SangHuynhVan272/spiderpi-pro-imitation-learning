@@ -73,13 +73,13 @@ def test_capture_script_pauses_pad_before_stopping_host_and_resumes_only_after_v
     (scripts/'04_start_host.sh').write_text('printf "STOP_HOST\\n" >> "$EVENT_LOG"\n')
     (scripts/'_common.sh').write_text('set -euo pipefail\n'+
         f'KIT_DIR={shlex.quote(str(kit))}\nPI_HOST=fake\nPI_DIR=kit5\nPI_PYTHON=python3\n'+
-        'SDK_PATH=/unused\nSERIAL_PORT=/unused\nCAMERA_INDEX=0\nROBOT_ID=fixture\nLEGS_MODE=stand\nSETUP_ID=factory_stand\n'+
+        'SDK_PATH=/unused\nSERIAL_PORT=/unused\nCAMERA_INDEX=0\nROBOT_ID=fixture\nLEGS_MODE=stand\nSETUP_ID=factory_stand_v1\n'+
         'CALIB_FILE="$KIT_DIR/calibration/fixture.json"\nhost_running() { return 0; }\n')
     (kit/'calibration').mkdir();cal=tmp_path/'fixture_calibration.json'
     cal.write_text(json.dumps({j:dict(id=21+i,range_min=0,range_max=1000) for i,j in enumerate(JOINTS)}))
     shutil.copy(cal,kit/'calibration/fixture.json');limits=load_limits(cal)
-    context=dict(legs_mode='stand',setup_id='factory_stand',camera_source='0',calibration_sha256=digest(json.loads(cal.read_text())))
-    (kit/'config.env').write_text('ROBOT_ID="fixture"\nLEGS_MODE="stand"\nSETUP_ID="factory_stand"\nHOME_VERIFIED="false"\nHOME_PULSES="old"\n')
+    context=dict(legs_mode='stand',setup_id='factory_stand_v1',camera_source='0',calibration_sha256=digest(json.loads(cal.read_text())))
+    (kit/'config.env').write_text('ROBOT_ID="fixture"\nLEGS_MODE="stand"\nSETUP_ID="factory_stand_v1"\nHOME_VERIFIED="false"\nHOME_PULSES="old"\n')
     candidate=tmp_path/'candidate.json';candidate.write_text(json.dumps(dict(status='candidate_only_not_standard',mock=False,
         gripper_open_confirmed=True,pose=HOME,joint_limits={j:list(limits[j]) for j in JOINTS},calibration_sha256=context['calibration_sha256'])))
     result_home=dict(HOME,base=HOME['base']+30) if failure=='wrong_pose' else HOME

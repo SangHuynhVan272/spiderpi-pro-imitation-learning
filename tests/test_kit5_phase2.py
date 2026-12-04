@@ -904,6 +904,61 @@ def test_home_selection_host_does_not_read_inactive_old_home_file(tmp_path):
     assert 'host ready' in (tmp_path / 'host.log').read_text()
 
 
+def test_home_assistant_keeps_slow_motion_alive_and_stops_without_camera(tmp_path):
+    pytest.importorskip('lerobot')
+    from lerobot.cameras.opencv import OpenCVCameraConfig
+    from lerobot_robot_spiderpi.config_spiderpi_arm import SpiderPiArmClientConfig
+    from lerobot_robot_spiderpi.spiderpi_arm_client import SpiderPiArmClient
+    helper=load('home_assistant_integration','kit5_arm_act/tools/manual_home_assistant.py')
+    proc,cmd,obs=start_mock_host(tmp_path,'--idle-exit-s=0','--width=640','--height=480')
+    client=SpiderPiArmClient(SpiderPiArmClientConfig(remote_ip='127.0.0.1',port_zmq_cmd=cmd,port_zmq_observations=obs,
+        cameras={'arm':OpenCVCameraConfig(index_or_path=0,width=640,height=480,fps=30)}))
+    try:
+        client.connect()
+        session=helper.Session(client,hw.MOCK_LIMITS,tmp_path/'camera_steps',mock=True)
+        before=client.get_observation()['base.pos']
+        result=session.handle({'op':'joint','joint':'base','delta':20,'seconds':1.3})
+        assert result['target']['base']==before+20
+        assert wait_for(lambda:abs(client.get_observation()['base.pos']-before-20)<=1,2)
+        assert session.handle({'op':'stop'})['status']=='stopped'
+    finally:
+        if client.is_connected:client.disconnect()
+        proc.terminate();proc.wait(10)
+    assert 'No command for 500 ms' not in (tmp_path/'host.log').read_text()
+
+
+def test_saved_candidate_return_uses_real_client_host_ack_without_watchdog_interrupt(tmp_path):
+    pytest.importorskip('lerobot')
+    from lerobot.cameras.opencv import OpenCVCameraConfig
+    from lerobot_robot_spiderpi.config_spiderpi_arm import SpiderPiArmClientConfig
+    from lerobot_robot_spiderpi.spiderpi_arm_client import SpiderPiArmClient
+    helper=load('home_return_integration','kit5_arm_act/tools/manual_home_assistant.py')
+    proc,cmd,obs=start_mock_host(tmp_path,'--idle-exit-s=0','--width=640','--height=480')
+    client=SpiderPiArmClient(SpiderPiArmClientConfig(remote_ip='127.0.0.1',port_zmq_cmd=cmd,port_zmq_observations=obs,
+        cameras={'arm':OpenCVCameraConfig(index_or_path=0,width=640,height=480,fps=30)}))
+    home=dict(base=500,shoulder=655,elbow=66,wrist=109,gripper=307)
+    target={j+'.pos':float(v) for j,v in home.items()}
+    try:
+        client.connect();client.move_to(target,.25)
+        deadline=time.monotonic()+5
+        while True:
+            client.send_action(target)
+            pose=client.get_observation()
+            if max(abs(pose[j+'.pos']-home[j]) for j in JOINTS)<=1:break
+            assert time.monotonic()<deadline
+            time.sleep(.05)
+        client.hold()
+        session=helper.Session(client,hw.MOCK_LIMITS,tmp_path/'return_steps',mock=True)
+        saved=session.handle({'op':'candidate','gripper_open_confirmed':True})
+        session.handle({'op':'joint','joint':'base','delta':20})
+        result=session.handle({'op':'goto','candidate':saved['index']})
+        assert max(abs(result['pose'][j]-saved['pose'][j]) for j in JOINTS)<=2
+    finally:
+        if client.is_connected:client.disconnect()
+        proc.terminate();proc.wait(10)
+    assert 'No command for 500 ms' not in (tmp_path/'host.log').read_text()
+
+
 def test_homing_after_select_is_one_slow_coordinated_move(recorder):
     """KIT5 15/11: the arm ran back to HOME very hard after SELECT (40-pulse steps per frame, joints out of step)."""
     statuses, teleop = [], Teleop()

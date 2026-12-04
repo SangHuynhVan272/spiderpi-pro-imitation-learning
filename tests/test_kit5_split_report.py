@@ -1,4 +1,4 @@
-"""kit5_arm_act/tools/split_report.py: same split rule as LeRobot 0.6.2, and a fixed hold-out set for a second run.
+"""kit5_arm_act/tools/split_report.py: same split rule as LeRobot 0.6.2, and a fixed hold-out set for v2.
 
 No LeRobot needed: a dataset folder with only meta/info.json falls back to one task, unknown lengths.
 """
@@ -29,25 +29,25 @@ def read(path):
 
 def test_default_split_holds_out_last_episodes(tmp_path):
     root = fake_dataset(tmp_path, 10)
-    code, out, _ = run(root, "--eval-split", "0.2", "--csv", tmp_path / "run1.csv")
+    code, out, _ = run(root, "--eval-split", "0.2", "--csv", tmp_path / "v1.csv")
     assert code == 0
-    rows = read(tmp_path / "run1.csv")
+    rows = read(tmp_path / "v1.csv")
     assert [r["episode_index"] for r in rows if r["split"] == "val"] == ["8", "9"]  # ceil(10 * 0.2) = 2, the last ones
     assert "8 train / 2 val" in out
 
 
-def test_hold_out_keeps_first_validation_set_when_corrections_are_appended(tmp_path):
+def test_hold_out_keeps_v1_validation_set_when_corrections_are_appended(tmp_path):
     root = fake_dataset(tmp_path, 10)
-    run(root, "--eval-split", "0.2", "--csv", tmp_path / "run1.csv")  # val = 8, 9
-    root = fake_dataset(tmp_path / "run2", 14)  # 4 correction episodes recorded after run 1
-    code, out, err = run(root, "--hold-out", tmp_path / "run1.csv", "--csv", tmp_path / "run2.csv", "--bash")
+    run(root, "--eval-split", "0.2", "--csv", tmp_path / "v1.csv")  # val = 8, 9
+    root = fake_dataset(tmp_path / "v2", 14)  # 4 correction episodes recorded after v1
+    code, out, err = run(root, "--hold-out", tmp_path / "v1.csv", "--csv", tmp_path / "v2.csv", "--bash")
     assert code == 0, err
     env = dict(line.split("=", 1) for line in out.strip().splitlines())
     order = json.loads(env["EPISODES_ARG"].strip("'"))
     assert order[-2:] == [8, 9] and sorted(order) == list(range(14))
     import math
     assert math.ceil(len(order) * float(env["EVAL_SPLIT_USED"])) == 2  # LeRobot holds out exactly 8 and 9
-    rows = read(tmp_path / "run2.csv")
+    rows = read(tmp_path / "v2.csv")
     assert [r["episode_index"] for r in rows if r["split"] == "val"] == ["8", "9"]
     assert all(r["split"] == "train" for r in rows[10:])  # corrections are trained on
 

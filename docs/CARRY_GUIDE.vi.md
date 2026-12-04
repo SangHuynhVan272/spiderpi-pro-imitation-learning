@@ -42,7 +42,7 @@ Repo này không chứa dataset và checkpoint. Bạn tự thu dữ liệu và t
 **Lấy mã nguồn.** Cài công cụ hệ thống, rồi clone repository này:
 
 ```bash
-sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
+sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg iw
 git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
@@ -153,20 +153,19 @@ Trên robot của môn học, sau khi cố định hotspot, luồng 15 Hz ảnh 
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
-Carry dùng lại môi trường Pi, file hiệu chuẩn và HOME đã đo của bài tay (arm task), nên làm các bước này trước. Chạy từ thư mục gốc của repo.
+Deploy dùng thư mục riêng trên Pi: `~/kit5_clone` và `~/kit5walk_clone`, mỗi thư mục có `.venv` và `calibration/` riêng. Không ghi đè chương trình gốc, cache hiệu chuẩn hay file dịch vụ khởi động. Phiên điều khiển tạm dừng boot pad đang chạy rồi khôi phục trạng thái trước đó khi kết thúc. Chỉ mở một phiên điều khiển.
+
+Carry dùng lại file hiệu chuẩn và HOME đã đo của bài tay (arm task), với môi trường Pi riêng, nên làm các bước này trước. Chạy từ thư mục gốc của repo.
 
 ```bash
-bash kit5_arm_act/scripts/01_deploy_pi.sh           # code vào ~/kit5 trên Pi, venv có pyzmq + pygame
+bash kit5_arm_act/scripts/01_deploy_pi.sh           # code vào ~/kit5_clone trên Pi, venv có pyzmq + pygame
 bash kit5_arm_act/scripts/02_kit_check.sh           # SDK, dịch vụ của hãng, servo 21-25, camera, pin (không cử động)
 bash kit5_arm_act/scripts/03_calibrate.sh           # ĐỠ TAY: servo nhả lực, đưa từng khớp hết tầm
 bash kit5_arm_act/scripts/03_home.sh --default      # tay tự tới HOME cố định 499,470,60,240,111, Enter để lưu
-bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # một lần: Pi khởi động vào pad KIT5 thay cho chương trình của hãng
 ```
 
 - `03_calibrate.sh` ghi `kit5_arm_act/calibration/<ROBOT_ID>.json`.
 - `03_home.sh --default` đưa tay tới HOME cố định `499,470,60,240,111` (tư thế của dữ liệu mẫu; không đặt bằng tay), kiểm tra độ chùng (tối đa 20 xung) và góc camera, rồi ghi `kit5_arm_act/calibration/task_home.json`, rồi đặt `HOME_PULSES` và `HOME_VERIFIED="true"` trong `config.env`.
-- Trước khi chạy `--boot-kit5`, mỗi phiên script sẽ tạm dừng chương trình pad của hãng. `sudo` trên Pi có thể hỏi mật khẩu.
-- `--boot-kit5` tắt khởi động cùng máy của dịch vụ `joystick`/`spiderpi` của hãng nhưng không xoá chúng; `--boot-vendor` bật lại. Bước 4 thay boot pad của bài tay bằng boot pad carry.
 
 ## 4. HOME carry và boot pad
 
@@ -174,7 +173,7 @@ Từ đây mọi lệnh chạy trong `kit5_walk_act/`.
 
 ```bash
 cd kit5_walk_act
-bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit5walk (không đụng ~/kit5)
+bash scripts/01_deploy_pi.sh                        # code walk/carry vào ~/kit5walk_clone (không đụng ~/kit5_clone)
 ```
 
 **HOME carry.** Bài carry có file HOME riêng với cùng tư thế cố định `499,470,60,240,111`: tư thế đầu mỗi lượt, và là tư thế tay quay về khi nhấn START sau khi gắp (kẹp vẫn đóng giữ khối). Bật host với HOME của bài tay. Sau đó `carry_set_home.py` đưa tay tới tư thế đích, lấy trung bình phản hồi servo trong 1 s rồi lưu. Tool từ chối tư thế bị chùng quá 20 xung hoặc không phải tư thế XYZ ổn định. Tool cũng lưu một ảnh camera vào `evidence/carry/`.
@@ -185,24 +184,36 @@ python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111   # 
 bash scripts/04_start_host.sh --stop
 ```
 
-Xem ảnh đã lưu. Ảnh phải thấy ô đặt khối và kẹp phải đang mở. `HOME_PULSES` trong `carry.env` đã là `499,470,60,240,111`; script từ chối nếu khác với file đã lưu. Chép code và HOME carry lên Pi, rồi cài boot pad carry:
+Xem ảnh đã lưu. Ảnh phải thấy ô đặt khối và kẹp phải đang mở. `HOME_PULSES` trong `carry.env` đã là `499,470,60,240,111`; script từ chối nếu khác với file đã lưu. Chép code và HOME carry vào thư mục Pi riêng, rồi mở phiên kiểm tra tay cầm:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # chép thêm calibration/carry_home.json
-KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: XYZ khi khởi động, START -> HOME giữ kẹp -> WALK
-bash scripts/02_boot_pad.sh --status
+KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # kiểm tra trực tiếp: giữ terminal mở
 ```
 
-**Bước đi.** Mọi dataset carry (`spiderpi_carry_<tên>`) dùng bước đi đã hiệu chỉnh trên robot của môn học:
+### Bắt buộc: kiểm tra tay cầm trước khi thu dữ liệu
+
+**Dùng tay cầm điều khiển thử khi lệnh thứ hai đang chạy; giữ terminal này mở.** Ở terminal khác, chạy `bash scripts/02_boot_pad.sh --status` trong `kit5_walk_act/`: `clone_pad_pids` phải có PID. Phiên này không cài dịch vụ tự khởi động. Kiểm tra xong, nhấn **Ctrl+C**, chờ boot pad trước đó được khôi phục rồi mới sang bước 6.
+
+1. Đặt robot ở đầu vạch, hướng thẳng dọc vạch. Boot pad carry mở ở chế độ tay XYZ (2 tiếng bíp). Thử nhẹ các cần và R2: kiểm tra tay và kẹp phản hồi theo hướng dẫn ở mục 5.
+2. Nhấn **START**. Kiểm tra tay về HOME, giữ nguyên trạng thái kẹp và chuyển sang chế độ đi WALK (1 tiếng bíp).
+3. Giữ **D-pad lên đủ 9 bước tiến**, rồi thả. Quan sát robot có bám theo vạch mà không cần bẻ lái không. Các lần xoay phải ngắn sau bước tiến 2, 5 và 8 là bù trôi tự động; không tính chúng là bước tiến.
+4. Nhấn **R1** trong chế độ WALK và kiểm tra kẹp mở ra.
+
+**Muốn điều khiển tay trở lại:** từ WALK, nhấn **MODE một lần** để về XYZ (2 tiếng bíp), thả nút và đưa cần về giữa rồi điều khiển tay. START không phải nút chuyển qua lại: trong XYZ của bài carry, nó đưa tay về HOME rồi chuyển sang WALK. Ở WALK, các cần không dùng để di chuyển tay.
+
+**Chỉ chuyển sang thu dữ liệu khi các nút hoạt động đúng và robot đi bám vạch.** Nếu nút không phản hồi hoặc robot đi lệch hướng, dừng lại xử lý trước khi thu.
+
+**Thông số bước đi.** Mọi dataset carry (`spiderpi_carry_<tên>`) dùng bước đi đã hiệu chỉnh trên robot của môn học:
 
 - bước tiến 51 mm, quay 10°;
 - xoay phải 2,5° sau bước tiến 2, 5 và 8, để bù độ trôi trái khoảng 1,1° mỗi bước.
 
-Kiểm tra robot của bạn bằng boot pad trước khi thu: giữ D-pad lên 9 bước dọc vạch. Nếu bước dài hoặc độ trôi khác, đặt `KIT5_GAIT_STRIDE_MM` hoặc `KIT5_GAIT_FORWARD_TRIM_DEG` (và `..._EVERY`, `..._FIRST`) cho cả lúc thu **và** lúc đánh giá. Thông số bước đi được lưu trong dataset và checkpoint (setup contract). Nếu không khớp, lệnh sẽ dừng.
+Nếu bước dài hoặc độ trôi khác, chỉnh `KIT5_GAIT_STRIDE_MM` hoặc `KIT5_GAIT_FORWARD_TRIM_DEG` (và `..._EVERY`, `..._FIRST`), dừng rồi mở lại phiên kiểm tra tay cầm ở trên để áp dụng rồi kiểm tra lại. Giữ đúng giá trị đó cho cả lúc thu **và** lúc đánh giá. Thông số bước đi được lưu trong dataset và checkpoint (setup contract). Nếu không khớp, lệnh sẽ dừng.
 
 ## 5. Điều khiển tay cầm
 
-Tập trước bằng boot pad, không cần PC. Lúc thu dùng đúng các nút này.
+Tập trước trong phiên kiểm tra tay cầm, giữ terminal PC mở. Lúc thu dùng đúng các nút này.
 
 | Chế độ | Nút | Tác dụng |
 |---|---|---|
@@ -218,13 +229,15 @@ START và R1 là các chuyển động tay ngắn đã lập trình sẵn. Lúc 
 
 ## 6. Thu dữ liệu
 
+**Trước khi chạy lệnh thu, phải hoàn thành kiểm tra tay cầm và đi 9 bước ở mục 4.**
+
 Chọn tên dataset dạng `spiderpi_carry_<tên>`, ví dụ `spiderpi_carry_team1`, và dùng đúng tên đó cho mọi phiên:
 
 ```bash
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
-- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Model của môn học được train trên 39 lượt mẫu thu trong 4 phiên.
+- Mỗi lần chạy thu 10 lượt và ghi nối vào cùng dataset. Model của môn học dùng 39 lượt được chọn từ 50 lượt thu ban đầu: 34 train và 5 validation.
 - READY hiện dòng của `eval/recording_plan_carry.csv` cho lượt kế tiếp: khối đỏ và xanh lá xen kẽ, đặt thẳng, ở tâm ô.
 - Sau mỗi phiên, script kiểm tra các lượt mới (`tools/check_walk_dataset.py`) và thêm một dòng vào `evidence/03_recording/sessions.csv`.
 
@@ -234,7 +247,7 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 - Chỉnh cuối: tối đa một lần quay 10° và một bước thêm. Không bước ngang, không dùng nút nhỏ (L1).
 - Bấm R1 ngay khi khối ở trên cốc, rồi SELECT.
 - Đặt lại: robot ở vạch xuất phát, khối ở tâm ô, tay ở HOME, cốc ở cuối vạch.
-- Mọi lượt đã lưu đều được dùng để train. Lượt hỏng hoặc sai thứ tự thì bấm X để thu lại trước khi lưu. Lượt có gắp lại vẫn giữ.
+- Mặc định build dùng mọi lượt đã lưu. Xem lại chất lượng và dùng `KIT5_CARRY_KEEP` để chọn lượt trước khi build nếu cần. Không áp dụng chỉ số dữ liệu mẫu cho lượt thu mới.
 
 **Giữa các phiên** (pin, nhiệt servo), đỡ thân và tay, rồi chạy:
 
@@ -277,7 +290,7 @@ Lệnh này chạy hai tool trên mọi lượt đã thu:
 **Chia train / val.** Mặc định LeRobot giữ 20 % lượt cuối làm val (`EVAL_SPLIT` trong `config.env`). Muốn tự chọn, liệt kê khoảng 5 lượt rải đều các phiên trước khi `train`:
 
 ```bash
-export KIT5_VAL_HOLD_OUT=6,14,24,31,35     # cách chia của môn học: 34 lượt train / 5 lượt val
+export KIT5_VAL_HOLD_OUT=1,7,12     # ví dụ: chỉ chọn chỉ số có trong dataset sau lọc của bạn
 ```
 
 ## 9. Train ACT
@@ -417,3 +430,5 @@ Cấu hình chạy robot được hoàn thiện với cùng checkpoint:
 | Setup contract không khớp khi thu hoặc đánh giá | Bước đi, HOME, camera hoặc FPS khác dataset/checkpoint: dùng đúng giá trị cũ, hoặc thu dataset mới |
 | `Another recording is already running` | Dừng phiên thu kia bằng B (mỗi host chỉ một phiên thu) |
 | Robot đi lệch sau khi nghỉ | Kiểm tra horn và servo chân so với chân đối xứng; đo lại độ trôi qua 9 bước |
+
+Nguồn chương trình và cách tái lập pipeline 50 → 39 lượt: [Reference reproduction](REFERENCE_REPRODUCTION.md).

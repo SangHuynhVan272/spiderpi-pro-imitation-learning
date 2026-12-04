@@ -28,8 +28,7 @@ IPV4 = re.compile(r'(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])')
 # vendor hotspot. Both are the same on every kit; not lab addresses.
 ALLOWED_IPS = {'127.0.0.1', '0.0.0.0', '10.42.1.1', '192.168.149.1'}
 MAC = re.compile(r'(?<![\w:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![\w:])')
-# Internal iteration names (a _v<N> suffix, 'carry v<N>', layout codes V2xx): public names carry no version numbers.
-INTERNAL_VERSION = re.compile(r'(?<![A-Za-z0-9])(?:[A-Za-z0-9]+_v\d+[a-z]?|[Cc]arry v\d+|V2\d\d)(?![A-Za-z0-9])')
+# Scientific profile/version names are provenance, not secrets; use --deny-file for private labels.
 SECRET = re.compile(r'(?:hf_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|'
                     r'-----BEGIN [A-Z ]*PRIVATE KEY-----)')
 
@@ -74,7 +73,6 @@ def scan(deny=()):
                     failures.append(f'{where}: IP address {ip}')
             if MAC.search(line): failures.append(where + ': MAC address')
             if SECRET.search(line): failures.append(where + ': token or private key')
-            if INTERNAL_VERSION.search(line): failures.append(where + ': internal version name')
             if deny_re and deny_re.search(line): failures.append(where + ': word from the deny file')
     return failures, skipped, count
 

@@ -1,18 +1,19 @@
-"""Carry training dataset: walk labels as intent, operator waits cut to ~1 s. Order arm -> walk -> release.
+"""Carry v1 training dataset (20/11): walk labels as intent, operator waits cut to ~1 s. Order arm -> walk -> release.
 
     python tools/relabel_carry.py SRC_ROOT OUT_ROOT SETUP_JSON [--keep-wait-s 1.0]
 then  python tools/mask_gait_state.py OUT_ROOT OUT_ROOT_nogaitstate
-(scripts/10_carry_pipeline.sh build runs both.)
 
-ACT's L1 loss regresses to the median, so idle frames teach "stand still". Per episode, from the recorded actions:
+Same reason as walk v3b (relabel_intent.py): ACT's L1 loss regresses to the median, so idle frames teach "stand
+still". Per episode, from the recorded actions:
   * grasp -> START: the frames where the arm held still right before the START ramp to HOME are cut to keep_wait_s;
   * HOME -> first step: the HOME hold before the first gait command is cut to keep_wait_s;
   * walk: every frame between the first and the last gait command with no command gets the NEXT command (intent);
   * stop -> R1: frames after the legs settled (gait state 0 + 0.5 s stance) up to the release are cut to keep_wait_s;
   * tail: frames later than keep_wait_s after the gripper reached open are dropped.
-  * --keep-approach-pause-s P (optional, off by default): while the arm reaches for the block (it leaves HOME ..
-    first close), every pause where the arm command did not change is cut to P s.
-  * --episodes 4,5,9 copies only those source episodes (optional; default all).
+  * --keep-approach-pause-s P (carry v3b, 22/11): while the arm reaches for the block (it leaves HOME .. first close),
+    every pause where the arm command did not change is cut to P s. Carry v2 hovered over the block on the robot;
+    its demos paused a median 8.9 s per approach (stretches > 0.5 s), which L1 learns as "hold still".
+  * --episodes 4,5,9 copies only those source episodes (carry v3b: grasp style B only; evidence/04_dataset).
 State, images and the recorded arm / gripper actions are copied unchanged; the source dataset is only read.
 """
 import argparse
@@ -156,7 +157,7 @@ def main():
     dst = LeRobotDataset.create(f'local/{out.name}', manifest['contract']['fps'], root=out,
                                 robot_type=src.meta.robot_type, features=features, use_videos=True,
                                 batch_encoding_size=1, streaming_encoding=True, encoder_threads=4,
-                                encoder_queue_maxsize=100000,  # a full queue dropped frames; offline: never drop
+                                encoder_queue_maxsize=100000,  # 24/11 v4: a full queue dropped 2 frames (offline: never drop)
                                 rgb_encoder=RGBEncoderConfig(vcodec='h264', video_backend='pyav'))
     stamp_dataset(out, manifest)
     image_keys = [k for k, v in features.items() if v['dtype'] in ('video', 'image')]

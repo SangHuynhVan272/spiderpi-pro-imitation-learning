@@ -15,9 +15,9 @@ ssh "$PI_HOST" "test -f ~/$PI_DIR/rest_robot.py" || {
   echo 'Deploy the updated code first: bash scripts/01_deploy_pi.sh' >&2; exit 1;
 }
 if [[ "$MODE" == rest ]]; then
-  read -r -p 'Support the BODY and the ARM; the legs will go limp and the robot does not sit down by itself. Enter when supported: ' _
+  read -r -p 'Kê/đỡ THÂN và CÁNH TAY; chân sẽ mềm, robot không tự ngồi. Enter khi đã đỡ an toàn: ' _
 else
-  read -r -p 'Support the BODY and the ARM, clear space around the legs; the robot returns to the vendor stance. Enter when ready: ' _
+  read -r -p 'Đỡ THÂN và CÁNH TAY, để trống vùng chân; robot sẽ về tư thế chân hãng. Enter khi sẵn sàng: ' _
 fi
 # Pause KitPad BEFORE stopping the host: it must not reclaim the bus during rest.
 bash "$KIT_DIR/scripts/01_vendor_mode.sh" --pause-kitpad rest
@@ -30,8 +30,8 @@ fi
 ssh "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON rest_robot.py $MODE --supported --sdk-path '$SDK_PATH' --port $SERIAL_PORT"
 if [[ "$MODE" == wake ]]; then
   bash "$KIT_DIR/scripts/01_vendor_mode.sh" --resume-kitpad rest
-  echo 'All 23 servos read back with torque ON. Put the robot on the start line; START or the recorder moves the arm to the saved HOME.'
+  echo 'Đã đọc kiểm tra lực bật cả 23 servo. Đặt chân đúng vạch; START hoặc chương trình thu sẽ về HOME đã lưu.'
 else
-  echo 'All 23 servos read back with torque OFF; the KIT5 pad is paused. You can lower the body and arm onto a support to rest.'
-  echo 'Continue: bash kit5_arm_act/scripts/00_start_session.sh --wake'
+  echo 'Đã đọc kiểm tra lực TẮT cả 23 servo; KitPad tạm dừng. Có thể hạ thân/tay lên mặt đỡ để nghỉ.'
+  echo 'Tiếp tục: bash scripts/00_start_session.sh --wake, rồi bash scripts/06_record.sh SO_LUOT_THU_THEM'
 fi

@@ -1,0 +1,13 @@
+layout_id,set,n_objects,target_region,object_cells,object_colors,priority_object,cup_cell,run_order,repetitions,notes
+O00,main,1,offset_zero,C4,blue,n/a,basket_C1C2D1D2,F,1,VI: ROBOT DUNG DUNG VACH CHAN (goc) - khoi tam C4; giay+coc co dinh; robot equiv dx=0 dy=0 yaw=0
+OXL2,main,1,robot_left2,D4,green,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT sang TRAI 2 cm (ve phia cot A) - khoi tam D4; giay+coc co dinh; robot equiv dx=-2
+OYB3,main,1,robot_back3,C4,red,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT LUI 3 cm (xa giay) - khoi tam C4; giay+coc co dinh; robot equiv dy=-3
+ORR5,main,1,robot_yawR5,D4,blue,n/a,basket_C1C2D1D2,F,1,VI: XOAY ROBOT PHAI 5 do quanh truc de tay - khoi tam D4; giay+coc co dinh; robot equiv yaw=-5
+OXR2,main,1,robot_right2,C4,green,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT sang PHAI 2 cm (ve phia cot F) - khoi tam C4; giay+coc co dinh; robot equiv dx=+2
+OXR2b,main,1,robot_right2,D4,red,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT sang PHAI 2 cm (ve phia cot F) - khoi tam D4 (lap lai luot 5 voi o khac; thay tien 1.5 cm vi coc sat robot); giay+coc co dinh; robot equiv dx=+2
+ORL5,main,1,robot_yawL5,C4,blue,n/a,basket_C1C2D1D2,F,1,VI: XOAY ROBOT TRAI 5 do quanh truc de tay - khoi tam C4; giay+coc co dinh; robot equiv yaw=+5
+OXL4,main,1,robot_left4,D4,green,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT sang TRAI 4 cm (ve phia cot A) - khoi tam D4; giay+coc co dinh; robot equiv dx=-4
+OYB5,main,1,robot_back5,C4,red,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT LUI 5 cm (xa giay) - khoi tam C4; giay+coc co dinh; robot equiv dy=-5
+ORR10,main,1,robot_yawR10,D4,blue,n/a,basket_C1C2D1D2,F,1,VI: XOAY ROBOT PHAI 10 do quanh truc de tay - khoi tam D4; giay+coc co dinh; robot equiv yaw=-10
+OXR4,main,1,robot_right4,C4,green,n/a,basket_C1C2D1D2,F,1,VI: DOI ROBOT sang PHAI 4 cm (ve phia cot F) - khoi tam C4; giay+coc co dinh; robot equiv dx=+4
+ORL10,main,1,robot_yawL10,D4,red,n/a,basket_C1C2D1D2,F,1,VI: XOAY ROBOT TRAI 10 do quanh truc de tay - khoi tam D4; giay+coc co dinh; robot equiv yaw=+10

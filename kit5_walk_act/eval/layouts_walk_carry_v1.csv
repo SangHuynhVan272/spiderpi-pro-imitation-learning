@@ -1,0 +1,11 @@
+layout,start,heading,cell,block,color
+C01,giua,thang,giua o den,thang,red
+C02,trai 3 cm,thang,sat mep xa,xoay 15 phai,blue
+C03,phai 3 cm,thang,giua o den,xoay 30 trai,green
+C04,giua,trai 10 do,sat mep gan,thang,blue
+C05,giua,phai 10 do,giua o den,xoay 45,red
+C06,trai 3 cm,thang,sat mep trai,xoay 10 trai,green
+C07,phai 3 cm,thang,sat mep phai,thang,red
+C08,giua,thang,giua o den,xoay 20 phai,green
+C09,giua,trai 10 do,giua o den,xoay 30 phai,red
+C10,trai 2 cm,phai 5 do,sat mep xa,thang,blue

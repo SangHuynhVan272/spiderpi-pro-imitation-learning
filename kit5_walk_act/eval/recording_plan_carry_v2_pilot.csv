@@ -1,0 +1,7 @@
+episode,color,block_yaw_deg,block_offset,start_lateral_cm,start_yaw_deg,prompt
+0,co_dinh,0,giua,0,0,0°
+1,co_dinh,-20,giua,0,0,20° trái
+2,co_dinh,20,giua,0,0,20° phải
+3,co_dinh,-30,giua,0,0,30° trái
+4,co_dinh,30,giua,0,0,30° phải
+5,co_dinh,45,giua,0,0,45° chéo

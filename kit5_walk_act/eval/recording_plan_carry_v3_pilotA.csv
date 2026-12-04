@@ -1,0 +1,4 @@
+episode,color,block_yaw_deg,block_offset,start_lateral_cm,start_yaw_deg,prompt
+0,do,0,giua,0,0,Kiểu A (kẹp chúc xuống) · Khối đỏ · 0°
+1,xanh la,30,giua,0,0,Kiểu A (kẹp chúc xuống) · Khối xanh lá · 30° phải
+2,do,45,giua,0,0,Kiểu A (kẹp chúc xuống) · Khối đỏ · 45° chéo

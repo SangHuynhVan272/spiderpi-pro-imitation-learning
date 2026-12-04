@@ -1,10 +1,10 @@
-"""Measure and save the carry task's own HOME (20/11): calibration/carry_home.json. The arm task's HOME is not touched.
+"""Measure and save the carry task's own HOME (20/11): calibration/carry_home.json. F's HOME is not touched.
 
-    python tools/carry_set_home.py --ip <PI_IP> [--goal 499,470,60,240,111] [--robot-id spiderpi_kit5]
-Needs a walk host running (bash scripts/04_start_host.sh --bg, arm task HOME). Moves the arm to the goal in 2 s, holds it,
+    python tools/carry_set_home.py [--goal 500,615,80,200,111] [--ip 192.168.149.1]
+Needs a walk host running (bash scripts/04_start_host.sh --bg, F's HOME). Moves the arm to the goal in 2 s, holds it,
 averages real servo feedback over 1 s, refuses if any joint is more than --tolerance pulses off (loaded sag) or the
 pose is not a stable XYZ teleop start (arm_ik.validate_cartesian_home), then writes the record in the same format as
-03_home.sh (operator-selected real feedback, setup context copied from the arm task's task_home.json) and one camera frame.
+03_home.sh (operator-selected real feedback, setup context copied from F's task_home.json) and one camera frame.
 """
 import argparse
 import json
@@ -24,20 +24,19 @@ from lerobot_robot_spiderpi.spiderpi_arm_client import SpiderPiArmClient
 from lerobot_teleoperator_spiderpi.arm_ik import validate_cartesian_home
 
 JOINTS = ('base', 'shoulder', 'elbow', 'wrist', 'gripper')
+MAIN = Path(__file__).resolve().parents[2] / 'kit5_arm_act' / 'calibration'
 KIT = Path(__file__).resolve().parents[1]
-MAIN = KIT.parent / 'kit5_arm_act' / 'calibration'  # arm task calibration and HOME (03_calibrate.sh, 03_home.sh)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--goal', default='499,470,60,240,111')
-    ap.add_argument('--ip', required=True, help='Pi address, the IP part of PI_HOST in config.env')
-    ap.add_argument('--robot-id', default='spiderpi_kit5', help='ROBOT_ID in config.env')
+    ap.add_argument('--goal', default='500,615,80,200,111')
+    ap.add_argument('--ip', default='192.168.149.1')
     ap.add_argument('--tolerance', type=float, default=20.)
     ap.add_argument('--out', default=str(KIT / 'calibration' / 'carry_home.json'))
     args = ap.parse_args()
     goal = dict(zip(JOINTS, (int(v) for v in args.goal.split(','))))
-    limits = load_limits(MAIN / f'{args.robot_id}.json')
+    limits = load_limits(MAIN / 'spiderpi_kit5.json')
     tip = validate_cartesian_home(goal, limits)
     base_record = json.loads((MAIN / 'task_home.json').read_text())
     robot = SpiderPiArmClient(SpiderPiArmClientConfig(remote_ip=args.ip, gait=True, cameras={'arm': OpenCVCameraConfig(
@@ -57,7 +56,7 @@ def main():
             obs = robot.get_observation()
             samples.append([obs[f'{j}.pos'] for j in JOINTS])
             time.sleep(1 / 15)
-        feedback = dict(zip(JOINTS, (float(v) for v in np.mean(samples, axis=0))))
+        feedback = dict(zip(JOINTS, np.mean(samples, axis=0)))
         frame = cv2.cvtColor(np.asarray(obs['arm']), cv2.COLOR_RGB2BGR)
     finally:
         robot.disconnect()
@@ -68,7 +67,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         save_home(tmp, goal, limits=limits, tip=tip, setup_context=base_record['setup_context'],
                   candidate_reference=dict(goal=goal, tolerance_pulses=args.tolerance,
-                                           chosen_by='operator goal, tools/carry_set_home.py --goal'),
+                                           chosen_by='tools/carry_home_probe.py H3 (pitch -55), 20/11/2026'),
                   observed_feedback=feedback)
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -78,7 +77,6 @@ def main():
             shutil.copy2(out, history / f'{out.name}.{time.time_ns()}')
         shutil.copy2(Path(tmp) / 'task_home.json', out)
     evidence = KIT / 'evidence' / 'carry' / f'carry_home_{time.strftime("%Y%m%d_%H%M%S")}.jpg'
-    evidence.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(evidence), frame)
     print('Saved', out, 'and', evidence)
 

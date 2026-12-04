@@ -11,6 +11,8 @@ if [[ ! -f "$KIT_DIR/config.env" ]]; then
 fi
 # shellcheck disable=SC1091
 source "$KIT_DIR/config.env"
+source "$REPO_DIR/tools/pi_test_target.sh"
+require_pi_test_target kit5_clone
 # One-off runs without editing config.env, e.g. a short pipeline check:
 #   KIT5_POLICY_NAME=act_spiderpi_smoke KIT5_TRAIN_STEPS=2000 bash scripts/08_train.sh local
 POLICY_NAME="${KIT5_POLICY_NAME:-$POLICY_NAME}"
@@ -69,17 +71,17 @@ stamp() { date +%Y%m%d_%H%M%S; }
 HOST_LOG="~/$PI_DIR/host.log"
 require_measured_setup() {
   [[ -f "$CALIB_FILE" ]] || { echo "Missing $CALIB_FILE; run 03_calibrate.sh first." >&2; return 1; }
-  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run kit5_arm_act/scripts/03_home.sh --default to save the measured HOME on Pi and PC.' >&2; return 1; }
+  [[ "${HOME_VERIFIED:-false}" == true ]] || { echo 'Run 03_home.sh --set (or --capture) to save measured HOME on Pi and PC.' >&2; return 1; }
   "$PY" - "$CALIB_FILE" "$KIT_DIR/calibration/task_home.json" "$HOME_PULSES" <<'PY'
 import json,sys
 from lerobot_robot_spiderpi.home import JOINTS,validate_home
 from lerobot_robot_spiderpi.hardware import load_limits
 with open(sys.argv[2]) as stream: record=json.load(stream)
 if not record.get('operator_selected') or record.get('source')!='real_servo_feedback_operator_selected':
-    raise SystemExit('HOME has not been measured on the real robot. Run kit5_arm_act/scripts/03_home.sh --default.')
+    raise SystemExit('HOME has not been measured/selected on the real robot. Run 03_home.sh --set.')
 home=validate_home(record['home'],load_limits(sys.argv[1]))
 if ','.join(str(home[j]) for j in JOINTS)!=sys.argv[3]:
-    raise SystemExit('config.env and measured task_home.json differ. Run kit5_arm_act/scripts/03_home.sh --default again.')
+    raise SystemExit('config.env and measured task_home.json differ. Run 03_home.sh --capture to sync.')
 PY
 }
 prepare_expected_setup() {
@@ -87,7 +89,7 @@ prepare_expected_setup() {
   EXPECTED_SETUP_FILE="$KIT_DIR/outputs/current_setup_${ROBOT_ID}.json"
   "$PY" -m lerobot_robot_spiderpi.setup_contract current \
     --home-file "$KIT_DIR/calibration/task_home.json" --calibration-file "$CALIB_FILE" \
-    --home "$HOME_PULSES" --verified "${HOME_VERIFIED:-false}" --setup-id "${SETUP_ID:-factory_stand}" \
+    --home "$HOME_PULSES" --verified "${HOME_VERIFIED:-false}" --setup-id "${SETUP_ID:-factory_stand_v1}" \
     --legs "${LEGS_MODE:-stand}" --camera "$CAMERA_INDEX" --fps "$FPS" --task "$TASK" \
     --thermal-mode "${THERMAL_MODE:-off}" --camera-fps "${CAMERA_FPS:-30}" \
     --move-time-s "${MOVE_TIME_S:-0.1}" --max-relative-target "${MAX_RELATIVE_TARGET:-40}" \
@@ -108,7 +110,7 @@ vendor_stopped() {
   ssh "${tty[@]}" "$PI_HOST" "cd ~/$PI_DIR && $PI_PYTHON vendor_mode.py pause && $PI_PYTHON vendor_mode.py check"
 }
 host_command() {
-  local cal="~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/$ROBOT_ID.json"
+  local cal="~/$PI_DIR/calibration/$ROBOT_ID.json"
   local thermal_mode="${THERMAL_MODE:-off}" heat_flags=""
   case "$thermal_mode" in
     off|monitor) ;;
@@ -126,7 +128,7 @@ host_command() {
     "--rest-pose ${REST_POSE:-home} --grip-squeeze ${GRIP_SQUEEZE:-25} --legs ${LEGS_MODE:-stand} ${HOST_EXTRA:-}"
 }
 # "[l]erobot" so the pattern does not match the remote shell that carries this very command line.
-HOST_PATTERN='[l]erobot_robot_spiderpi.host|[p]ad_kit5.py|[p]ad_test_kit5.py|[p]ad_xyz_kit5.py|[s]etup_home.py'
+HOST_PATTERN="^$PI_PYTHON (.*lerobot_robot_spiderpi[.]host|pad_kit5[.]py|pad_test_kit5[.]py|pad_xyz_kit5[.]py|setup_home[.]py)"
 host_running() { ssh "$PI_HOST" "pgrep -u \$(id -u) -f '$HOST_PATTERN' >/dev/null"; }
 
 # Start the host in the background and wait until it is ready (keep leg posture, arm at measured task pose).

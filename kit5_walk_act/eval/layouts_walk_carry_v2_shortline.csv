@@ -1,0 +1,13 @@
+layout,start,heading,cell,block,color
+V201,chinh giua,thang,tam o 5x5,thang,red
+V202,chinh giua,thang,tam o 5x5,thang,green
+V203,chinh giua,thang,tam o 5x5,xoay 20 trai,red
+V204,chinh giua,thang,tam o 5x5,xoay 20 phai,green
+V205,chinh giua,thang,tam o 5x5,xoay 20 phai,red
+V206,chinh giua,thang,tam o 5x5,xoay 20 trai,green
+V207,chinh giua,thang,tam o 5x5,xoay 30 trai,red
+V208,chinh giua,thang,tam o 5x5,xoay 30 phai,green
+V209,chinh giua,thang,tam o 5x5,xoay 30 phai,red
+V210,chinh giua,thang,tam o 5x5,xoay 30 trai,green
+V211,chinh giua,thang,tam o 5x5,xoay 45 cheo,red
+V212,chinh giua,thang,tam o 5x5,xoay 45 cheo,green

@@ -120,7 +120,7 @@ class SpiderPiGamepadConfig(SpiderPiTeleopConfig):
     # every episode opens in ARM mode; START while recording in arm mode ramps the arm to HOME at carry_home_speed
     # KEEPING the gripper value (the block stays gripped), then switches to legs (1 beep); the ramp is recorded.
     # In legs mode R1 opens the gripper (latched: one press opens fully at gripper_speed, recorded) and START does
-    # not touch the arm. "walk" (default) = the walk flow above, unchanged.
+    # not touch the arm. "walk" (default) = the walk v1 flow above, unchanged.
     task_flow: str = "walk"
     carry_home_speed: float = 300.0  # pulses/s of the joint with the longest way to HOME
     # Carry legs mode turns with the RIGHT stick pushed sideways, not L2/R2 (operator 20/11: R2 "turn right" sits next

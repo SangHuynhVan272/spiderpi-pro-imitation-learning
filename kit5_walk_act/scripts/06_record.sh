@@ -10,7 +10,7 @@
 #   B: stop and discard unfinished attempt. Saved episodes remain. Terminal PC shows each transition.
 #   READY idle > READY_IDLE_REST_S: arm to the rest pose (RESTING); first motion -> HOME, 1 s, beep, record.
 #   THERMAL_MODE=off (default): no KIT5 thermal gates/cooling. The legacy COOLING flow is guard-only.
-# Carry task (KIT5_TASK=carry, carry.env, docs/CARRY_GUIDE.md): each episode opens in ARM mode; grasp (sticks + R2),
+# Carry task (KIT5_TASK=carry, carry.env, RECORD_CARRY.vi.md): each episode opens in ARM mode; grasp (sticks + R2),
 #   START = arm HOME keeping the gripper, then LEGS automatically (1 beep, recorded); D-pad walk; R1 = open; SELECT.
 # Usage: bash scripts/06_record.sh [NUM_EPISODES]        (carry: KIT5_TASK=carry bash scripts/06_record.sh [N])
 #   The first run creates data/<DATASET_NAME>; later runs append (--resume) to the same dataset.
@@ -20,7 +20,7 @@ if pgrep -u "$(id -u)" -f '[l]erobot_teleoperator_spiderpi.record' >/dev/null; t
   echo 'Another recording is already running (other terminal tab?). Use that one, or stop it with B first.' >&2; exit 1
 fi
 if [[ "$TASK_FLOW" == carry && "$DATASET_NAME" == spiderpi_walk* ]]; then
-  echo "Carry recording must not go into the walk dataset $DATASET_NAME (use spiderpi_carry_<name>)." >&2; exit 1
+  echo "Carry recording must not go into the walk dataset $DATASET_NAME (carry.env: spiderpi_carry_v1)." >&2; exit 1
 fi
 if [[ "$TASK_FLOW" != carry && "$DATASET_NAME" == spiderpi_carry* ]]; then
   echo "Dataset $DATASET_NAME is a carry dataset: run with KIT5_TASK=carry." >&2; exit 1
@@ -46,9 +46,23 @@ if host_running && ssh "$PI_HOST" "grep -q 'Servo writes: changed joints only' $
   echo 'Stopping the rollout host (changed-joint writes) before recording.'
   bash "$KIT_DIR/scripts/04_start_host.sh" --stop
 fi
+# Install cleanup before starting the host: a startup error can also leave the boot pad paused.
+cleanup_recording() {
+  local rc=$? host_log
+  trap - EXIT
+  if (( rc != 0 )); then echo "[FAIL] Recording exited with code $rc. Inspect recorder and Pi host logs below." >&2; fi
+  if ! bash "$KIT_DIR/scripts/04_start_host.sh" --stop; then
+    echo '[FAIL] Host cleanup or boot-pad resume failed. Check 02_boot_pad.sh --status before using the pad.' >&2
+    (( rc != 0 )) || rc=1
+  fi
+  if (( rc != 0 )); then
+    host_log=$(ls -1t "$KIT_DIR"/logs/*_host.log 2>/dev/null | head -n 1) || host_log=''
+    if [[ -n "$host_log" ]]; then echo "Pi host log: $host_log" >&2; tail -n 25 "$host_log" >&2; fi
+  fi
+  exit "$rc"
+}
+trap cleanup_recording EXIT
 ensure_host
-# End of the session (normal, B, Ctrl+C or error): stop the walk host and give the robot back to the boot pad.
-trap 'bash "$KIT_DIR/scripts/04_start_host.sh" --stop || true' EXIT
 FIRST=$(count_episodes)
 mapfile -t TF < <(teleop_flags)
 PLAN_FLAG=()  # carry: READY shows this episode's plan row (block colour / yaw / offset, robot start)
@@ -61,13 +75,7 @@ fi
 bash "$KIT_DIR/scripts/plan.sh" "$FIRST" "$NUM"   # block cell and start pose per episode
 [[ "$EPISODE_TIME_S" != 0 ]] || echo 'No per-episode time limit. SELECT saves; X discards; START = arm HOME; hold B 0.5 s to stop.'
 # PC encodes in background during capture; finishing queues/video/data/metadata can still take time at save.
-# Rerun live viewer only with a desktop display: without one (SSH session) the viewer fails and logging blocks the
-# recorder, so the pad seems dead (found 30/11/2026).
-DISPLAY_DATA=true
-if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
-  DISPLAY_DATA=false; echo 'No desktop display (SSH session?): live viewer off; the robot and recording work as usual.'
-fi
-logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data="$DISPLAY_DATA" \
+logged record "$PY" -u -m lerobot_teleoperator_spiderpi.record "${ROBOT_FLAGS[@]}" "${TF[@]}" --display_data=true \
   --setup_contract_file="$EXPECTED_SETUP_FILE" \
   --status_path="$KIT_DIR/outputs/recording_state.json" --home_tolerance_pulses="${HOME_TOLERANCE_PULSES:-20}" \
   --auto_start="${AUTO_START:-true}" --ready_idle_rest_s="${READY_IDLE_REST_S:-15}" --rest_pose="${REST_POSE:-home}" \
@@ -82,4 +90,4 @@ if (( LAST < FIRST )); then echo 'Stopped before any new episode was saved.'; ex
 mkdir -p "$KIT_DIR/evidence/03_recording"
 echo "$(date '+%F %T'),$(( LAST - FIRST + 1 )),$FPS,$FIRST,$LAST" >> "$KIT_DIR/evidence/03_recording/sessions.csv"
 echo "Saved episodes $FIRST-$LAST (dataset now has $(( LAST + 1 )))."
-"$PY" "$KIT_DIR/tools/check_walk_dataset.py" "$DATASET_ROOT" "$EXPECTED_SETUP_FILE" "$KIT_DIR/$RECORDING_PLAN" || true
+"$PY" "$KIT_DIR/tools/check_walk_dataset.py" "$DATASET_ROOT" "$EXPECTED_SETUP_FILE" "$KIT_DIR/$RECORDING_PLAN"

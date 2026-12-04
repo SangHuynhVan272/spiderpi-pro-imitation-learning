@@ -3,13 +3,11 @@
 # Like SO-101's find-port step, but for this kit: servos sit on the Pi's internal UART (/dev/ttyAMA0, never changes)
 # and the pad receiver can use any Pi USB port. What can change: the Pi's DHCP address, the PC's USB Ethernet
 # adapter/profile (another adapter or PC) and the camera's /dev/video number on the Pi.
-# Usage: bash scripts/00_find_pi.sh            Wi-Fi (PI_MAC empty): check the address in PI_HOST (robot hotspot
-#                                              192.168.149.1); cable (PI_MAC set): find the Pi by MAC. Then update
-#                                              PI_HOST / CAMERA_INDEX if needed
-#        bash scripts/00_find_pi.sh <PI_IP> check this address instead
+# Usage: bash scripts/00_find_pi.sh            find the Pi by MAC (PI_MAC), update PI_HOST / CAMERA_INDEX if needed
+#        bash scripts/00_find_pi.sh 192.168.149.1 check this address instead of searching (e.g. Pi on lab Wi-Fi)
 #        bash scripts/00_find_pi.sh --check    report only, do not change config.env
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
-PI_MAC="${PI_MAC:-}"   # Pi 5 Ethernet MAC from config.env (empty: pass the Pi IP instead)
+PI_MAC="${PI_MAC:-<PI_MAC>}"   # Pi 5 Ethernet MAC of this kit (Device ID 54001210)
 PI_USER="${PI_HOST%@*}"; [[ "$PI_USER" != "$PI_HOST" ]] || PI_USER=pi
 WRITE=1 GIVEN=""
 for arg in "$@"; do
@@ -20,13 +18,10 @@ for arg in "$@"; do
   esac
 done
 mac="${PI_MAC,,}"
-# No MAC (Wi-Fi): check the address already in PI_HOST, by default the robot hotspot 192.168.149.1.
-[[ -n "$mac" || -n "$GIVEN" || ! "${PI_HOST#*@}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || GIVEN="${PI_HOST#*@}"
-[[ -n "$mac" || -n "$GIVEN" ]] || { echo "Set PI_HOST (Wi-Fi) or PI_MAC (cable) in config.env, or pass the Pi IP: bash scripts/00_find_pi.sh <PI_IP>" >&2; exit 1; }
 
-USB_IFS=""
-[[ -n "$GIVEN" ]] || { echo "== PC network (cable) =="; USB_IFS=$(ip -br link | awk '$1 ~ /^enx/ {print $1}'); }
-if [[ -z "$GIVEN" && -z "$USB_IFS" ]]; then
+echo "== PC network =="
+USB_IFS=$(ip -br link | awk '$1 ~ /^enx/ {print $1}')
+if [[ -z "$USB_IFS" ]]; then
   echo "No USB Ethernet adapter (enx...) on this PC. Plug the USB Ethernet cable/adapter, or pass the Pi's Wi-Fi IP."
 fi
 for ifc in $USB_IFS; do
@@ -54,7 +49,7 @@ if [[ -z "$IP" ]]; then
     # Only NetworkManager "shared" subnets (10.42.x.1/24) are swept: never scan the school network.
     for net in $(ip -4 -o addr | awk '$4 ~ /^10\.42\.[0-9]+\.1\/24$/ {split($4, a, "."); print a[1]"."a[2]"."a[3]}'); do
       echo "Searching $net.0/24 for the Pi ($PI_MAC) ..."
-      # TCP to port 22, not ping: ping needs cap_net_raw, which some PCs do not grant (2026-11-15:
+      # TCP to port 22, not ping: ping needs cap_net_raw, which this lab PC does not grant (2026-11-15:
       # "ping: socket: Operation not permitted", so the old sweep never filled the ARP table).
       for i in $(seq 2 254); do (timeout 1 bash -c "exec 3<>/dev/tcp/$net.$i/22" >/dev/null 2>&1 &) ; done
       sleep 2
@@ -76,8 +71,9 @@ WIFI_DEV=$(ip route get "$IP" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' |
 if [[ -n "$WIFI_DEV" && -d "/sys/class/net/$WIFI_DEV/wireless" ]]; then
   echo "== PC Wi-Fi =="
   IW=$(command -v iw || echo /usr/sbin/iw)
-  ps=$("$IW" dev "$WIFI_DEV" get power_save 2>/dev/null | awk '{print $NF}')
-  con=$(nmcli -g GENERAL.CONNECTION dev show "$WIFI_DEV" 2>/dev/null)
+  # This is an optional diagnostic: missing iw or an unsupported query must not abort setup.
+  ps=$("$IW" dev "$WIFI_DEV" get power_save 2>/dev/null | awk '{print $NF}') || ps=unknown
+  con=$(nmcli -g GENERAL.CONNECTION dev show "$WIFI_DEV" 2>/dev/null) || con="$WIFI_DEV"
   case "$ps" in
     off) echo "$WIFI_DEV ($con): power saving off" ;;
     on)
@@ -85,7 +81,7 @@ if [[ -n "$WIFI_DEV" && -d "/sys/class/net/$WIFI_DEV/wireless" ]]; then
       echo "Turn it off and reconnect (the setting applies only to a new connection):" >&2
       echo "  nmcli con modify \"$con\" 802-11-wireless.powersave 2" >&2
       echo "  nmcli con up \"$con\"" >&2 ;;
-    *) echo "$WIFI_DEV ($con): power saving unknown (install 'iw' to check)" ;;
+    *) echo "WARNING: $WIFI_DEV ($con): Wi-Fi power saving could not be checked; continuing. If 'iw' is missing, install it with: sudo apt install iw" >&2 ;;
   esac
 fi
 
@@ -97,7 +93,7 @@ fi
 # accept-new: a DHCP address change must not stop the check; a CHANGED key for a known address still fails.
 if ! info=$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$PI_USER@$IP" \
       'echo "$(hostname) | $(tr -d "\0" < /proc/device-tree/model) | Python $(python3 -V 2>&1 | cut -d" " -f2)"'); then
-  echo "SSH to $PI_USER@$IP failed. First time on this PC: ssh-copy-id $PI_USER@$IP (Pi password, default 'raspberrypi')." >&2
+  echo "SSH to $PI_USER@$IP failed. First time on this PC: ssh-copy-id $PI_USER@$IP (password from the Hiwonder manual)." >&2
   exit 1
 fi
 echo "$info"
@@ -105,19 +101,10 @@ ssh -o BatchMode=yes "$PI_USER@$IP" "test -x '$PI_PYTHON'" && echo "KIT5 Python:
   || echo "KIT5 code not deployed yet on this Pi: run 01_deploy_pi.sh"
 
 echo "== Pi clock =="
-# 28/11: on the Pi's own Wi-Fi hotspot the Pi has no Internet, so no NTP; after a reboot its clock was 6.6 h behind.
-# Set it from the PC when it is off by more than 2 s (needs passwordless sudo on the Pi; skipped with --check).
+# Clone setup reports clock drift without changing Pi system settings.
 pi_now=$(ssh -o BatchMode=yes "$PI_USER@$IP" 'date +%s'); pc_now=$(date +%s)
-if [[ "$pi_now" =~ ^[0-9]+$ ]] && (( pi_now - pc_now > 2 || pc_now - pi_now > 2 )); then
-  if [[ "$WRITE" == 0 ]]; then
-    echo "Pi clock off by $((pc_now - pi_now)) s (run without --check to set it from the PC)"
-  elif ssh -o BatchMode=yes "$PI_USER@$IP" "sudo -n date -u -s @$(date +%s) >/dev/null"; then
-    echo "Pi clock was off by $((pc_now - pi_now)) s; set from the PC"
-  else
-    echo "Pi clock off by $((pc_now - pi_now)) s; sudo on the Pi needs a password; from the PC: ssh -t $PI_USER@$IP \"sudo date -u -s @\$(date +%s)\""
-  fi
-else
-  echo "Pi clock within 2 s of the PC"
+if [[ "$pi_now" =~ ^[0-9]+$ ]]; then
+  echo "Pi clock offset: $((pc_now - pi_now)) s (report only)."
 fi
 
 echo "== Cameras on the Pi =="

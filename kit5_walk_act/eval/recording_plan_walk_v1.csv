@@ -1,0 +1,61 @@
+episode,cell,color,block,start_dist_cm,start_lateral_cm,start_yaw_deg
+0,D4,do,thang,60,0,free
+1,E4,xanh duong,thang,60,-5,free
+2,B4,xanh la,xoay tuy y (<=30 do),60,-5,free
+3,C4,do,thang,60,0,free
+4,D5,xanh duong,thang,60,0,free
+5,B5,xanh la,xoay tuy y (<=30 do),60,5,free
+6,C5,do,thang,60,0,free
+7,E5,xanh duong,thang,60,5,free
+8,E4,xanh la,xoay tuy y (<=30 do),60,0,free
+9,D4,do,thang,60,0,free
+10,E4,do,xoay 20,60,5,mui lech trai ~10
+11,E5,xanh la,xoay 20,60,-5,thang
+12,D4,xanh duong,xoay 45,60,0,thang
+13,B4,xanh la,xoay 45,60,0,thang
+14,D5,do,xoay 45,60,5,mui lech phai ~10
+15,C4,xanh duong,thang 0,60,-5,thang
+16,C5,do,thang 0,60,-5,mui lech trai ~10
+17,B5,xanh la,thang 0,60,5,mui lech phai ~10
+18,C4,xanh duong,xoay 20,60,0,thang
+19,D5,xanh la,thang 0,60,5,thang
+20,D4,do,xoay 20,60,-5,mui lech phai ~10
+21,C5,xanh duong,xoay 45,60,0,thang
+22,B5,xanh la,thang 0,60,5,thang
+23,B4,xanh duong,thang 0,60,0,mui lech trai ~10
+24,E5,do,xoay 45,60,-5,thang
+25,E4,xanh la,thang 0,60,0,thang
+26,D5,xanh duong,xoay 45,60,5,thang
+27,C5,do,thang 0,60,-5,thang
+28,E5,xanh la,xoay 20,60,-5,mui lech phai ~10
+29,C4,do,xoay 20,60,5,mui lech trai ~10
+30,D4,xanh duong,xoay 20,60,0,thang
+31,E4,xanh la,xoay 45,60,0,mui lech phai ~10
+32,B5,xanh duong,thang 0,60,5,thang
+33,B4,do,thang 0,60,-5,thang
+34,C5,xanh la,xoay 20,60,0,mui lech trai ~10
+35,B5,xanh duong,xoay 45,60,5,thang
+36,D4,do,thang 0,60,-5,thang
+37,E5,xanh duong,thang 0,60,5,mui lech phai ~10
+38,C4,do,xoay 20,60,0,thang
+39,E4,xanh la,xoay 45,60,-5,mui lech trai ~10
+40,C5,do,thang,60,0,free
+41,D5,xanh duong,xoay tuy y (<=30 do),60,5,free
+42,B5,do,thang,60,5,free
+43,D4,xanh la,thang,60,0,free
+44,B4,xanh duong,xoay tuy y (<=30 do),60,-5,free
+45,E4,xanh la,thang,60,-5,free
+46,C4,do,thang,60,5,free
+47,E5,xanh duong,xoay tuy y (<=30 do),60,0,free
+48,B4,xanh la,thang,60,5,free
+49,C4,do,thang,60,0,free
+50,B5,xanh duong,xoay tuy y (<=30 do),60,-5,free
+51,D4,xanh la,thang,60,0,free
+52,E4,xanh duong,thang,60,-5,free
+53,C5,do,xoay tuy y (<=30 do),60,5,free
+54,D5,xanh la,thang,60,-5,free
+55,E5,do,thang,60,5,free
+56,D4,xanh duong,xoay tuy y (<=30 do),60,0,free
+57,D5,do,thang,60,5,free
+58,B4,xanh duong,thang,60,-5,free
+59,C4,xanh la,xoay tuy y (<=30 do),60,0,free

@@ -43,7 +43,7 @@ from lerobot_robot_spiderpi.hardware import (ArmBus, ArmController, BusClaim, Co
                                             LOOK_DOWN_HOME, LegPosture, SERVO_IDS, ThermalGuard, load_limits,
                                             heat_beeper, parse_rest, unload_legs)
 
-DEFAULT_CALIBRATION = '~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/spiderpi_kit5.json'  # = host
+DEFAULT_CALIBRATION = str(HERE / 'calibration/spiderpi_kit5.json')  # = host
 from lerobot_robot_spiderpi.home import validate_home
 from lerobot_robot_spiderpi.gait import GaitSteps
 
@@ -302,12 +302,15 @@ def walk_mode(pad, ik, steps, should_stop, mode_button, thermal_check=None, stan
     (turn > forward/back > side, as the walk recorder's host); released -> ik.stand(initial_pos). Returns the reason
     it ended ('mode switch', 'pc claim', 'pad disconnected', 'cooling: ...', 'stopped'). on_release (carry task): called
     once per R1 press (open the gripper where it is). stick_turn (carry task): right stick pushed left / right = turn
-    left / right (axis 2, as the recorder's turn_axis); L2/R2 and the other stick axes do nothing (R2 sat next to R1)."""
+    left / right (axis 2, as the recorder's turn_axis); L2/R2 and the other stick axes do nothing (R2 sat next to R1).
+    Normal forward steps use the host's drift-trim schedule; an idle pause resets the count after
+    steps.forward_trim_reset_s, while short pauses keep counting."""
     snapshot = pad.snapshot()
     keys = vendor_map(snapshot['name'])
     mode_count = snapshot['presses'][mode_button] if mode_button is not None else 0
     release_count = snapshot['presses'][keys['R1']]
     stand_due = None
+    forward_steps, idle_since = 0, None
     pos = ik.initial_pos
     while not should_stop():
         snapshot = pad.snapshot()
@@ -331,6 +334,10 @@ def walk_mode(pad, ik, steps, should_stop, mode_button, thermal_check=None, stan
         if on_release is not None and snapshot['presses'][keys['R1']] > release_count:
             release_count = snapshot['presses'][keys['R1']]
             on_release()
+        if turn_l or turn_r or hy or hx:
+            if idle_since is not None and clock() - idle_since >= steps.forward_trim_reset_s:
+                forward_steps = 0
+            idle_since = None
         moved = True
         if turn_l:
             ik.turn_left(pos, 2, steps.size('gait.wz', fine), steps.turn_speed, 1)
@@ -338,10 +345,19 @@ def walk_mode(pad, ik, steps, should_stop, mode_button, thermal_check=None, stan
             ik.turn_right(pos, 2, steps.size('gait.wz', fine), steps.turn_speed, 1)
         elif hy:
             (ik.go_forward if hy > 0 else ik.back)(pos, 2, steps.size('gait.vx', fine), steps.speed_mm_s, 1)
+            if hy > 0 and not fine and steps.forward_trim_deg:
+                forward_steps += 1
+                if steps.trims_after(forward_steps):
+                    trim = steps.forward_trim_deg
+                    (ik.turn_left if trim > 0 else ik.turn_right)(pos, 2, abs(trim), steps.turn_speed, 1)
+                    logging.info('Forward drift trim: step %d, %s %.2f deg', forward_steps,
+                                 'left' if trim > 0 else 'right', abs(trim))
         elif hx:
             (ik.left_move if hx < 0 else ik.right_move)(pos, 2, steps.size('gait.vy', fine), steps.speed_mm_s, 1)
         else:
             moved = False
+            if idle_since is None:
+                idle_since = clock()
         if moved:
             stand_due = clock() + stand_delay_s
         elif stand_due is not None and clock() >= stand_due:

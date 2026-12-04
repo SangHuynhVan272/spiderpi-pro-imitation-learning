@@ -42,6 +42,8 @@ def make_repo(tmp_path):
     repo = tmp_path / "repo"
     arm, walk = repo / "kit5_arm_act", repo / "kit5_walk_act"
     (arm / "scripts").mkdir(parents=True)
+    (repo / "tools").mkdir()
+    shutil.copy(ROOT / "tools/pi_test_target.sh", repo / "tools")
     shutil.copy(ROOT / "kit5_arm_act/scripts/_lerobot.sh", arm / "scripts")
     fake = tmp_path / "bin" / "python"
     fake.parent.mkdir()
@@ -85,6 +87,23 @@ def test_build_relabels_all_episodes_then_masks_the_gait_state(tmp_path):
     assert mask.split() == [str(walk / "tools/mask_gait_state.py"), str(intent), str(walk / f"data/{RAW}_intent_nogaitstate")]
     again = run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW)
     assert again.returncode == 1 and "exists" in again.stderr
+
+
+def test_operator_reviewed_episode_subset_is_passed_to_original_relabeler(tmp_path):
+    _, walk = make_repo(tmp_path)
+    raw_dataset(walk)
+    out = run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW, KIT5_CARRY_KEEP="0,2,4")
+    assert out.returncode == 0, out.stderr
+    first = (tmp_path / "calls.txt").read_text().splitlines()[0]
+    assert first.endswith('--keep-wait-s 1.0 --episodes 0,2,4')
+
+
+def test_bad_reviewed_episode_list_is_rejected_before_build(tmp_path):
+    _, walk = make_repo(tmp_path)
+    raw_dataset(walk)
+    out = run(walk, tmp_path, "10_carry_pipeline.sh", "build", KIT5_CARRY_RAW=RAW, KIT5_CARRY_KEEP="0;false")
+    assert out.returncode == 2
+    assert not (tmp_path / "calls.txt").exists()
 
 
 def test_train_uses_the_default_split_or_the_listed_validation(tmp_path):
@@ -148,7 +167,7 @@ def test_carry_env_uses_the_generic_defaults():
     for expected in ('VAL_HOLD_OUT="${KIT5_VAL_HOLD_OUT:-}"', 'RECORDING_PLAN="eval/recording_plan_carry.csv"',
                      'TRAIN_STEPS="40000"', 'TASK_FLOW="carry"'):
         assert expected in text
-    assert (ROOT / "kit5_walk_act/eval/recording_plan_carry.csv").read_text().count("\n") == 41
+    assert (ROOT / "kit5_walk_act/eval/recording_plan_carry.csv").read_text().count("\n") == 51
 
 
 def test_demo_log_keeps_the_answered_colour_and_tallies_the_session(tmp_path):

@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_kit5_pad_service import HOME, MODE, NEUTRAL, START, Agc, Pad, mock_bus  # noqa: E402
-from lerobot_robot_spiderpi.gait import GaitSteps  # noqa: E402
+from lerobot_robot_spiderpi.gait import GaitSteps, GaitWorker, MockIK, decode  # noqa: E402
 from lerobot_robot_spiderpi.hardware import BusClaim  # noqa: E402
 from lerobot_robot_spiderpi.home import save_home  # noqa: E402
 
@@ -69,6 +69,65 @@ def test_walk_mode_ignores_sticks_and_other_buttons():
 def test_walk_mode_hands_over_on_a_pc_claim_not_cooling():
     reason, calls = run_walk([(1., NEUTRAL, [], (0, 1))], thermal_check=lambda: 'pc claim')
     assert reason == 'pc claim' and calls == []
+
+
+def gait_traces(frames, steps):
+    """Feed the same timed pad intent to the boot pad and recorder host, without threads or hardware."""
+    class ScriptedPad:
+        index, now = 0, 0.
+
+        def snapshot(self):
+            command, _ = frames[self.index]
+            step = decode(command)
+            buttons = [False] * 13
+            buttons[L1] = bool(step and step[2])
+            return dict(name='USB WirelessGamepad', connected=True, buttons=buttons, presses=[0] * 13,
+                        axes=[0., 0., -command.get('gait.wz', 0.), 0.],
+                        hats=[(-command.get('gait.vy', 0.), command.get('gait.vx', 0.))])
+
+        def advance(self, _):
+            self.now += frames[self.index][1]
+            self.index += 1
+
+    pad, boot_ik = ScriptedPad(), MockIK()
+    walk.walk_mode(pad, boot_ik, steps, lambda: pad.index == len(frames), MODE, stick_turn=True,
+                   sleep=pad.advance, clock=lambda: pad.now)
+    now = 0.
+    host_ik = MockIK()
+    host = GaitWorker(host_ik, steps, clock=lambda: now, sleep=lambda _: None)
+    moved = None
+    for command, duration in frames:
+        host.set(command)
+        moved = host.step_once(moved)
+        now += duration
+    return ([call for call in boot_ik.calls if call[0] != 'stand'],
+            [call for call in host_ik.calls if call[0] != 'stand'])
+
+
+@pytest.mark.parametrize('trim', [-2.5, 2.5, 0.])
+@pytest.mark.parametrize('first', [0, 2])
+def test_boot_drift_trim_matches_host_for_nine_forward_steps(trim, first):
+    steps = GaitSteps(stride_mm=51, forward_trim_deg=trim, forward_trim_every=3, forward_trim_first=first)
+    boot, host = gait_traces([({'gait.vx': 1.}, .01)] * 9, steps)
+    assert boot == host
+    if trim == -2.5 and first == 2:
+        forward = 0
+        after = []
+        for name, _ in boot:
+            if name == 'go_forward': forward += 1
+            if name == 'turn_right': after.append(forward)
+        assert after == [2, 5, 8]
+
+
+def test_boot_drift_trim_matches_host_across_pauses_and_other_moves():
+    steps = GaitSteps(stride_mm=51, forward_trim_deg=-2.5, forward_trim_every=3, forward_trim_first=2)
+    forward = ({'gait.vx': 1.}, .01)
+    frames = ([forward] * 2 + [({'gait.vx': .5}, .01), ({'gait.vx': -1.}, .01),
+                              ({'gait.vy': 1.}, .01), ({'gait.wz': 1.}, .01), ({}, .5)]
+              + [forward] * 3 + [({}, 2.)] + [forward] * 9)
+    boot, host = gait_traces(frames, steps)
+    assert boot == host
+    assert sum(name == 'turn_right' for name, _ in boot) == 5
 
 
 def test_legs_mode_pc_claim_is_a_hand_over_not_cooling():

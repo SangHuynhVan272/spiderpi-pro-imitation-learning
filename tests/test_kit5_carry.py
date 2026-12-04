@@ -1,6 +1,6 @@
 """KIT5 carry task (20/11): grasp standing -> START (HOME keeping the gripper, then legs) -> walk -> R1 release.
 
-Opt-in (teleop task_flow="carry", boot pad --carry); the walk and arm-task flows stay the default. Mocks only.
+Opt-in (teleop task_flow="carry", boot pad --carry); the walk v1 and arm-task flows stay the default. Mocks only.
   PYTHONPATH=plugins/lerobot_robot_spiderpi:plugins/lerobot_teleoperator_spiderpi python -m pytest tests/test_kit5_carry.py
 """
 import pytest
@@ -46,7 +46,7 @@ def grasp(teleop, pad, ticks=5):
 def test_config_checks_and_defaults_unchanged():
     from test_kit5_walk_gait import walk_gamepad
     walk, _ = walk_gamepad()
-    assert walk.mode == "legs" and walk.episode_start_mode == "legs" and not walk.carry  # walk default
+    assert walk.mode == "legs" and walk.episode_start_mode == "legs" and not walk.carry  # walk v1 default
     carry, _ = carry_gamepad()
     assert carry.mode == "arm" and carry.episode_start_mode == "arm" and carry.carry
     carry, _ = carry_gamepad(start_mode="legs")  # carry always opens in arm mode
@@ -159,7 +159,7 @@ def test_mode_is_ignored_during_the_ramp_and_reset_episode_state(capturing):
 
 
 def test_walk_flow_start_still_resets_the_gripper(capturing):
-    """Walk (default): START while recording = arm target HOME including the gripper (unchanged)."""
+    """Walk v1 (default): START while recording = arm target HOME including the gripper (unchanged)."""
     from test_kit5_walk_gait import walk_gamepad
     teleop, pad = walk_gamepad()
     home = teleop.get_action()
@@ -239,7 +239,7 @@ def test_boot_walk_mode_r1_releases_once_per_press_only_with_carry():
     reason, calls = run(lambda: released.append(1))
     assert reason == 'mode switch' and released == [1, 1]  # two presses, held for many loops
     assert ('go_forward', 50.0) in calls  # D-pad still walks while R1 is held
-    reason, calls = run(None)  # walk: R1 does nothing
+    reason, calls = run(None)  # walk v1: R1 does nothing
     assert reason == 'mode switch'
 
 
@@ -260,7 +260,7 @@ def test_boot_xyz_carry_start_goes_home_keeping_the_gripper():
         return reason, arm
     reason, arm = run(True)
     assert reason == 'carry home' and arm.moves == [(dict(P_HOME, gripper=520.), 1.)]
-    reason, arm = run(False)  # walk / arm task: START = HOME with HOME's gripper, stays in XYZ
+    reason, arm = run(False)  # walk v1 / arm task: START = HOME with HOME's gripper, stays in XYZ
     assert reason == 'mode switch' and arm.moves[0] == (P_HOME, 1.)
 
 
@@ -317,8 +317,8 @@ def test_boot_default_unchanged_without_carry(tmp_path, monkeypatch):
 def test_ready_shows_the_plan_row_of_the_next_episode(recorder, tmp_path):
     from lerobot_teleoperator_spiderpi.record_session import plan_prompt
     plan = tmp_path / 'plan.csv'
-    plan.write_text('episode,color,prompt\n0,red,RED block straight\n1,green,GREEN block turned 15\n')
-    assert plan_prompt(str(plan), 1) == 'GREEN block turned 15'
+    plan.write_text('episode,color,prompt\n0,do,Khoi DO thang\n1,xanh la,Khoi XANH LA xoay 15\n')
+    assert plan_prompt(str(plan), 1) == 'Khoi XANH LA xoay 15'
     assert plan_prompt(str(plan), 5) is None and plan_prompt(None, 0) is None
     assert plan_prompt(str(tmp_path / 'missing.csv'), 0) is None  # never blocks recording
     statuses, robot, polls, messages = [], Robot(), [0], []
@@ -335,7 +335,7 @@ def test_ready_shows_the_plan_row_of_the_next_episode(recorder, tmp_path):
     run.status.emit = lambda phase, index, message, **kw: (messages.append((phase, message)), emit(phase, index, message, **kw))
     run.home_and_ready(1)
     ready = [m for p, m in messages if p == 'READY']
-    assert ready and ready[0].startswith('EPISODE 2: GREEN block turned 15 ||')
+    assert ready and ready[0].startswith('LUOT 2: Khoi XANH LA xoay 15 ||')
 
 
 def test_carry_legs_mode_turns_with_the_right_stick_sideways(capturing):
@@ -363,7 +363,7 @@ def test_walk_flow_still_turns_with_l2_r2():
     teleop, pad = walk_gamepad()
     teleop.get_action()
     pad.axes = [-1.0, 0.0, 0.0, 0.0]
-    assert teleop.get_action()["gait.wz"] == 0.0  # walk: sticks do nothing in legs mode
+    assert teleop.get_action()["gait.wz"] == 0.0  # walk v1: sticks do nothing in legs mode
     pad.axes, pad.buttons = [0.0] * 4, {6}
     assert teleop.get_action()["gait.wz"] == 1.0
 
@@ -388,7 +388,7 @@ def test_boot_walk_mode_carry_turns_with_the_right_stick_not_l2_r2():
     assert reason == 'mode switch' and 'turn_left' in names and 'turn_right' in names
     last_right = max(i for i, n in enumerate(names) if n == 'turn_right')
     assert not any(n.startswith('turn') for n in names[last_right + 1:])  # nothing from L2/R2 / other axes
-    reason, calls = run()  # walk: sticks ignored, L2 wins over R2
+    reason, calls = run()  # walk v1: sticks ignored, L2 wins over R2
     names = [c[0] for c in calls]
     assert 'turn_right' not in names and 'turn_left' in names
 

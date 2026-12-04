@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Walk/carry task (copy of kit5_arm_act/scripts/08_train.sh): train ACT on this PC.
-# Usage: bash scripts/08_train.sh local      train on this PC (NVIDIA GPU, or KIT5_TRAIN_DEVICE=cpu)
-#        Extra LeRobot flags after local are passed on, e.g. local --log_freq=50 --eval_steps=100.
+# Walk task (copy of kit5_arm_act/scripts/08_train.sh): train ACT on pai (account sang_pai, own folder TRAIN_DIR from walk.env).
+# Usage: bash scripts/08_train.sh start      copy dataset to TRAIN_HOST and start training in the background
+#        bash scripts/08_train.sh status     last lines of the training log + GPU use
+#        bash scripts/08_train.sh fetch      copy checkpoints/logs back to outputs/train/<POLICY_NAME>
+#        bash scripts/08_train.sh local      train on this PC instead (needs an NVIDIA GPU)
+#        Extra LeRobot flags after start/local are passed on, e.g. local --log_freq=50 --eval_steps=100.
 #        KIT5_TRAIN_POLICY_TYPE=diffusion selects the Diffusion Policy training config instead of ACT.
 #        KIT5_DATASET_ROOT=/path/to/dataset trains on another LeRobot dataset (e.g. a software fixture)
 #        without editing DATASET_NAME in config.env; use it with a throwaway KIT5_POLICY_NAME.
 #        KIT5_EXCLUDE_EPISODES=2,7 (or EXCLUDE_EPISODES in config.env) leaves failed episodes out of train and val.
 # Before training, the split is saved to evidence/04_dataset/split_<POLICY_NAME>.csv (tools/split_report.py).
+# Only the chosen free GPU is used (TRAIN_GPU), on CPU cores 0-1 with low priority: other jobs share this server.
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
-# Train on the processed dataset (TRAIN_DATASET or KIT5_DATASET_ROOT), not the raw recording.
+# Walk task: train on the merged dataset (F's 73 standing episodes + the walk episodes), not the raw recording.
 [[ -n "${KIT5_DATASET_ROOT:-}" || -z "${TRAIN_DATASET:-}" ]] || KIT5_DATASET_ROOT="$KIT_DIR/data/$TRAIN_DATASET"
 if [[ -n "${KIT5_DATASET_ROOT:-}" ]]; then
   DATASET_ROOT="$(cd "$KIT5_DATASET_ROOT" && pwd)"
@@ -20,7 +24,7 @@ MODE="${1:-}"; shift || true
 RUN="outputs/train/$POLICY_NAME"
 SPLIT_CSV="$KIT_DIR/evidence/04_dataset/split_$POLICY_NAME.csv"
 INPUT_JSON="$KIT_DIR/evidence/05_training/${POLICY_NAME}_input.json"
-if [[ "$MODE" == local ]]; then
+if [[ "$MODE" == start || "$MODE" == local ]]; then
   [[ -f "$DATASET_ROOT/meta/info.json" ]] || {
     echo "No LeRobot dataset at $DATASET_ROOT (meta/info.json missing)." >&2
     exit 1
@@ -37,7 +41,7 @@ prepare_training_input() {
 }
 
 # Fix the train/validation split and save it (LeRobot does not record which episodes it held out).
-# VAL_HOLD_OUT empty: LeRobot default, last EVAL_SPLIT of the episodes. Set it (e.g. to an earlier run's split CSV) to keep
+# VAL_HOLD_OUT empty: LeRobot default, last EVAL_SPLIT of the episodes. Set it (e.g. to v1's split CSV) to keep
 # the same validation episodes, so correction episodes recorded last go to training.
 make_split() {
   local split_root="${TRAIN_DATA_ROOT:-$DATASET_ROOT}"
@@ -78,6 +82,36 @@ plot_curves() {
 }
 
 case "$MODE" in
+  start)
+    ssh "$TRAIN_HOST" "mkdir -p $TRAIN_DIR/data $TRAIN_DIR/outputs/train"
+    ssh "$TRAIN_HOST" "test ! -e $TRAIN_DIR/$RUN" || { echo "$TRAIN_DIR/$RUN exists: change POLICY_NAME" >&2; exit 1; }
+    SNAPSHOT_NAME="${DATASET_NAME}__${POLICY_NAME}"
+    ssh "$TRAIN_HOST" "test ! -e $TRAIN_DIR/data/$SNAPSHOT_NAME" || { echo 'Remote training snapshot exists; choose a new POLICY_NAME.' >&2; exit 1; }
+    prepare_training_input
+    rsync -av "$DATASET_ROOT/" "$TRAIN_HOST:$TRAIN_DIR/data/$SNAPSHOT_NAME/"
+    "$PY" -m lerobot_robot_spiderpi.setup_contract verify-input "$DATASET_ROOT" --input "$INPUT_JSON"
+    ssh "$TRAIN_HOST" "nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv"
+    make_split "$@"
+    "$PY" -m lerobot_robot_spiderpi.setup_contract verify-input "$DATASET_ROOT" --input "$INPUT_JSON"
+    scp "$SPLIT_CSV" "$TRAIN_HOST:$TRAIN_DIR/outputs/train/${POLICY_NAME}_split.csv"
+    scp "$INPUT_JSON" "$TRAIN_HOST:$TRAIN_DIR/outputs/train/${POLICY_NAME}_input.json"
+    ssh "$TRAIN_HOST" "cd $TRAIN_DIR && CUDA_VISIBLE_DEVICES=$TRAIN_GPU nohup taskset -c ${KIT5_TRAIN_CPUS:-0,1} nice -n 19 \
+      $TRAIN_PY -m lerobot.scripts.lerobot_train ${TRAIN_ARGS[*]@Q} --dataset.root=data/$SNAPSHOT_NAME \
+      --policy.device=cuda --output_dir=$RUN > $RUN.log 2>&1 &"
+    echo "Started. Follow with: bash scripts/08_train.sh status" ;;
+  status)
+    ssh "$TRAIN_HOST" "tail -n 15 $TRAIN_DIR/$RUN.log; nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv" ;;
+  fetch)
+    mkdir -p "$KIT_DIR/$RUN" "$KIT_DIR/evidence/05_training"
+    # -L: checkpoints/last is a symlink on the server; this disk (NTFS) cannot hold symlinks, so copy it as a folder.
+    rsync -avL "$TRAIN_HOST:$TRAIN_DIR/$RUN/" "$KIT_DIR/$RUN/"
+    rsync -av "$TRAIN_HOST:$TRAIN_DIR/$RUN.log" "$KIT_DIR/evidence/05_training/$POLICY_NAME.log"
+    rsync -av "$TRAIN_HOST:$TRAIN_DIR/outputs/train/${POLICY_NAME}_input.json" "$INPUT_JSON"
+    "$PY" -m lerobot_robot_spiderpi.setup_contract bind-run "$KIT_DIR/$RUN" --input "$INPUT_JSON"
+    cp "$KIT_DIR/$RUN/checkpoints/last/pretrained_model/train_config.json" \
+      "$KIT_DIR/evidence/05_training/${POLICY_NAME}_train_config.json" 2>/dev/null || true
+    plot_curves "$KIT_DIR/evidence/05_training/$POLICY_NAME.log" "$KIT_DIR/evidence/05_training/${POLICY_NAME}_curves.png"
+    echo "Checkpoint: $KIT_DIR/$RUN/checkpoints/last/pretrained_model" ;;
   local)
     # LeRobot links checkpoints/last with a symlink, which this repo's NTFS disk refuses (the run dies at the first
     # save). Train on a Linux disk (KIT5_TRAIN_LOCAL_DIR), then copy the run here with the links resolved.
@@ -108,5 +142,5 @@ case "$MODE" in
     cp "$LOG" "$KIT_DIR/$RUN/train.log"
     plot_curves "$KIT_DIR/$RUN/train.log" "$KIT_DIR/$RUN/curves.png"
     echo "Checkpoint: $KIT_DIR/$RUN/checkpoints/last/pretrained_model (work copy with symlinks: $WORK)" ;;
-  *) sed -n '2,9p' "$0"; exit 1 ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac

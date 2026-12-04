@@ -1,0 +1,11 @@
+layout,start,heading,cell,block,color
+W01,giua,thang,C4,thang,blue
+W02,trai 5 cm,thang,D4,thang,green
+W03,phai 5 cm,thang,C5,thang,red
+W04,giua,lech trai ~10 do,D5,xoay 20 do,blue
+W05,trai 5 cm,lech phai ~10 do,B4,thang,green
+W06,phai 5 cm,thang,E4,xoay 45 do,red
+W07,giua,thang,B5,thang,blue
+W08,phai 5 cm,lech trai ~10 do,E5,thang,green
+W09,trai 5 cm,thang,C4,xoay 20 do,red
+W10,giua,lech phai ~10 do,D4,thang,blue

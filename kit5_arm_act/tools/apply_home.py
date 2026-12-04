@@ -29,7 +29,7 @@ def apply_home(source, kit, candidate=None):
     legs=re.search(r'^LEGS_MODE=["\']?([A-Za-z]+)',text,re.MULTILINE)
     tag=re.search(r'^SETUP_ID=["\']?([A-Za-z0-9_.-]+)',text,re.MULTILINE)
     if legs:
-        if context.get('legs_mode')!=legs.group(1) or context.get('setup_id')!=(tag.group(1) if tag else 'factory_stand'):
+        if context.get('legs_mode')!=legs.group(1) or context.get('setup_id')!=(tag.group(1) if tag else 'factory_stand_v1'):
             raise ValueError('Captured HOME belongs to another stance/setup; capture again in the new standing setup')
         if robot and context.get('calibration_sha256')!=digest(json.loads(calibration.read_text())):
             raise ValueError('HOME was captured with another joint calibration')

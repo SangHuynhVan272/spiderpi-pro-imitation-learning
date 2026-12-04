@@ -19,6 +19,7 @@ export KIT5_TASK=carry KIT5_DATASET_NAME="$RAW"  # carry gait and setup contract
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 TRAIN_NAME="${KIT5_CARRY_TRAIN_NAME:-${RAW}_intent_nogaitstate}"
+KEEP="${KIT5_CARRY_KEEP:-}"  # operator-reviewed raw episode indices; empty keeps all
 VAL="${KIT5_VAL_HOLD_OUT:-}"  # empty: LeRobot's default split (EVAL_SPLIT in config.env)
 VARIANTS="te,chunk1,chunk5,chunk10,chunk20,tegrasp5"
 LATEST="$KIT_DIR/outputs/train/latest_carry_run.txt"  # name of the last run started by train
@@ -31,6 +32,7 @@ last_run() {
 valid_name() { [[ "$1" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid name: $1" >&2; exit 2; }; }
 valid_name "$TRAIN_NAME"
 [[ -z "$VAL" || "$VAL" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'KIT5_VAL_HOLD_OUT: episode list such as 1,7,12' >&2; exit 2; }
+[[ -z "$KEEP" || "$KEEP" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'KIT5_CARRY_KEEP: comma-separated raw episode indices.' >&2; exit 2; }
 # 09_eval_walk.sh zeroes the gait state at inference only when the dataset name says so; 11_carry_eval.sh accepts
 # only spiderpi_carry_* datasets in a selection.
 [[ "$TRAIN_NAME" == spiderpi_carry_*_nogaitstate ]] || {
@@ -45,7 +47,8 @@ case "$mode" in
     for d in "$intent" "$out"; do
       [[ ! -e "$d" ]] || { echo "$d exists: set KIT5_CARRY_TRAIN_NAME to a new name." >&2; exit 1; }
     done
-    "$PY" "$KIT_DIR/tools/relabel_carry.py" "$src" "$intent" "$src/KIT5_SETUP.json" --keep-wait-s 1.0
+    episodes=(); [[ -z "$KEEP" ]] || episodes=(--episodes "$KEEP")
+    "$PY" "$KIT_DIR/tools/relabel_carry.py" "$src" "$intent" "$src/KIT5_SETUP.json" --keep-wait-s 1.0 "${episodes[@]}"
     "$PY" "$KIT_DIR/tools/mask_gait_state.py" "$intent" "$out"
     printf '%s\n' "Training dataset: $out" "Next: KIT5_CARRY_RAW=$RAW bash scripts/10_carry_pipeline.sh train" ;;
   train)

@@ -43,7 +43,7 @@ from lerobot_robot_spiderpi.hardware import (ArmBus, ArmController, BusClaim, Co
                                             LOOK_DOWN_HOME, LegPosture, SERVO_IDS, ThermalGuard, load_limits,
                                             heat_beeper, parse_rest, unload_legs)
 
-DEFAULT_CALIBRATION = '~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/spiderpi_kit5.json'  # = host
+DEFAULT_CALIBRATION = str(HERE / 'calibration/spiderpi_kit5.json')  # = host
 from lerobot_robot_spiderpi.home import validate_home
 
 # Copied from Hiwonder joystick.py (button numbers of the two pads it supports).
@@ -74,7 +74,7 @@ def load_home(directory, limits=None):
                 return validate_home(json.loads(path.read_text())['home'], limits), name
             except (ValueError, KeyError, json.JSONDecodeError) as error:
                 logging.warning('Ignoring %s: %s', path, error)
-    return dict(LOOK_DOWN_HOME), 'built-in look-down pose (run 03_home.sh --default)'
+    return dict(LOOK_DOWN_HOME), 'built-in look-down pose (run 03_home.sh --set)'
 
 
 def find_mode_button(snapshot, setting='auto'):

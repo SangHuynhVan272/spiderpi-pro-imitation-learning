@@ -30,7 +30,7 @@ if [[ "${1:-}" == "--film" ]]; then
   exit "${status:-0}"
 fi
 
-REMOTE_CAL="~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/$ROBOT_ID.json"
+REMOTE_CAL="~/$PI_DIR/calibration/$ROBOT_ID.json"
 if host_running; then echo "Stopping the running host (calibration needs the servo bus)"; bash "$KIT_DIR/scripts/04_start_host.sh" --stop; fi
 vendor_stopped
 ssh -t "$PI_HOST" "cd ~/$PI_DIR/lerobot_robot_spiderpi && $PI_PYTHON -m lerobot_robot_spiderpi.host --calibrate \
@@ -39,4 +39,4 @@ scp "$PI_HOST:$REMOTE_CAL" "$CALIB_FILE"
 mkdir -p "$KIT_DIR/evidence/01_setup"
 cp "$CALIB_FILE" "$KIT_DIR/evidence/01_setup/calibration_$STAMP.json"
 cat "$CALIB_FILE"
-echo "Saved $CALIB_FILE. Next: bash kit5_arm_act/scripts/03_home.sh --default (README section 3)."
+echo "Saved $CALIB_FILE. Next: film the calibrated motion with: bash scripts/05_teleop.sh --scripted"

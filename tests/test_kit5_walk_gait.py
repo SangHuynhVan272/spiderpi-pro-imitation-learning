@@ -329,13 +329,13 @@ def test_setup_contract_current_with_gait_extends_orders(tmp_path):
     calibration = {j: {"id": 21 + i, "drive_mode": 0, "homing_offset": 0, "range_min": 0, "range_max": 1000}
                    for i, j in enumerate(JOINTS)}
     (tmp_path / "cal.json").write_text(json.dumps(calibration))
-    context = dict(legs_mode="stand", setup_id="factory_stand", camera_source="0",
+    context = dict(legs_mode="stand", setup_id="factory_stand_v1", camera_source="0",
                    calibration_sha256=sc.digest(calibration))
     (tmp_path / "home.json").write_text(json.dumps(dict(
         home=dict(base=499, shoulder=470, elbow=60, wrist=240, gripper=111), operator_selected=True,
         source="real_servo_feedback_operator_selected", setup_context=context)))
     common = ["current", "--home-file", str(tmp_path / "home.json"), "--calibration-file", str(tmp_path / "cal.json"),
-              "--home", "499,470,60,240,111", "--setup-id", "factory_stand", "--legs", "stand", "--camera", "0",
+              "--home", "499,470,60,240,111", "--setup-id", "factory_stand_v1", "--legs", "stand", "--camera", "0",
               "--fps", "15", "--task", "t", "--verified", "true"]
     sc.main(common + ["--output", str(tmp_path / "arm.json")])
     sc.main(common + ["--output", str(tmp_path / "walk.json"), "--gait"])

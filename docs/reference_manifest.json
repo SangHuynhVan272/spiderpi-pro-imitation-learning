@@ -1,0 +1,903 @@
+{
+  "schema_version": 1,
+  "reference_base_commit": "b4eb096de1b200498b246b7171aa2237dda27d32",
+  "reference_snapshot": "Original PC project snapshot inspected on 2026-12-04; includes pre-existing video/eval local changes.",
+  "note": "The reference snapshot and base commit differ for some video/evaluation files. Byte hashes describe files, not successful hardware trials.",
+  "reference_data": {
+    "raw_episodes": 50,
+    "raw_frames": 23009,
+    "retained_episodes": 39,
+    "retained_frames": 16356,
+    "train_episodes": 34,
+    "validation_episodes": 5,
+    "raw_keep": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      26,
+      27,
+      28,
+      30,
+      31,
+      33,
+      37,
+      39,
+      40,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "validation_renumbered": [
+      6,
+      14,
+      24,
+      31,
+      35
+    ]
+  },
+  "files": {
+    "kit5_walk_act/carry.env": {
+      "reference_sha256": "82fe7d7950f30dececc9b37ca0c7137fd295bcabe7b9192a0c0645a6b7294319",
+      "base_commit_sha256": "82fe7d7950f30dececc9b37ca0c7137fd295bcabe7b9192a0c0645a6b7294319",
+      "shipped_sha256": "6e606ba8207a545c512d30d4aeeb67d5ed3ba8fb8a636ec1c8957e1ba47df6c2",
+      "adaptation": "Public dataset/policy defaults, explicit reference gait for every carry name, local HOME; no machine-specific paths."
+    },
+    "kit5_walk_act/walk.env": {
+      "reference_sha256": "ec47552b586629ee091f37ed5d3645d189731bf79a258f5111ccffbbc30c4369",
+      "base_commit_sha256": "ec47552b586629ee091f37ed5d3645d189731bf79a258f5111ccffbbc30c4369",
+      "shipped_sha256": "1a6221bd96c558b6f059ecf361e28eaf6db7a7e6b2666ac116354834b8cab7ee",
+      "adaptation": "Separate clone Pi folder and venv; portable training destination placeholder."
+    },
+    "kit5_arm_act/pi/kit5-pad.service": {
+      "reference_sha256": "58416052c5866e4cb1ff3f970e423d8706dc3504a370927342b188f7100e4ca4",
+      "base_commit_sha256": "58416052c5866e4cb1ff3f970e423d8706dc3504a370927342b188f7100e4ca4",
+      "shipped_sha256": "58416052c5866e4cb1ff3f970e423d8706dc3504a370927342b188f7100e4ca4"
+    },
+    "kit5_arm_act/pi/kit5_pad_service.py": {
+      "reference_sha256": "d3a790f839fe51ced967a637d2117d74fe8053a07a15c7d71ad38e991652dba3",
+      "base_commit_sha256": "d3a790f839fe51ced967a637d2117d74fe8053a07a15c7d71ad38e991652dba3",
+      "shipped_sha256": "f57a970b89f44c9cc7f70bb346d535ed613bcb34840fda18f213b638c423b487",
+      "adaptation": "Calibration defaults to the private runtime calibration directory."
+    },
+    "kit5_arm_act/pi/kit_check.py": {
+      "reference_sha256": "d4eeee0bc0f49ba2cfa4f0f68d5b558138845ec4787e2e39fc02105c1ea4dea8",
+      "base_commit_sha256": "d4eeee0bc0f49ba2cfa4f0f68d5b558138845ec4787e2e39fc02105c1ea4dea8",
+      "shipped_sha256": "d4eeee0bc0f49ba2cfa4f0f68d5b558138845ec4787e2e39fc02105c1ea4dea8"
+    },
+    "kit5_arm_act/pi/pad_kit5.py": {
+      "reference_sha256": "57ba6d8cf23c6f50eac7ece5f7d7703b95130a51dab5c204461dbb37f602631f",
+      "base_commit_sha256": "57ba6d8cf23c6f50eac7ece5f7d7703b95130a51dab5c204461dbb37f602631f",
+      "shipped_sha256": "57ba6d8cf23c6f50eac7ece5f7d7703b95130a51dab5c204461dbb37f602631f"
+    },
+    "kit5_arm_act/pi/pad_test_kit5.py": {
+      "reference_sha256": "1e5c81aeacd71eb4200bb7badef0257c94c4558ef49e24df3f03e2d32ffad08e",
+      "base_commit_sha256": "1e5c81aeacd71eb4200bb7badef0257c94c4558ef49e24df3f03e2d32ffad08e",
+      "shipped_sha256": "1e5c81aeacd71eb4200bb7badef0257c94c4558ef49e24df3f03e2d32ffad08e"
+    },
+    "kit5_arm_act/pi/pad_xyz_kit5.py": {
+      "reference_sha256": "6c8b1f505e36109e4afb5295b207c2f22ad1ad7ef9240b9a648fed129e99a4dd",
+      "base_commit_sha256": "6c8b1f505e36109e4afb5295b207c2f22ad1ad7ef9240b9a648fed129e99a4dd",
+      "shipped_sha256": "6c8b1f505e36109e4afb5295b207c2f22ad1ad7ef9240b9a648fed129e99a4dd"
+    },
+    "kit5_arm_act/pi/rest_robot.py": {
+      "reference_sha256": "22cef964ee24dd05149965d6683d581d81c5aeaf9ad8055f95f295d4b8996e2e",
+      "base_commit_sha256": "22cef964ee24dd05149965d6683d581d81c5aeaf9ad8055f95f295d4b8996e2e",
+      "shipped_sha256": "0e02f7b617168608a96a6c0746c4a4fca9794eb6434de08db1ec04615b6ee45f",
+      "adaptation": "Private clone rest-handoff marker; physical rest state remains shared for exclusive hardware ownership."
+    },
+    "kit5_arm_act/pi/servo_health.py": {
+      "reference_sha256": "6b3051a3ea0c3c6efd70a199d2f04c1d02e1843a2a76d470c9bce4d9515e4017",
+      "base_commit_sha256": "6b3051a3ea0c3c6efd70a199d2f04c1d02e1843a2a76d470c9bce4d9515e4017",
+      "shipped_sha256": "6b3051a3ea0c3c6efd70a199d2f04c1d02e1843a2a76d470c9bce4d9515e4017"
+    },
+    "kit5_arm_act/pi/setup_home.py": {
+      "reference_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d",
+      "base_commit_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d",
+      "shipped_sha256": "30d3c6360ce991cd5efa0ecc895c4c90c23e293cf21a987becd231baca74a61d"
+    },
+    "kit5_arm_act/pi/vendor_mode.py": {
+      "reference_sha256": "212f1814b7bbb376282f50074e27a88a9565524bddd16a8009b0dadb0a2d2415",
+      "base_commit_sha256": "212f1814b7bbb376282f50074e27a88a9565524bddd16a8009b0dadb0a2d2415",
+      "shipped_sha256": "34d88be832032b103acb1c13ed624ee107c68b002e0955c3b0df7c4e358e20ea",
+      "adaptation": "Deny startup replacement from clone; private handoff markers and temporary pause/restore of both original pads."
+    },
+    "kit5_arm_act/scripts/00_doctor.sh": {
+      "reference_sha256": "c4fee19ae7c6c8c1c717023833a1406748a50b695b08fd44cebd05fa2f9f0774",
+      "base_commit_sha256": "c4fee19ae7c6c8c1c717023833a1406748a50b695b08fd44cebd05fa2f9f0774",
+      "shipped_sha256": "c4fee19ae7c6c8c1c717023833a1406748a50b695b08fd44cebd05fa2f9f0774"
+    },
+    "kit5_arm_act/scripts/00_find_pi.sh": {
+      "reference_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
+      "base_commit_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
+      "shipped_sha256": "81d5ceb8b39d5b024cfae135c5fef1060633bb55dd632fa71841e91863e58a93",
+      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check."
+    },
+    "kit5_arm_act/scripts/00_rest_robot.sh": {
+      "reference_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
+      "base_commit_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
+      "shipped_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c"
+    },
+    "kit5_arm_act/scripts/00_setup_pc.sh": {
+      "reference_sha256": "c69aa4038b21abb1bb76bf0f5bee2ea1fc3042e368ce67da30dd6f2bbffba0c7",
+      "base_commit_sha256": "c69aa4038b21abb1bb76bf0f5bee2ea1fc3042e368ce67da30dd6f2bbffba0c7",
+      "shipped_sha256": "ae3744903a5ba5bd21a9fc65cdd0f46b650054a00c920821171a6f7d11d747e0",
+      "adaptation": "Public installer supports active Conda or uv and creates local config; does not alter control code."
+    },
+    "kit5_arm_act/scripts/00_start_session.sh": {
+      "reference_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a",
+      "base_commit_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a",
+      "shipped_sha256": "b0bfdb6c910e0f241d73b3495aff0cb99cd85958279426e99568569e4a59cd4a"
+    },
+    "kit5_arm_act/scripts/01_deploy_pi.sh": {
+      "reference_sha256": "e4db9f69e6716a9ce2229fc9a986e097ccd97ae87e582e8101912156384ce936",
+      "base_commit_sha256": "e4db9f69e6716a9ce2229fc9a986e097ccd97ae87e582e8101912156384ce936",
+      "shipped_sha256": "0fec3ff495fbfe17ccbe3bf54d3b16e1107426afc03c5081e6c1b235a4cbc6a2",
+      "adaptation": "Deploy only to kit5_clone with private venv/calibration; no startup installation."
+    },
+    "kit5_arm_act/scripts/01_vendor_mode.sh": {
+      "reference_sha256": "5a5e4bda625d67c6c72021242e28ded708e03aa31953b62cb6f82a04c078329d",
+      "base_commit_sha256": "5a5e4bda625d67c6c72021242e28ded708e03aa31953b62cb6f82a04c078329d",
+      "shipped_sha256": "ee029fc156827ba94abc759e73036f32c542369dd47de3e23bead8743451b297",
+      "adaptation": "Refuse boot installer commands in clone."
+    },
+    "kit5_arm_act/scripts/02_kit_check.sh": {
+      "reference_sha256": "8cecf9ad11a5a390fc8c0925d6a773198fffc1f50ae67bd907115a8486353c31",
+      "base_commit_sha256": "8cecf9ad11a5a390fc8c0925d6a773198fffc1f50ae67bd907115a8486353c31",
+      "shipped_sha256": "8cecf9ad11a5a390fc8c0925d6a773198fffc1f50ae67bd907115a8486353c31"
+    },
+    "kit5_arm_act/scripts/03_calibrate.sh": {
+      "reference_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
+      "base_commit_sha256": "cba2868ceb510bfd52f01178a0eddc15efd10f9683ae41d5264296f359d987e7",
+      "shipped_sha256": "f232036cc902ba7f1b62be0412ce04f9a9d9b9e82266d554b991e91c6d91dcb2",
+      "adaptation": "Write calibration only in the private Pi runtime."
+    },
+    "kit5_arm_act/scripts/03_home.sh": {
+      "reference_sha256": "37fded896b7426d536c512aedb4742f2bcd5a86a5441b4302d44a9b7a6202bb1",
+      "base_commit_sha256": "37fded896b7426d536c512aedb4742f2bcd5a86a5441b4302d44a9b7a6202bb1",
+      "shipped_sha256": "cd0f8b13d4b9ecca2d18c26666ba0d5196752e55e90778bc6ab1ca287dd59dc1",
+      "adaptation": "Retain public --default HOME CLI and private calibration path."
+    },
+    "kit5_arm_act/scripts/04_pad_xyz.sh": {
+      "reference_sha256": "53bbd8fc1230a2901994715540f44e0239647eb190764407ce2ecdba7c92c933",
+      "base_commit_sha256": "53bbd8fc1230a2901994715540f44e0239647eb190764407ce2ecdba7c92c933",
+      "shipped_sha256": "53bbd8fc1230a2901994715540f44e0239647eb190764407ce2ecdba7c92c933"
+    },
+    "kit5_arm_act/scripts/04_start_host.sh": {
+      "reference_sha256": "82198bf115350db2f9abb2f229c46c7bfaae21c83774022a24d29482f65e0c7b",
+      "base_commit_sha256": "82198bf115350db2f9abb2f229c46c7bfaae21c83774022a24d29482f65e0c7b",
+      "shipped_sha256": "82198bf115350db2f9abb2f229c46c7bfaae21c83774022a24d29482f65e0c7b"
+    },
+    "kit5_arm_act/scripts/05_teleop.sh": {
+      "reference_sha256": "d226d2044844bd59e8e6d2b5f8aef2413c1dff5ef3e83cbe6f3a7726d2aa6873",
+      "base_commit_sha256": "d226d2044844bd59e8e6d2b5f8aef2413c1dff5ef3e83cbe6f3a7726d2aa6873",
+      "shipped_sha256": "d226d2044844bd59e8e6d2b5f8aef2413c1dff5ef3e83cbe6f3a7726d2aa6873"
+    },
+    "kit5_arm_act/scripts/06_record.sh": {
+      "reference_sha256": "8dc3b5a460c3f4201059258b122456df52e3a1002611cad2549496ccde94d180",
+      "base_commit_sha256": "8dc3b5a460c3f4201059258b122456df52e3a1002611cad2549496ccde94d180",
+      "shipped_sha256": "8dc3b5a460c3f4201059258b122456df52e3a1002611cad2549496ccde94d180"
+    },
+    "kit5_arm_act/scripts/07_dataset.sh": {
+      "reference_sha256": "cc5d46c35ae0ada089317ca4c50ddae1246bcde6086d7eb7140230d84e9deba4",
+      "base_commit_sha256": "cc5d46c35ae0ada089317ca4c50ddae1246bcde6086d7eb7140230d84e9deba4",
+      "shipped_sha256": "cc5d46c35ae0ada089317ca4c50ddae1246bcde6086d7eb7140230d84e9deba4"
+    },
+    "kit5_arm_act/scripts/08_train.sh": {
+      "reference_sha256": "712c942f7e52dd871314c22c547d7c84f4f303f2776ac3241f1100eab57de666",
+      "base_commit_sha256": "712c942f7e52dd871314c22c547d7c84f4f303f2776ac3241f1100eab57de666",
+      "shipped_sha256": "712c942f7e52dd871314c22c547d7c84f4f303f2776ac3241f1100eab57de666"
+    },
+    "kit5_arm_act/scripts/09_eval_trial.sh": {
+      "reference_sha256": "10ee3efc01a042747625b1dfd2a159b282e436f6b95ca94ba10c8b5d8c7c2ee9",
+      "base_commit_sha256": "10ee3efc01a042747625b1dfd2a159b282e436f6b95ca94ba10c8b5d8c7c2ee9",
+      "shipped_sha256": "10ee3efc01a042747625b1dfd2a159b282e436f6b95ca94ba10c8b5d8c7c2ee9"
+    },
+    "kit5_arm_act/scripts/10_register_model.sh": {
+      "reference_sha256": "f7b27c755f3db139d8703ba808dda3c6e8f9a26f261fce93f2b3fef423960357",
+      "base_commit_sha256": "f7b27c755f3db139d8703ba808dda3c6e8f9a26f261fce93f2b3fef423960357",
+      "shipped_sha256": "f7b27c755f3db139d8703ba808dda3c6e8f9a26f261fce93f2b3fef423960357"
+    },
+    "kit5_arm_act/scripts/mock_smoke.sh": {
+      "reference_sha256": "05afb47d8bfcc4ff6baf9565085d4ea682e9cead46219e3d467317a22126d038",
+      "base_commit_sha256": "05afb47d8bfcc4ff6baf9565085d4ea682e9cead46219e3d467317a22126d038",
+      "shipped_sha256": "05afb47d8bfcc4ff6baf9565085d4ea682e9cead46219e3d467317a22126d038"
+    },
+    "kit5_arm_act/scripts/_common.sh": {
+      "reference_sha256": "a85d322370cc93893c37cc03dd8bca36af61e63017039e8346b6d7f71c9b223d",
+      "base_commit_sha256": "a85d322370cc93893c37cc03dd8bca36af61e63017039e8346b6d7f71c9b223d",
+      "shipped_sha256": "f6a34eb9557a4b9c9fcac3cd227776b76a08f814d5eee98143f697abb6738670",
+      "adaptation": "Require private Pi paths, use private calibration and scope host process matching to clone Python."
+    },
+    "kit5_arm_act/scripts/_lerobot.sh": {
+      "reference_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
+      "base_commit_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
+      "shipped_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1"
+    },
+    "kit5_arm_act/tools/apply_home.py": {
+      "reference_sha256": "b232e57de319a2221fe3e36961bc4c427851b8a8a890268e2ab4eb9ee9085f72",
+      "base_commit_sha256": "b232e57de319a2221fe3e36961bc4c427851b8a8a890268e2ab4eb9ee9085f72",
+      "shipped_sha256": "b232e57de319a2221fe3e36961bc4c427851b8a8a890268e2ab4eb9ee9085f72"
+    },
+    "kit5_arm_act/tools/capture_doctor.py": {
+      "reference_sha256": "9d2b73f2d5958e45c13a9f48cd20ed72cc6da59c9f588f8642e062f317bc2e89",
+      "base_commit_sha256": "9d2b73f2d5958e45c13a9f48cd20ed72cc6da59c9f588f8642e062f317bc2e89",
+      "shipped_sha256": "b3ec1b6d2715f190e244fc36b549f40ba53d2c7fde888114ba64bddf95b8b9b0",
+      "adaptation": "Readable PASS/TODO/FAIL readiness summary with JSON option and explicit unchecked hardware."
+    },
+    "kit5_arm_act/tools/dataset_report.py": {
+      "reference_sha256": "0db162f46cff7d46ef376e24cf54075423273a9e56dd3a7f1155d18972143ebe",
+      "base_commit_sha256": "0db162f46cff7d46ef376e24cf54075423273a9e56dd3a7f1155d18972143ebe",
+      "shipped_sha256": "0db162f46cff7d46ef376e24cf54075423273a9e56dd3a7f1155d18972143ebe"
+    },
+    "kit5_arm_act/tools/explain_episode_v4.py": {
+      "reference_sha256": "3291f38e0763ebe30b8c347ae47f1cda055f01583f600f0e1b0ef7ba4ba225d2",
+      "base_commit_sha256": "3291f38e0763ebe30b8c347ae47f1cda055f01583f600f0e1b0ef7ba4ba225d2",
+      "shipped_sha256": "3291f38e0763ebe30b8c347ae47f1cda055f01583f600f0e1b0ef7ba4ba225d2"
+    },
+    "kit5_arm_act/tools/make_schedule_v4.py": {
+      "reference_sha256": "1fbf4fbfb3d7a94f558885192dae109e6a12700b67297b1bb65c8b1f57a2b771",
+      "base_commit_sha256": "1fbf4fbfb3d7a94f558885192dae109e6a12700b67297b1bb65c8b1f57a2b771",
+      "shipped_sha256": "1fbf4fbfb3d7a94f558885192dae109e6a12700b67297b1bb65c8b1f57a2b771"
+    },
+    "kit5_arm_act/tools/mock_pad_capture.py": {
+      "reference_sha256": "8723d47d209e292cbada6c4490f15734077ac4dba79380f8c2122193efe32a92",
+      "base_commit_sha256": "8723d47d209e292cbada6c4490f15734077ac4dba79380f8c2122193efe32a92",
+      "shipped_sha256": "8723d47d209e292cbada6c4490f15734077ac4dba79380f8c2122193efe32a92"
+    },
+    "kit5_arm_act/tools/plot_training.py": {
+      "reference_sha256": "8eb385b8b5c539450fe8acff3665dc36db3fb96999368c83f4e1072e9da4325d",
+      "base_commit_sha256": "8eb385b8b5c539450fe8acff3665dc36db3fb96999368c83f4e1072e9da4325d",
+      "shipped_sha256": "8eb385b8b5c539450fe8acff3665dc36db3fb96999368c83f4e1072e9da4325d"
+    },
+    "kit5_arm_act/tools/policy_preflight.py": {
+      "reference_sha256": "0edabf4d84301ba142586e0e3fed273e7c9b53d00b72a947b9d3dfb2a731add0",
+      "base_commit_sha256": "0edabf4d84301ba142586e0e3fed273e7c9b53d00b72a947b9d3dfb2a731add0",
+      "shipped_sha256": "0edabf4d84301ba142586e0e3fed273e7c9b53d00b72a947b9d3dfb2a731add0"
+    },
+    "kit5_arm_act/tools/profile_manual_xyz.py": {
+      "reference_sha256": "cb77aad0936bce73ad297a6ba95c99b8f7a4126ca85ea3f36b47f0dfe017f3ac",
+      "base_commit_sha256": "cb77aad0936bce73ad297a6ba95c99b8f7a4126ca85ea3f36b47f0dfe017f3ac",
+      "shipped_sha256": "cb77aad0936bce73ad297a6ba95c99b8f7a4126ca85ea3f36b47f0dfe017f3ac"
+    },
+    "kit5_arm_act/tools/replay_task_done.py": {
+      "reference_sha256": "295ccd8b13de68abe2dfddb55fe0a6effcb7326ec2a43dd71bf68cb2bfacb5b5",
+      "base_commit_sha256": "295ccd8b13de68abe2dfddb55fe0a6effcb7326ec2a43dd71bf68cb2bfacb5b5",
+      "shipped_sha256": "295ccd8b13de68abe2dfddb55fe0a6effcb7326ec2a43dd71bf68cb2bfacb5b5"
+    },
+    "kit5_arm_act/tools/split_report.py": {
+      "reference_sha256": "cf4ee8d95602a37d534ca06ca1326470c81d9786c35bd60368203f716a4fafc3",
+      "base_commit_sha256": "cf4ee8d95602a37d534ca06ca1326470c81d9786c35bd60368203f716a4fafc3",
+      "shipped_sha256": "cf4ee8d95602a37d534ca06ca1326470c81d9786c35bd60368203f716a4fafc3"
+    },
+    "kit5_arm_act/tools/trial_log.py": {
+      "reference_sha256": "868897fc6f8a58c566174ac27f19817eb031bc7916eda40d9610b5d6daadb6f4",
+      "base_commit_sha256": "868897fc6f8a58c566174ac27f19817eb031bc7916eda40d9610b5d6daadb6f4",
+      "shipped_sha256": "868897fc6f8a58c566174ac27f19817eb031bc7916eda40d9610b5d6daadb6f4"
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v4.csv": {
+      "reference_sha256": "e62b4cb1991604d75c6429f138fdc9ebd39f1b39b2060c2f2430cd3f41408002",
+      "base_commit_sha256": "e62b4cb1991604d75c6429f138fdc9ebd39f1b39b2060c2f2430cd3f41408002",
+      "shipped_sha256": "f0b27677fcdf8fd9c79ee65c33b867de1656e1007d1d20afe5ab80672c7c02a8",
+      "adaptation": "Normalize CSV line endings to LF; rows unchanged."
+    },
+    "kit5_walk_act/pi/cam_stream.py": {
+      "reference_sha256": "a165661e2478f75b7cd5d64c7590c4b233a321847128bfde46e8d5862467d996",
+      "base_commit_sha256": "a165661e2478f75b7cd5d64c7590c4b233a321847128bfde46e8d5862467d996",
+      "shipped_sha256": "a165661e2478f75b7cd5d64c7590c4b233a321847128bfde46e8d5862467d996"
+    },
+    "kit5_walk_act/pi/gait_timing.py": {
+      "reference_sha256": "45b0de9f6ae0dd02cb41b86f65c198bf0e7f760dd58604fb8c6e96d2f8228a38",
+      "base_commit_sha256": "45b0de9f6ae0dd02cb41b86f65c198bf0e7f760dd58604fb8c6e96d2f8228a38",
+      "shipped_sha256": "45b0de9f6ae0dd02cb41b86f65c198bf0e7f760dd58604fb8c6e96d2f8228a38"
+    },
+    "kit5_walk_act/pi/kit5-walk-pad.service": {
+      "reference_sha256": "58d97aef1484b250eee7926a5d62cb280a3bfaacbfec57775bba1bc9460824bc",
+      "base_commit_sha256": "58d97aef1484b250eee7926a5d62cb280a3bfaacbfec57775bba1bc9460824bc",
+      "shipped_sha256": "58d97aef1484b250eee7926a5d62cb280a3bfaacbfec57775bba1bc9460824bc"
+    },
+    "kit5_walk_act/pi/kit5_walk_pad_service.py": {
+      "reference_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
+      "base_commit_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
+      "shipped_sha256": "ad81de70f71cb29baa9816aabc39173c35924ca280d62c5a51c2cd9a7fa76ab5",
+      "adaptation": "Apply reference forward-trim after steps 2,5,8 in pad test and private calibration default."
+    },
+    "kit5_walk_act/pi/pad_walk.py": {
+      "reference_sha256": "f79015f0f1b36331b1ed0be486b6f323e934a4eb1434ed1621d06148c2330b8b",
+      "base_commit_sha256": "f79015f0f1b36331b1ed0be486b6f323e934a4eb1434ed1621d06148c2330b8b",
+      "shipped_sha256": "f79015f0f1b36331b1ed0be486b6f323e934a4eb1434ed1621d06148c2330b8b"
+    },
+    "kit5_walk_act/pi/walk_boot.py": {
+      "reference_sha256": "2c8bf48bf7f39fef16ba2e17585b9d04a0eced13c95724b46323c7c58e77ed2f",
+      "base_commit_sha256": "2c8bf48bf7f39fef16ba2e17585b9d04a0eced13c95724b46323c7c58e77ed2f",
+      "shipped_sha256": "4876465c13cded52b5258c08bc4f8c5d833c5fec6d965f8b3860451ed140fc10",
+      "adaptation": "Legacy installer refuses clone runtime; not deployed (clone_walk_boot.py is deployed instead)."
+    },
+    "kit5_walk_act/scripts/00_rest.sh": {
+      "reference_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de",
+      "base_commit_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de",
+      "shipped_sha256": "e3ff9e2b3e34096beaf9840dda3d263c0cb4a3b52c70167d44b2ff7fccb035de"
+    },
+    "kit5_walk_act/scripts/01_deploy_pi.sh": {
+      "reference_sha256": "16cb3beec873de4e77021569db4fef298a0925f5aea2471013f45a2e86d6e674",
+      "base_commit_sha256": "16cb3beec873de4e77021569db4fef298a0925f5aea2471013f45a2e86d6e674",
+      "shipped_sha256": "1a64c8e2ccae05bc6015dba0144eda0cd390586ea7e35cbde500cfec93bb1188",
+      "adaptation": "Deploy only to kit5walk_clone with private venv/calibration and non-installing handoff helper."
+    },
+    "kit5_walk_act/scripts/02_boot_pad.sh": {
+      "reference_sha256": "1190121fa4d61b97f60c8b26aa8f968f8da2ab4a1f550d52326a9965e9736d3a",
+      "base_commit_sha256": "1190121fa4d61b97f60c8b26aa8f968f8da2ab4a1f550d52326a9965e9736d3a",
+      "shipped_sha256": "2ee8c434f587b9468950f47613b52979363b985eb1b1789c30b6090556497326",
+      "adaptation": "Foreground private pad test with reference gait flags and checked cleanup; no autostart installation."
+    },
+    "kit5_walk_act/scripts/04_start_host.sh": {
+      "reference_sha256": "8605d3e7337901f541ee4132126aa30ebecc82033b8f632d8c5ca0dfaccabe31",
+      "base_commit_sha256": "8605d3e7337901f541ee4132126aa30ebecc82033b8f632d8c5ca0dfaccabe31",
+      "shipped_sha256": "8605d3e7337901f541ee4132126aa30ebecc82033b8f632d8c5ca0dfaccabe31"
+    },
+    "kit5_walk_act/scripts/06_record.sh": {
+      "reference_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
+      "base_commit_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
+      "shipped_sha256": "50e7e939a2ca2ab70f3ad4071d443d6e16245d9168df135dc1cbd18c29b98b2f",
+      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures."
+    },
+    "kit5_walk_act/scripts/08_train.sh": {
+      "reference_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6",
+      "base_commit_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6",
+      "shipped_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6"
+    },
+    "kit5_walk_act/scripts/09_eval_walk.sh": {
+      "reference_sha256": "11c5acbd89875010bc2828b84fd2dc6044a62c6f0529ca1fd334804cf3ea1926",
+      "base_commit_sha256": "877136f2d080ab1d574efc37aeef8bd984b994307574bdea78ec4edc5a0fa8e9",
+      "shipped_sha256": "11c5acbd89875010bc2828b84fd2dc6044a62c6f0529ca1fd334804cf3ea1926"
+    },
+    "kit5_walk_act/scripts/10_eval_pair.sh": {
+      "reference_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02",
+      "base_commit_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02",
+      "shipped_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02"
+    },
+    "kit5_walk_act/scripts/11_eval_carry_pilot.sh": {
+      "reference_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4",
+      "base_commit_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4",
+      "shipped_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4"
+    },
+    "kit5_walk_act/scripts/12_eval_carry_v2_shortline.sh": {
+      "reference_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f",
+      "base_commit_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f",
+      "shipped_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f"
+    },
+    "kit5_walk_act/scripts/13_eval_carry_styleB.sh": {
+      "reference_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4",
+      "base_commit_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4",
+      "shipped_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4"
+    },
+    "kit5_walk_act/scripts/14_eval_carry_v3A.sh": {
+      "reference_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b",
+      "base_commit_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b",
+      "shipped_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b"
+    },
+    "kit5_walk_act/scripts/15_eval_carry_v4.sh": {
+      "reference_sha256": "1395b539d6c7b2609adefa6431f662a369f0689563c4f236a28f797df1a5cab2",
+      "base_commit_sha256": "3632ed22d8802d6d518972ec4652528661cc842e806fbd95a5a4adc6d197e50a",
+      "shipped_sha256": "1395b539d6c7b2609adefa6431f662a369f0689563c4f236a28f797df1a5cab2"
+    },
+    "kit5_walk_act/scripts/16_carry_v4_pipeline.sh": {
+      "reference_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c",
+      "base_commit_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c",
+      "shipped_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c"
+    },
+    "kit5_walk_act/scripts/plan.sh": {
+      "reference_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753",
+      "base_commit_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753",
+      "shipped_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753"
+    },
+    "kit5_walk_act/scripts/_common.sh": {
+      "reference_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
+      "base_commit_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
+      "shipped_sha256": "5965fecbdafb28b087becf9a95a041dfafedf79822c0f33e5f4080fa72206271",
+      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells."
+    },
+    "kit5_walk_act/scripts/_lerobot.sh": {
+      "reference_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
+      "base_commit_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
+      "shipped_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1"
+    },
+    "kit5_walk_act/scripts/_video_ui.sh": {
+      "reference_sha256": "379e1fd3fe8746d1a928f4e2972c532ee833975c15ed7ef207e704f5e3fb82da",
+      "base_commit_sha256": "9fd925444473c9cc766c5ebee83abf8bce70e395e1151dac87ead99382261caf",
+      "shipped_sha256": "379e1fd3fe8746d1a928f4e2972c532ee833975c15ed7ef207e704f5e3fb82da"
+    },
+    "kit5_walk_act/tools/analyze_walk.py": {
+      "reference_sha256": "5bbf232ce2844279feaee4f64e93ee69b83b931d9a0cf44eb521d599d99ec8f3",
+      "base_commit_sha256": "5bbf232ce2844279feaee4f64e93ee69b83b931d9a0cf44eb521d599d99ec8f3",
+      "shipped_sha256": "5bbf232ce2844279feaee4f64e93ee69b83b931d9a0cf44eb521d599d99ec8f3"
+    },
+    "kit5_walk_act/tools/approach_drift_probe.py": {
+      "reference_sha256": "90de13b143decc46152b34dea78e10ab080348f3bc97d6cf77401a4c81023555",
+      "base_commit_sha256": "90de13b143decc46152b34dea78e10ab080348f3bc97d6cf77401a4c81023555",
+      "shipped_sha256": "90de13b143decc46152b34dea78e10ab080348f3bc97d6cf77401a4c81023555"
+    },
+    "kit5_walk_act/tools/carry_guard.py": {
+      "reference_sha256": "71a49a0927fe77dcc1a38a49b9c94dcf618b6b9b50befc62ad1d48cb43dda8d2",
+      "base_commit_sha256": "71a49a0927fe77dcc1a38a49b9c94dcf618b6b9b50befc62ad1d48cb43dda8d2",
+      "shipped_sha256": "71a49a0927fe77dcc1a38a49b9c94dcf618b6b9b50befc62ad1d48cb43dda8d2"
+    },
+    "kit5_walk_act/tools/carry_home_probe.py": {
+      "reference_sha256": "b70a767b92c07c8cdf4eead96aebea73badf061f486320bcb6b6e30443a546f7",
+      "base_commit_sha256": "b70a767b92c07c8cdf4eead96aebea73badf061f486320bcb6b6e30443a546f7",
+      "shipped_sha256": "39189b75746577adcc4af776936d69ee471b71493203992bcade5acc7ec5b25d",
+      "adaptation": "Use clone-relative calibration and vendor hotspot address default."
+    },
+    "kit5_walk_act/tools/carry_set_home.py": {
+      "reference_sha256": "07cefb549103b89ba8d1908fc90d6d29acdf2f88fe9bf703ad7379bdc4aa2bd4",
+      "base_commit_sha256": "07cefb549103b89ba8d1908fc90d6d29acdf2f88fe9bf703ad7379bdc4aa2bd4",
+      "shipped_sha256": "325d125f1939064c6f22546713a4e7afac90bcb2d4e15a2b8efa3de0ab0eacd7",
+      "adaptation": "Use clone-relative arm configuration and vendor hotspot address default."
+    },
+    "kit5_walk_act/tools/check_walk_dataset.py": {
+      "reference_sha256": "bb214808518c4430bedd07c67b255102354e16d0e40c03a2b75a71325e847ed9",
+      "base_commit_sha256": "bb214808518c4430bedd07c67b255102354e16d0e40c03a2b75a71325e847ed9",
+      "shipped_sha256": "bb214808518c4430bedd07c67b255102354e16d0e40c03a2b75a71325e847ed9"
+    },
+    "kit5_walk_act/tools/compare_carry_checkpoints.py": {
+      "reference_sha256": "cd26a09e436f8270fa0b4dd381f9b88b8ee96bf4620cbf469843bbf98e5f8ab5",
+      "base_commit_sha256": "cd26a09e436f8270fa0b4dd381f9b88b8ee96bf4620cbf469843bbf98e5f8ab5",
+      "shipped_sha256": "cd26a09e436f8270fa0b4dd381f9b88b8ee96bf4620cbf469843bbf98e5f8ab5"
+    },
+    "kit5_walk_act/tools/compare_grasp_styles.py": {
+      "reference_sha256": "acc3d8b3e8b285b2c8c2d4b0a4a50c15c1f467ee82e6afc411af0a2f57aad1f6",
+      "base_commit_sha256": "acc3d8b3e8b285b2c8c2d4b0a4a50c15c1f467ee82e6afc411af0a2f57aad1f6",
+      "shipped_sha256": "acc3d8b3e8b285b2c8c2d4b0a4a50c15c1f467ee82e6afc411af0a2f57aad1f6"
+    },
+    "kit5_walk_act/tools/cut_trial_clips.py": {
+      "reference_sha256": "f6fa1bde4f865cd57b92ea04281206cba31fec364fe4491ee51c03c07396fa53",
+      "base_commit_sha256": null,
+      "shipped_sha256": "f6fa1bde4f865cd57b92ea04281206cba31fec364fe4491ee51c03c07396fa53"
+    },
+    "kit5_walk_act/tools/make_carry_plan.py": {
+      "reference_sha256": "25ffae6bdf7a5b561dcc18c00a6195f178636272c0b69e6bad728772d92c0b46",
+      "base_commit_sha256": "25ffae6bdf7a5b561dcc18c00a6195f178636272c0b69e6bad728772d92c0b46",
+      "shipped_sha256": "25ffae6bdf7a5b561dcc18c00a6195f178636272c0b69e6bad728772d92c0b46"
+    },
+    "kit5_walk_act/tools/mark_start.sh": {
+      "reference_sha256": "cc52188a363151f0274e751d6d63173761b27d1042739c1c9312843d89a0095d",
+      "base_commit_sha256": "cc52188a363151f0274e751d6d63173761b27d1042739c1c9312843d89a0095d",
+      "shipped_sha256": "eb18217d98155fc8165c25585396a9aeb413890d955875c37c5cd23408f09778",
+      "adaptation": "Portable vendor hotspot address default."
+    },
+    "kit5_walk_act/tools/mask_gait_state.py": {
+      "reference_sha256": "edaaf41e6fc76a9b779c3584c981cdb6a834ca188b205fdb6a2c876f5c833340",
+      "base_commit_sha256": "edaaf41e6fc76a9b779c3584c981cdb6a834ca188b205fdb6a2c876f5c833340",
+      "shipped_sha256": "edaaf41e6fc76a9b779c3584c981cdb6a834ca188b205fdb6a2c876f5c833340"
+    },
+    "kit5_walk_act/tools/merge_walk_dataset.py": {
+      "reference_sha256": "e0824a77bfa3565259a866aa4443d540664a8a12c94d7e8f56872b7f4b7ec4fa",
+      "base_commit_sha256": "e0824a77bfa3565259a866aa4443d540664a8a12c94d7e8f56872b7f4b7ec4fa",
+      "shipped_sha256": "e0824a77bfa3565259a866aa4443d540664a8a12c94d7e8f56872b7f4b7ec4fa"
+    },
+    "kit5_walk_act/tools/offline_carry_probe.py": {
+      "reference_sha256": "3da6b33eed1d639ed255ef3f78ba4c29dafee4efea9d534beed883e3d4debfd8",
+      "base_commit_sha256": "3da6b33eed1d639ed255ef3f78ba4c29dafee4efea9d534beed883e3d4debfd8",
+      "shipped_sha256": "3da6b33eed1d639ed255ef3f78ba4c29dafee4efea9d534beed883e3d4debfd8"
+    },
+    "kit5_walk_act/tools/offline_gait_probe.py": {
+      "reference_sha256": "b22d18e34855bb12ba474b74db28daaf679b7006134c5f27293b7cf4422d2e1e",
+      "base_commit_sha256": "b22d18e34855bb12ba474b74db28daaf679b7006134c5f27293b7cf4422d2e1e",
+      "shipped_sha256": "b22d18e34855bb12ba474b74db28daaf679b7006134c5f27293b7cf4422d2e1e"
+    },
+    "kit5_walk_act/tools/phase_stills.py": {
+      "reference_sha256": "459e5e4b65ac94dd66e8198f88f069f777f4120c82875f2ec42063b94da01c06",
+      "base_commit_sha256": null,
+      "shipped_sha256": "459e5e4b65ac94dd66e8198f88f069f777f4120c82875f2ec42063b94da01c06"
+    },
+    "kit5_walk_act/tools/relabel_carry.py": {
+      "reference_sha256": "0b878e266523923c17451c994a0c0be2e98b3fb89ffc64d512a19a2b396a497f",
+      "base_commit_sha256": "0b878e266523923c17451c994a0c0be2e98b3fb89ffc64d512a19a2b396a497f",
+      "shipped_sha256": "0b878e266523923c17451c994a0c0be2e98b3fb89ffc64d512a19a2b396a497f"
+    },
+    "kit5_walk_act/tools/relabel_intent.py": {
+      "reference_sha256": "28ca7282e57bdb863602df70720d0858f034f0ad7bab65f0f908b649a68b21c8",
+      "base_commit_sha256": "28ca7282e57bdb863602df70720d0858f034f0ad7bab65f0f908b649a68b21c8",
+      "shipped_sha256": "28ca7282e57bdb863602df70720d0858f034f0ad7bab65f0f908b649a68b21c8"
+    },
+    "kit5_walk_act/tools/review_walk_episodes.py": {
+      "reference_sha256": "993f5abee9334715f2741d509fbfd9c305c4078bd5b9a01d116905acdd5d04b0",
+      "base_commit_sha256": "993f5abee9334715f2741d509fbfd9c305c4078bd5b9a01d116905acdd5d04b0",
+      "shipped_sha256": "993f5abee9334715f2741d509fbfd9c305c4078bd5b9a01d116905acdd5d04b0"
+    },
+    "kit5_walk_act/tools/video_demo.py": {
+      "reference_sha256": "0038777e07e3b669a75f2aa6baa1b0540e70e693488e5fb25962a22d5f6ec384",
+      "base_commit_sha256": "0708c1bfd8eae6957ee94aa455c7af5324f58aaf1b61abe2b566fd2352340073",
+      "shipped_sha256": "0038777e07e3b669a75f2aa6baa1b0540e70e693488e5fb25962a22d5f6ec384"
+    },
+    "kit5_walk_act/tools/walk_rollout.py": {
+      "reference_sha256": "dcf5642ac8b1dca0bb13c691b31c3c93bbe2ea580332e9670b929634ff01fa4b",
+      "base_commit_sha256": "dcf5642ac8b1dca0bb13c691b31c3c93bbe2ea580332e9670b929634ff01fa4b",
+      "shipped_sha256": "dcf5642ac8b1dca0bb13c691b31c3c93bbe2ea580332e9670b929634ff01fa4b"
+    },
+    "kit5_walk_act/tools/walk_trial_log.py": {
+      "reference_sha256": "89a09b66593c959ef010ae6553f1aa7345587bb712393002e2bfc0ab1abd295f",
+      "base_commit_sha256": "89a09b66593c959ef010ae6553f1aa7345587bb712393002e2bfc0ab1abd295f",
+      "shipped_sha256": "021e2c0595cfae0ba433e67c0cd93977d94aa76a80cab5f21b43db2d44675825",
+      "adaptation": "Retain public progress/summary CLI required by public evaluation commands."
+    },
+    "plugins/lerobot_robot_spiderpi/pyproject.toml": {
+      "reference_sha256": "ba77e6e51ab5118b97e5a82fe7420ee118cc86bc5942ccd8741219e9d26da07d",
+      "base_commit_sha256": "ba77e6e51ab5118b97e5a82fe7420ee118cc86bc5942ccd8741219e9d26da07d",
+      "shipped_sha256": "ba77e6e51ab5118b97e5a82fe7420ee118cc86bc5942ccd8741219e9d26da07d"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/pyproject.toml": {
+      "reference_sha256": "54a3b63e602b891ab358445e373cdcd37922a7612c71201d6f3c2894616258cb",
+      "base_commit_sha256": "54a3b63e602b891ab358445e373cdcd37922a7612c71201d6f3c2894616258cb",
+      "shipped_sha256": "54a3b63e602b891ab358445e373cdcd37922a7612c71201d6f3c2894616258cb"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/config_spiderpi_arm.py": {
+      "reference_sha256": "c8b34794230cea9f204a54ceca39f05d9301f6ea6b2559c1fefc9dc7e762c403",
+      "base_commit_sha256": "c8b34794230cea9f204a54ceca39f05d9301f6ea6b2559c1fefc9dc7e762c403",
+      "shipped_sha256": "c8b34794230cea9f204a54ceca39f05d9301f6ea6b2559c1fefc9dc7e762c403"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/control_runtime.py": {
+      "reference_sha256": "8b701829625cf8eef36a72fa5054b59c90f574924b782d8ce63ead728d40227e",
+      "base_commit_sha256": "8b701829625cf8eef36a72fa5054b59c90f574924b782d8ce63ead728d40227e",
+      "shipped_sha256": "8b701829625cf8eef36a72fa5054b59c90f574924b782d8ce63ead728d40227e"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/gait.py": {
+      "reference_sha256": "7397fa831ed3210d47c9c7865c9af1cc4ad842a054ac0180acb9d91c95998165",
+      "base_commit_sha256": "7397fa831ed3210d47c9c7865c9af1cc4ad842a054ac0180acb9d91c95998165",
+      "shipped_sha256": "7397fa831ed3210d47c9c7865c9af1cc4ad842a054ac0180acb9d91c95998165"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/gamepad.py": {
+      "reference_sha256": "8515f6b1013ddd653c817137a255aff456302eed44e5fa7032d0d3767591a283",
+      "base_commit_sha256": "8515f6b1013ddd653c817137a255aff456302eed44e5fa7032d0d3767591a283",
+      "shipped_sha256": "8515f6b1013ddd653c817137a255aff456302eed44e5fa7032d0d3767591a283"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/hardware.py": {
+      "reference_sha256": "856b7c1a4b0fff29e892852bb094c502a46a99c04ee52adf8d9089000ebe70ac",
+      "base_commit_sha256": "856b7c1a4b0fff29e892852bb094c502a46a99c04ee52adf8d9089000ebe70ac",
+      "shipped_sha256": "856b7c1a4b0fff29e892852bb094c502a46a99c04ee52adf8d9089000ebe70ac"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/home.py": {
+      "reference_sha256": "3592598739c2c591e24a79f1540244b2cd4619f0a03fb6aecc7fb66630906e86",
+      "base_commit_sha256": "3592598739c2c591e24a79f1540244b2cd4619f0a03fb6aecc7fb66630906e86",
+      "shipped_sha256": "3592598739c2c591e24a79f1540244b2cd4619f0a03fb6aecc7fb66630906e86"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/host.py": {
+      "reference_sha256": "47f82059bbf594fd99f16257f939bd544e7578fb44098b847280fd3e7510eb2b",
+      "base_commit_sha256": "47f82059bbf594fd99f16257f939bd544e7578fb44098b847280fd3e7510eb2b",
+      "shipped_sha256": "47f82059bbf594fd99f16257f939bd544e7578fb44098b847280fd3e7510eb2b"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/probe_gamepad.py": {
+      "reference_sha256": "533e32e46d2c1a1b37fc7a19ff0ab96b77c563fdeb2748dd500f73431667ca6b",
+      "base_commit_sha256": "533e32e46d2c1a1b37fc7a19ff0ab96b77c563fdeb2748dd500f73431667ca6b",
+      "shipped_sha256": "533e32e46d2c1a1b37fc7a19ff0ab96b77c563fdeb2748dd500f73431667ca6b"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/setup_contract.py": {
+      "reference_sha256": "26d2ebf047a654e31a152e3e03e6ba2302713a9ed0aab250520aec338a94f8ac",
+      "base_commit_sha256": "26d2ebf047a654e31a152e3e03e6ba2302713a9ed0aab250520aec338a94f8ac",
+      "shipped_sha256": "26d2ebf047a654e31a152e3e03e6ba2302713a9ed0aab250520aec338a94f8ac"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/spiderpi_arm.py": {
+      "reference_sha256": "60b476cf3d0e2160f38e94a9e1283ee2b07809816b2123b53b42626e0ba34127",
+      "base_commit_sha256": "60b476cf3d0e2160f38e94a9e1283ee2b07809816b2123b53b42626e0ba34127",
+      "shipped_sha256": "60b476cf3d0e2160f38e94a9e1283ee2b07809816b2123b53b42626e0ba34127"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/spiderpi_arm_client.py": {
+      "reference_sha256": "c5baf5c7a69fed425bac52839f0a0840f532b98a2855435ceafd721d4f214e7a",
+      "base_commit_sha256": "c5baf5c7a69fed425bac52839f0a0840f532b98a2855435ceafd721d4f214e7a",
+      "shipped_sha256": "c5baf5c7a69fed425bac52839f0a0840f532b98a2855435ceafd721d4f214e7a"
+    },
+    "plugins/lerobot_robot_spiderpi/lerobot_robot_spiderpi/__init__.py": {
+      "reference_sha256": "7e2de2b2ee538a7f48326df29e60b5b880dbd7b4df5540f16a5c1e6f7148435b",
+      "base_commit_sha256": "7e2de2b2ee538a7f48326df29e60b5b880dbd7b4df5540f16a5c1e6f7148435b",
+      "shipped_sha256": "7e2de2b2ee538a7f48326df29e60b5b880dbd7b4df5540f16a5c1e6f7148435b"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/arm_ik.py": {
+      "reference_sha256": "6585340428431aab8a19ecde3548b91999f09ff996445f8993494d9ef6f25bd9",
+      "base_commit_sha256": "6585340428431aab8a19ecde3548b91999f09ff996445f8993494d9ef6f25bd9",
+      "shipped_sha256": "6585340428431aab8a19ecde3548b91999f09ff996445f8993494d9ef6f25bd9"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/config_spiderpi_teleop.py": {
+      "reference_sha256": "6afae2cf6baab4ff19011d6e726507095de8b9d83955e728d35656c89f403fe2",
+      "base_commit_sha256": "6afae2cf6baab4ff19011d6e726507095de8b9d83955e728d35656c89f403fe2",
+      "shipped_sha256": "6afae2cf6baab4ff19011d6e726507095de8b9d83955e728d35656c89f403fe2"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/episode_events.py": {
+      "reference_sha256": "218938ee0ddc860aad9da2aa017ce99903e02d98f1d475279b9a0cb748219ebb",
+      "base_commit_sha256": "218938ee0ddc860aad9da2aa017ce99903e02d98f1d475279b9a0cb748219ebb",
+      "shipped_sha256": "218938ee0ddc860aad9da2aa017ce99903e02d98f1d475279b9a0cb748219ebb"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/probe_gamepad.py": {
+      "reference_sha256": "94f662d527e46347695a509d03dee6cea39ffb8c461594f1e197c94f66747823",
+      "base_commit_sha256": "94f662d527e46347695a509d03dee6cea39ffb8c461594f1e197c94f66747823",
+      "shipped_sha256": "94f662d527e46347695a509d03dee6cea39ffb8c461594f1e197c94f66747823"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/record.py": {
+      "reference_sha256": "3f0ffe7daef5be28710ad3cc977d2e90555874d946b39ed2cdff37c168842c80",
+      "base_commit_sha256": "3f0ffe7daef5be28710ad3cc977d2e90555874d946b39ed2cdff37c168842c80",
+      "shipped_sha256": "3f0ffe7daef5be28710ad3cc977d2e90555874d946b39ed2cdff37c168842c80"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/record_session.py": {
+      "reference_sha256": "dbccc15047da452c949055a73695cc7181d963021b8b005e80807674833dab0b",
+      "base_commit_sha256": "dbccc15047da452c949055a73695cc7181d963021b8b005e80807674833dab0b",
+      "shipped_sha256": "dbccc15047da452c949055a73695cc7181d963021b8b005e80807674833dab0b"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/teleop.py": {
+      "reference_sha256": "d798a2c4f2c3a9c8d4bddc7db050b0dd90143eaa33fde8382ccd7f45b1f00b93",
+      "base_commit_sha256": "d798a2c4f2c3a9c8d4bddc7db050b0dd90143eaa33fde8382ccd7f45b1f00b93",
+      "shipped_sha256": "d798a2c4f2c3a9c8d4bddc7db050b0dd90143eaa33fde8382ccd7f45b1f00b93"
+    },
+    "plugins/lerobot_teleoperator_spiderpi/lerobot_teleoperator_spiderpi/__init__.py": {
+      "reference_sha256": "b48508b0692bc6868da0db86cdf78a0053185a2b73016b627858bf747d0e7636",
+      "base_commit_sha256": "b48508b0692bc6868da0db86cdf78a0053185a2b73016b627858bf747d0e7636",
+      "shipped_sha256": "b48508b0692bc6868da0db86cdf78a0053185a2b73016b627858bf747d0e7636"
+    },
+    "kit5_walk_act/eval/recording_plan_carry_steptest.csv": {
+      "reference_sha256": "3287f10bfcd9d1e151421cd3cd0b1c5f3404acc516ed764aeaa10156115df656",
+      "base_commit_sha256": "3287f10bfcd9d1e151421cd3cd0b1c5f3404acc516ed764aeaa10156115df656",
+      "shipped_sha256": "1adf4d1d29860796084dbc2870af99d3d30e4e6dbefe46851fa4f2ecfe8c9de9",
+      "adaptation": "Normalize CSV line endings to LF; rows unchanged."
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v1.csv": {
+      "reference_sha256": "ba8d7957e71234242c6f845009368915ffa844b3c1bb389991a88c6aaf65b73f",
+      "base_commit_sha256": "ba8d7957e71234242c6f845009368915ffa844b3c1bb389991a88c6aaf65b73f",
+      "shipped_sha256": "c56940f2c9e467c94c634698474b8b636ad4c3d61762a029d1037d8c0c2bcdba",
+      "adaptation": "Normalize CSV line endings to LF; rows unchanged."
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v2.csv": {
+      "reference_sha256": "b871f58d2d2094a4a7968abc69353d697c494f2f61c6f44c4353dbfda2244c4d",
+      "base_commit_sha256": "b871f58d2d2094a4a7968abc69353d697c494f2f61c6f44c4353dbfda2244c4d",
+      "shipped_sha256": "b871f58d2d2094a4a7968abc69353d697c494f2f61c6f44c4353dbfda2244c4d"
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v2_pilot.csv": {
+      "reference_sha256": "d79ae12590547f09a7e0a772685bf4c5bf1dc006694f105b439d0c9513c8c993",
+      "base_commit_sha256": "d79ae12590547f09a7e0a772685bf4c5bf1dc006694f105b439d0c9513c8c993",
+      "shipped_sha256": "d79ae12590547f09a7e0a772685bf4c5bf1dc006694f105b439d0c9513c8c993"
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v3A.csv": {
+      "reference_sha256": "fcf04ce60ad4870ddf77b3fedb0cac7bed1032cb45bb172c8461733737084aec",
+      "base_commit_sha256": "fcf04ce60ad4870ddf77b3fedb0cac7bed1032cb45bb172c8461733737084aec",
+      "shipped_sha256": "72d1f26cc06660855977af67694d9136f24ed4fd2894c573dc7ee6e31599965f",
+      "adaptation": "Normalize CSV line endings to LF; rows unchanged."
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v3_pilotA.csv": {
+      "reference_sha256": "40b4fd0ab9b24ea2da4263bc589f5ccc2870037f018e2d2a565de11cfab31747",
+      "base_commit_sha256": "40b4fd0ab9b24ea2da4263bc589f5ccc2870037f018e2d2a565de11cfab31747",
+      "shipped_sha256": "40b4fd0ab9b24ea2da4263bc589f5ccc2870037f018e2d2a565de11cfab31747"
+    },
+    "kit5_walk_act/eval/recording_plan_carry_v3_pilotB.csv": {
+      "reference_sha256": "03ee0cf2ad64f52231dba2b69661a238e012e25cda5deb0c79a4cc969d18e3c4",
+      "base_commit_sha256": "03ee0cf2ad64f52231dba2b69661a238e012e25cda5deb0c79a4cc969d18e3c4",
+      "shipped_sha256": "03ee0cf2ad64f52231dba2b69661a238e012e25cda5deb0c79a4cc969d18e3c4"
+    },
+    "kit5_walk_act/eval/recording_plan_walk_v1.csv": {
+      "reference_sha256": "cc5cc7ef2224c459a8520cf4a1ed59532cf8bf09b894349682d0b93adac315aa",
+      "base_commit_sha256": "cc5cc7ef2224c459a8520cf4a1ed59532cf8bf09b894349682d0b93adac315aa",
+      "shipped_sha256": "90e7b5a2550678115e701aee6a16450e958c362bca02cf11cad2a9d8153a7104",
+      "adaptation": "Normalize CSV line endings to LF; rows unchanged."
+    },
+    "kit5_walk_act/eval/layouts_offset.csv": {
+      "reference_sha256": "f61172510d40187eb866da2937cd5c0e10f03a7a6f1de6610ef1361df696a044",
+      "base_commit_sha256": "f61172510d40187eb866da2937cd5c0e10f03a7a6f1de6610ef1361df696a044",
+      "shipped_sha256": "f61172510d40187eb866da2937cd5c0e10f03a7a6f1de6610ef1361df696a044"
+    },
+    "kit5_walk_act/eval/layouts_walk_carry_v1.csv": {
+      "reference_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84",
+      "base_commit_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84",
+      "shipped_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84"
+    },
+    "kit5_walk_act/eval/layouts_walk_carry_v2_shortline.csv": {
+      "reference_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1",
+      "base_commit_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1",
+      "shipped_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1"
+    },
+    "kit5_walk_act/eval/layouts_walk_v1.csv": {
+      "reference_sha256": "59172edea67b021f0bf897a1a9d0091239746f5f8b06e89a02ef4428215db5f1",
+      "base_commit_sha256": "59172edea67b021f0bf897a1a9d0091239746f5f8b06e89a02ef4428215db5f1",
+      "shipped_sha256": "59172edea67b021f0bf897a1a9d0091239746f5f8b06e89a02ef4428215db5f1"
+    },
+    "kit5_walk_act/eval/layouts_walk_v3_paired.csv": {
+      "reference_sha256": "1ba451f1f1bd2228550aca24ab35174da0ef8e7c91fdc4ae7ec3ecca05e76486",
+      "base_commit_sha256": "1ba451f1f1bd2228550aca24ab35174da0ef8e7c91fdc4ae7ec3ecca05e76486",
+      "shipped_sha256": "1ba451f1f1bd2228550aca24ab35174da0ef8e7c91fdc4ae7ec3ecca05e76486"
+    },
+    "tests/test_home_preview.py": {
+      "reference_sha256": "3d24a173a308f11e0ffc16bfb0ad2292ef8d5d327f3d89dce4829e2c8765a41e",
+      "base_commit_sha256": "3d24a173a308f11e0ffc16bfb0ad2292ef8d5d327f3d89dce4829e2c8765a41e",
+      "shipped_sha256": "3d24a173a308f11e0ffc16bfb0ad2292ef8d5d327f3d89dce4829e2c8765a41e"
+    },
+    "tests/test_home_setup.py": {
+      "reference_sha256": "d958c52df0fbf8c6a149ac399b0b68724ba2cf344ff58e3b9e2d589370a07c48",
+      "base_commit_sha256": "d958c52df0fbf8c6a149ac399b0b68724ba2cf344ff58e3b9e2d589370a07c48",
+      "shipped_sha256": "d958c52df0fbf8c6a149ac399b0b68724ba2cf344ff58e3b9e2d589370a07c48"
+    },
+    "tests/test_kit5_carry.py": {
+      "reference_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
+      "base_commit_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
+      "shipped_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62"
+    },
+    "tests/test_kit5_pad_service.py": {
+      "reference_sha256": "0d0c321e766d0b5bec9c61a38ed25d84cf41822c6fcf1d06cca514a51f587082",
+      "base_commit_sha256": "0d0c321e766d0b5bec9c61a38ed25d84cf41822c6fcf1d06cca514a51f587082",
+      "shipped_sha256": "0d0c321e766d0b5bec9c61a38ed25d84cf41822c6fcf1d06cca514a51f587082"
+    },
+    "tests/test_kit5_phase2.py": {
+      "reference_sha256": "1f0a8932986bcdf09055c4eed2b99516a954e6e3368ffe34816feb771e7f4559",
+      "base_commit_sha256": "1f0a8932986bcdf09055c4eed2b99516a954e6e3368ffe34816feb771e7f4559",
+      "shipped_sha256": "77c3aa583c69d4d0dde7bde30d855d2b66442c6a934d9afa594b623b5decb828",
+      "adaptation": "Adapt reference test fixtures to the self-contained export and cover the confirmed packaging/pad correction."
+    },
+    "tests/test_kit5_relabel_carry.py": {
+      "reference_sha256": "ad3f4b730cf75e696eff8a5145c2d182b4e057ddba7c375586915407bd5e4e92",
+      "base_commit_sha256": "ad3f4b730cf75e696eff8a5145c2d182b4e057ddba7c375586915407bd5e4e92",
+      "shipped_sha256": "ad3f4b730cf75e696eff8a5145c2d182b4e057ddba7c375586915407bd5e4e92"
+    },
+    "tests/test_kit5_split_report.py": {
+      "reference_sha256": "72f6061632292f269fbd17fe97d561ec53a0b6c90d998d850c316e0051d2c024",
+      "base_commit_sha256": "72f6061632292f269fbd17fe97d561ec53a0b6c90d998d850c316e0051d2c024",
+      "shipped_sha256": "72f6061632292f269fbd17fe97d561ec53a0b6c90d998d850c316e0051d2c024"
+    },
+    "tests/test_kit5_train_script.py": {
+      "reference_sha256": "cec7c8f00032267fce279412ddf7cabb29d7d06a44f97ece92a24eee64599ce6",
+      "base_commit_sha256": "cec7c8f00032267fce279412ddf7cabb29d7d06a44f97ece92a24eee64599ce6",
+      "shipped_sha256": "93b1dde66814ae26e23a8afabf4920daa50e296152e34b96162a20158ea971b5",
+      "adaptation": "Adapt reference test fixtures to the self-contained export and cover the confirmed packaging/pad correction."
+    },
+    "tests/test_kit5_walk_gait.py": {
+      "reference_sha256": "ec910b3aad1055439e3d1a58878c1764b44ae2fd5d60beda709385f537907adb",
+      "base_commit_sha256": "ec910b3aad1055439e3d1a58878c1764b44ae2fd5d60beda709385f537907adb",
+      "shipped_sha256": "ec910b3aad1055439e3d1a58878c1764b44ae2fd5d60beda709385f537907adb"
+    },
+    "tests/test_kit5_walk_pad_service.py": {
+      "reference_sha256": "44014c413f59cea30ae8684ecee06a363129b09b570bd270c97f8060b30a2205",
+      "base_commit_sha256": "44014c413f59cea30ae8684ecee06a363129b09b570bd270c97f8060b30a2205",
+      "shipped_sha256": "51f823c88f9c8a919dae5232945dc1374ff9fca41d5cbbd1ea989cf933eb9f91",
+      "adaptation": "Adapt reference test fixtures to the self-contained export and cover the confirmed packaging/pad correction."
+    },
+    "tests/test_pad_runtime.py": {
+      "reference_sha256": "4ae77f75fe955218005ea0df58061ae6b77feb2605813cf488a7f6ee72ef0167",
+      "base_commit_sha256": "4ae77f75fe955218005ea0df58061ae6b77feb2605813cf488a7f6ee72ef0167",
+      "shipped_sha256": "4ae77f75fe955218005ea0df58061ae6b77feb2605813cf488a7f6ee72ef0167"
+    },
+    "tests/test_pi_xyz_control.py": {
+      "reference_sha256": "7f4308cf1653173cfafd7a1f18131696876a651811d59c557e77d3d0e1dd19cf",
+      "base_commit_sha256": "7f4308cf1653173cfafd7a1f18131696876a651811d59c557e77d3d0e1dd19cf",
+      "shipped_sha256": "7f4308cf1653173cfafd7a1f18131696876a651811d59c557e77d3d0e1dd19cf"
+    },
+    "tests/test_record_native_checkpoint.py": {
+      "reference_sha256": "390800b1e912cc826d2b142ea70dc4cd78f850eb1fd32d34cfaba14d884277b6",
+      "base_commit_sha256": "390800b1e912cc826d2b142ea70dc4cd78f850eb1fd32d34cfaba14d884277b6",
+      "shipped_sha256": "390800b1e912cc826d2b142ea70dc4cd78f850eb1fd32d34cfaba14d884277b6"
+    },
+    "tests/test_record_rest_resume.py": {
+      "reference_sha256": "4c8be37361f8fb74a3cf5c381ab12c0a40e2e96e3d6df9b2f4bc59997c718b42",
+      "base_commit_sha256": "4c8be37361f8fb74a3cf5c381ab12c0a40e2e96e3d6df9b2f4bc59997c718b42",
+      "shipped_sha256": "4c8be37361f8fb74a3cf5c381ab12c0a40e2e96e3d6df9b2f4bc59997c718b42"
+    },
+    "tests/test_record_session.py": {
+      "reference_sha256": "2245c01b8da8136ecb37d3e04cd53cd0230aa459ee030c8fb8b906121e224615",
+      "base_commit_sha256": "2245c01b8da8136ecb37d3e04cd53cd0230aa459ee030c8fb8b906121e224615",
+      "shipped_sha256": "2245c01b8da8136ecb37d3e04cd53cd0230aa459ee030c8fb8b906121e224615"
+    },
+    "tests/test_review_followup_controls.py": {
+      "reference_sha256": "795351eeb1d5ec7e866baa8cb9201c411e89c08ca0769ee82d794d0d31e86041",
+      "base_commit_sha256": "795351eeb1d5ec7e866baa8cb9201c411e89c08ca0769ee82d794d0d31e86041",
+      "shipped_sha256": "795351eeb1d5ec7e866baa8cb9201c411e89c08ca0769ee82d794d0d31e86041"
+    },
+    "tests/test_review_home_capture.py": {
+      "reference_sha256": "48e4971e8c015634818291b79d581191672f7f8b84ac1da4d127f1016b81ed8b",
+      "base_commit_sha256": "48e4971e8c015634818291b79d581191672f7f8b84ac1da4d127f1016b81ed8b",
+      "shipped_sha256": "48e4971e8c015634818291b79d581191672f7f8b84ac1da4d127f1016b81ed8b"
+    },
+    "tests/test_setup_contract.py": {
+      "reference_sha256": "252b3f489905cbeb76fe75602a2e488828d06969459b9f208c2d6f9604f31529",
+      "base_commit_sha256": "252b3f489905cbeb76fe75602a2e488828d06969459b9f208c2d6f9604f31529",
+      "shipped_sha256": "252b3f489905cbeb76fe75602a2e488828d06969459b9f208c2d6f9604f31529"
+    },
+    "tests/test_spiderpi_arm_ik.py": {
+      "reference_sha256": "e19ff5d69ddaf791e587ce1cfd89f22d6ebc67699b7c64479f6e82170ba5a868",
+      "base_commit_sha256": "e19ff5d69ddaf791e587ce1cfd89f22d6ebc67699b7c64479f6e82170ba5a868",
+      "shipped_sha256": "e19ff5d69ddaf791e587ce1cfd89f22d6ebc67699b7c64479f6e82170ba5a868"
+    },
+    "tests/test_spiderpi_arm_plugin.py": {
+      "reference_sha256": "8eba59f1d1a3847ea94225b570686af04d4fead0abebcd55e21ba64170302fe5",
+      "base_commit_sha256": "8eba59f1d1a3847ea94225b570686af04d4fead0abebcd55e21ba64170302fe5",
+      "shipped_sha256": "8eba59f1d1a3847ea94225b570686af04d4fead0abebcd55e21ba64170302fe5"
+    },
+    "tests/test_spiderpi_client_pipelined.py": {
+      "reference_sha256": "99d8aecd74b7df6efb2a97aebc3547b22309bbde0a1441e2caa28b1cf7c44e09",
+      "base_commit_sha256": "99d8aecd74b7df6efb2a97aebc3547b22309bbde0a1441e2caa28b1cf7c44e09",
+      "shipped_sha256": "99d8aecd74b7df6efb2a97aebc3547b22309bbde0a1441e2caa28b1cf7c44e09"
+    },
+    "tests/test_spiderpi_pi_pad.py": {
+      "reference_sha256": "d94e78762269cbe6d976b18caddd6209f2fddfa9705df29c74f93be70c04f955",
+      "base_commit_sha256": "d94e78762269cbe6d976b18caddd6209f2fddfa9705df29c74f93be70c04f955",
+      "shipped_sha256": "d94e78762269cbe6d976b18caddd6209f2fddfa9705df29c74f93be70c04f955"
+    },
+    "tests/test_spiderpi_teleop_plugin.py": {
+      "reference_sha256": "35e34e590eabb27bc317d8fe0cd6edb182f335b545df70e64d69b54c4bc2db7b",
+      "base_commit_sha256": "35e34e590eabb27bc317d8fe0cd6edb182f335b545df70e64d69b54c4bc2db7b",
+      "shipped_sha256": "35e34e590eabb27bc317d8fe0cd6edb182f335b545df70e64d69b54c4bc2db7b"
+    },
+    "tests/test_thermal_mode.py": {
+      "reference_sha256": "0d2efe9cc71fa9397adc46c321633e289cff56cc7cb57a9fef990bbb0ef14439",
+      "base_commit_sha256": "0d2efe9cc71fa9397adc46c321633e289cff56cc7cb57a9fef990bbb0ef14439",
+      "shipped_sha256": "0d2efe9cc71fa9397adc46c321633e289cff56cc7cb57a9fef990bbb0ef14439"
+    },
+    "tests/test_write_changed_joints.py": {
+      "reference_sha256": "05984544a630bbc53e7afdf00e7778cd2b1e920def7a351e28918f47f24f8326",
+      "base_commit_sha256": "05984544a630bbc53e7afdf00e7778cd2b1e920def7a351e28918f47f24f8326",
+      "shipped_sha256": "05984544a630bbc53e7afdf00e7778cd2b1e920def7a351e28918f47f24f8326"
+    },
+    "tools/pi_test_target.sh": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "47cb552a60df64f8f09dbf01b83077cf692f8a4ddef551961f5620e5a8cfb197",
+      "adaptation": "New private deployment guard; rejects legacy paths and symlink aliases into original runtimes."
+    },
+    "tools/check_reference.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "e3e0b8332909fec10ced3013317d39a49114b52b250fb33b195e23d1b697d0a5",
+      "adaptation": "New source provenance checker; software only."
+    },
+    "tools/check_release.sh": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "6feb3588e1528b4ed3e45f6b2b330d43f75e3d66abdc9a99ecaf6d39ba16ec5d",
+      "adaptation": "New single-command software and public-package checks; no SSH or robot control."
+    },
+    "kit5_walk_act/eval/recording_plan_carry.csv": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "f0b27677fcdf8fd9c79ee65c33b867de1656e1007d1d20afe5ab80672c7c02a8",
+      "adaptation": "Publish the reference 50-row v4 plan under the public default name; LF line endings."
+    },
+    "kit5_walk_act/scripts/10_carry_pipeline.sh": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "f4a5e1395948ead093288e1ef8e6189354cc5cd4d22e040b3178376a0a6eb333",
+      "adaptation": "Public wrapper for new recordings; optional operator-reviewed raw episode keep list."
+    },
+    "kit5_arm_act/config.env.example": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "c34e9d9665aa767232db2fd3e18079953211b2622984e9251086caecf9350fa1",
+      "adaptation": "Public local configuration template with isolated Pi runtime defaults."
+    },
+    "kit5_arm_act/tools/manual_home_assistant.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "8f596ce41b957d87acd172b4f21168f47d2df27e9ce8664cb265d61f63817d07",
+      "adaptation": "Bundle the previously external helper inside the clone with portable defaults."
+    },
+    "kit5_walk_act/pi/clone_walk_boot.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "bf9e74bc77c19071ca0ca1f558b5885b7e7d337735dd495df948898c23dcd838",
+      "adaptation": "New clone-only temporary handoff helper; status/pause/resume only, no unit installer."
+    }
+  }
+}

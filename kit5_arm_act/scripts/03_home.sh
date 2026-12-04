@@ -95,7 +95,7 @@ PY
 }
 if [[ "${KIT5_HOME_OPEN_VIEW:-1}" == 1 ]]; then open_view & VIEW_PID=$!; fi
 echo "Camera viewer on PC: http://127.0.0.1:$WEB_PORT/"
-REMOTE_CAL="~/.cache/huggingface/lerobot/calibration/robots/spiderpi_arm/$ROBOT_ID.json"
+REMOTE_CAL="~/$PI_DIR/calibration/$ROBOT_ID.json"
 ssh -t -o ExitOnForwardFailure=yes -L "127.0.0.1:$WEB_PORT:127.0.0.1:$WEB_PORT" "$PI_HOST" \
   "cd ~/$PI_DIR && exec $PI_PYTHON setup_home.py --mode $PI_MODE --sdk-path '$SDK_PATH' --serial-port '$SERIAL_PORT' --camera '$CAMERA_INDEX' --web-port $WEB_PORT --calibration-file $REMOTE_CAL --legs ${LEGS_MODE:-stand} --setup-id ${SETUP_ID:-factory_stand} $EXTRA"
 if [[ "$MODE" != --camera ]]; then

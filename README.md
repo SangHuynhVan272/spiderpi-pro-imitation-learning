@@ -47,7 +47,7 @@ Run each code block in the terminal it names (PC or Pi). Stop and fix any error 
 Install the system tools and clone the repository:
 
 ```bash
-sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
+sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg iw
 git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
@@ -143,7 +143,7 @@ Power the robot, wait about 40 s, make sure the PC is on `HW-54001210`. From the
 bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 ```
 
-The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and sets the Pi clock from the PC.
+The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and reports the Pi clock offset without changing it.
 
 > [!NOTE]
 > **Optional: Ethernet cable.** See the [network guide](docs/CARRY_GUIDE.md#2-network-and-ssh). On the cable, replace `192.168.149.1` in later commands with the address `00_find_pi.sh` found.
@@ -152,7 +152,7 @@ The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the
 
 Do this once, in the order below, from the repository root. Move to the next command only when the previous one has finished and passed.
 
-First copy the code to the Pi: the script creates `~/kit5` and the Python environment on the Pi. The robot does not move.
+First copy the code to the Pi: the script creates `~/kit5_clone` and the Python environment on the Pi. The robot does not move.
 
 ```bash
 bash kit5_arm_act/scripts/01_deploy_pi.sh
@@ -178,15 +178,11 @@ bash kit5_arm_act/scripts/03_home.sh --default
 
 The script saves `kit5_arm_act/calibration/task_home.json` and sets `HOME_VERIFIED="true"` in `config.env`. If it reports more than 20 pulses of sag or a pose outside the joint limits, check the calibration and the arm servos.
 
-Finally, make the Pi boot into the KIT5 pad instead of the vendor gamepad program. This only disables the autostart of the vendor `joystick`/`spiderpi` services, it does not remove them (`--boot-vendor` re-enables them). `sudo` on the Pi may ask for the password (`raspberrypi`).
 
-```bash
-bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5
-```
 
 ## 4. Carry HOME and boot pad
 
-From here on, every command runs in `kit5_walk_act/`. First copy the walk/carry code to the Pi (`~/kit5walk`, leaves `~/kit5` alone):
+From here on, every command runs in `kit5_walk_act/`. First copy the walk/carry code to the Pi (`~/kit5walk_clone`, leaves `~/kit5_clone` alone):
 
 ```bash
 cd kit5_walk_act
@@ -203,19 +199,31 @@ bash scripts/04_start_host.sh --stop
 
 Check the saved image: the block cell must be visible and the gripper open. `HOME_PULSES` in `carry.env` is already `499,470,60,240,111`, nothing to edit.
 
-Then copy the carry HOME to the Pi and install the carry boot pad (after power-on the gamepad works on its own: START → arm to HOME holding the gripper → walk):
+Then copy carry HOME to the private Pi runtime and open the interactive pad test:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh
 KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
-bash scripts/02_boot_pad.sh --status
 ```
 
-**Gait.** `carry.env` uses a 51 mm forward step, a 10° turn, and a 2.5° right turn after forward steps 2, 5 and 8 to cancel straight-line drift. Check it with the boot pad before recording: hold D-pad up for 9 steps along the line. If the robot drifts, set `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`) and keep the same values for recording **and** evaluation. Gait, HOME, camera and FPS are stored in the dataset and checkpoint (setup contract); commands stop on a mismatch.
+### Required: check the gamepad before recording
+
+**Test the gamepad while the second command is running; keep this terminal open.** In another terminal, run `bash scripts/02_boot_pad.sh --status` from `kit5_walk_act/`: `clone_pad_pids` should contain a PID. This test does not install an autostart service. After checking, press **Ctrl+C**, wait for the previous boot pad to resume, then continue to step 6.
+
+1. Put the robot at the start of the line, facing along it. The carry boot pad opens in XYZ arm mode (2 beeps). Gently test the sticks and R2: check that the arm and gripper respond as described in section 5.
+2. Press **START**. Check that the arm returns to HOME, keeps the current grip, and switches to WALK mode (1 beep).
+3. Hold **D-pad up for 9 forward steps**, then release it. Watch whether the robot follows the line without manual steering. The brief right turns after forward steps 2, 5 and 8 are automatic drift correction; do not count them as forward steps.
+4. Press **R1** in WALK mode and check that the gripper opens.
+
+**To control the arm again:** from WALK, press **MODE once** to return to XYZ (2 beeps), release the button and centre the sticks, then move the arm. START is not a toggle: in carry XYZ it returns the arm to HOME and switches to WALK. In WALK the sticks do not move the arm.
+
+**Continue to recording only after these controls work and the robot follows the line.** If a control does not respond or the robot drifts off course, stop and resolve it before recording.
+
+**Gait settings.** `carry.env` uses a 51 mm forward step, a 10° turn, and a 2.5° right turn after forward steps 2, 5 and 8 to cancel straight-line drift. If the robot drifts, adjust `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`), stop and reopen the interactive pad test with the command above to apply the settings, and repeat the check. Keep the same settings for recording **and** evaluation. Gait, HOME, camera and FPS are stored in the dataset and checkpoint (setup contract); commands stop on a mismatch.
 
 ## 5. Gamepad controls
 
-Practise with the boot pad first (no PC needed). Recording uses the same buttons.
+Practise in the interactive pad test first (keep its PC terminal open). Recording uses the same buttons.
 
 | Mode | Button | Effect |
 |---|---|---|
@@ -231,13 +239,15 @@ START and R1 are programmed arm motions; when the robot runs on its own, the gua
 
 ## 6. Record demonstrations
 
+**Before running the recorder, complete the gamepad and 9-step walking check in section 4.**
+
 Name the dataset `spiderpi_carry_<name>` and use the same name for every session:
 
 ```bash
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
-- Each run records 10 episodes and appends them to the same dataset. The reference dataset has 39 episodes from 4 sessions.
+- Each run records 10 episodes and appends them to the same dataset. The reference retained 39 of 50 raw recordings (34 train / 5 validation).
 - The READY screen shows the next episode from `eval/recording_plan_carry.csv`: red and green blocks alternate, straight in the centre of the cell.
 - After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and adds a line to `evidence/03_recording/sessions.csv`.
 
@@ -247,7 +257,7 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 - Final correction: at most one 10° turn and one extra step; no side steps, no L1.
 - Press R1 as soon as the block is over the cup, then SELECT.
 - Reset every episode: robot on the start line, block in the centre of the cell, arm at HOME, cup at the end of the line.
-- Every saved episode is used for training: press X to re-record a bad one before saving. Episodes with a re-grasp are kept.
+- Build uses every saved episode by default. Review quality first; optionally select raw indices with `KIT5_CARRY_KEEP` before building. Do not apply the reference indices to a new recording.
 
 Breaks between sessions: support the body and arm, then `bash scripts/00_rest.sh rest` (23 servos released); when ready, `bash scripts/00_rest.sh wake`. After a rest or a knock, compare each leg with its mirror leg: a slipped leg servo changes the gait.
 
@@ -394,3 +404,5 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 ## 16. License
 
 The code is under the [MIT license](LICENSE); see the [third-party notices](THIRD_PARTY_NOTICES.md). This is not an official Hiwonder package.
+
+Source provenance and the reference 50 → 39 episode pipeline: [Reference reproduction](docs/REFERENCE_REPRODUCTION.md).

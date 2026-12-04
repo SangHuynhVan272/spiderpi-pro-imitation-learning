@@ -1,0 +1,51 @@
+episode,color,block_yaw_deg,block_offset,start_lateral_cm,start_yaw_deg,prompt
+0,do,0,giua,0,0,Khối đỏ · 0°
+1,xanh la,-20,giua,0,0,Khối xanh lá · 20° trái
+2,do,20,giua,0,0,Khối đỏ · 20° phải
+3,xanh la,-30,giua,0,0,Khối xanh lá · 30° trái
+4,do,30,giua,0,0,Khối đỏ · 30° phải
+5,xanh la,45,giua,0,0,Khối xanh lá · 45° chéo
+6,xanh la,0,giua,0,0,Khối xanh lá · 0°
+7,do,-20,giua,0,0,Khối đỏ · 20° trái
+8,xanh la,20,giua,0,0,Khối xanh lá · 20° phải
+9,do,-30,giua,0,0,Khối đỏ · 30° trái
+10,do,20,giua,0,0,Khối đỏ · 20° phải
+11,do,0,giua,0,0,Khối đỏ · 0°
+12,xanh la,-30,giua,0,0,Khối xanh lá · 30° trái
+13,do,45,giua,0,0,Khối đỏ · 45° chéo
+14,xanh la,30,giua,0,0,Khối xanh lá · 30° phải
+15,xanh la,-20,giua,0,0,Khối xanh lá · 20° trái
+16,xanh la,0,giua,0,0,Khối xanh lá · 0°
+17,xanh la,20,giua,0,0,Khối xanh lá · 20° phải
+18,do,-30,giua,0,0,Khối đỏ · 30° trái
+19,do,30,giua,0,0,Khối đỏ · 30° phải
+20,xanh la,30,giua,0,0,Khối xanh lá · 30° phải
+21,do,-20,giua,0,0,Khối đỏ · 20° trái
+22,do,0,giua,0,0,Khối đỏ · 0°
+23,xanh la,45,giua,0,0,Khối xanh lá · 45° chéo
+24,xanh la,-30,giua,0,0,Khối xanh lá · 30° trái
+25,do,20,giua,0,0,Khối đỏ · 20° phải
+26,do,30,giua,0,0,Khối đỏ · 30° phải
+27,xanh la,0,giua,0,0,Khối xanh lá · 0°
+28,do,45,giua,0,0,Khối đỏ · 45° chéo
+29,do,-30,giua,0,0,Khối đỏ · 30° trái
+30,xanh la,-30,giua,0,0,Khối xanh lá · 30° trái
+31,xanh la,45,giua,0,0,Khối xanh lá · 45° chéo
+32,xanh la,20,giua,0,0,Khối xanh lá · 20° phải
+33,do,0,giua,0,0,Khối đỏ · 0°
+34,xanh la,-20,giua,0,0,Khối xanh lá · 20° trái
+35,xanh la,30,giua,0,0,Khối xanh lá · 30° phải
+36,xanh la,0,giua,0,0,Khối xanh lá · 0°
+37,do,45,giua,0,0,Khối đỏ · 45° chéo
+38,do,-20,giua,0,0,Khối đỏ · 20° trái
+39,do,30,giua,0,0,Khối đỏ · 30° phải
+40,xanh la,45,giua,0,0,Khối xanh lá · 45° chéo
+41,xanh la,-20,giua,0,0,Khối xanh lá · 20° trái
+42,do,0,giua,0,0,Khối đỏ · 0°
+43,xanh la,30,giua,0,0,Khối xanh lá · 30° phải
+44,do,20,giua,0,0,Khối đỏ · 20° phải
+45,do,-30,giua,0,0,Khối đỏ · 30° trái
+46,do,45,giua,0,0,Khối đỏ · 45° chéo
+47,xanh la,0,giua,0,0,Khối xanh lá · 0°
+48,do,-20,giua,0,0,Khối đỏ · 20° trái
+49,xanh la,20,giua,0,0,Khối xanh lá · 20° phải

@@ -30,6 +30,11 @@ STOOD = Path('/dev/shm/kit5_pad_stood')
 PAD_PAUSE = Path('/dev/shm/kit5_home_capture_pad_pause.json')
 REST_PAD_PAUSE = Path('/dev/shm/kit5_rest_pad_pause.json')
 REST_STATE = Path('/dev/shm/kit5_robot_rest.json')
+if HERE.name.endswith('_clone'):
+    # Do not consume the original project's handoff markers.
+    STATE = Path('/dev/shm/kit5_clone_vendor_service_state.json')
+    PAD_PAUSE = Path('/dev/shm/kit5_clone_home_capture_pad_pause.json')
+    REST_PAD_PAUSE = Path('/dev/shm/kit5_clone_rest_pad_pause.json')
 
 
 def status(name):
@@ -48,8 +53,7 @@ def change(verb, name):
         # joystick.py ignores SIGTERM: a plain stop waited the full 90 s systemd timeout before SIGKILL
         # (KIT5 2026-11-15), while the robot stood and the arm stalled in the vendor pose and heated up.
         # The servos keep their last position, so kill at once.
-        # Best effort: on a re-run the unit is already stopped and systemctl's "not loaded" message only alarms.
-        subprocess.run(["sudo", "systemctl", "kill", "--signal=SIGKILL", name], check=False, stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "systemctl", "kill", "--signal=SIGKILL", name], check=False)
     subprocess.run(["sudo", "systemctl", verb, name], check=True)
 
 
@@ -89,6 +93,8 @@ def main():
                         help="boot-kit5: off (default), read-only monitor, or legacy guard")
     parser.add_argument('--pause-reason', choices=('home','rest'), default='home')
     args = parser.parse_args()
+    if HERE.name.endswith('_clone') and args.mode in ('boot-kit5', 'boot-vendor'):
+        raise SystemExit('Clone runtime cannot replace original startup services.')
     if REST_STATE.exists() and args.mode in ('check','resume-kitpad','restore','boot-kit5','boot-vendor'):
         raise SystemExit('Robot is resting; run 00_start_session.sh --wake before starting controllers.')
     states = {name: status(name) for name in SERVICES}
@@ -100,6 +106,17 @@ def main():
                           "rest_pad_pause":json.loads(REST_PAD_PAUSE.read_text()) if REST_PAD_PAUSE.exists() else None,
                           "robot_rest":json.loads(REST_STATE.read_text()) if REST_STATE.exists() else None}, indent=2))
     elif args.mode == 'pause-kitpad':
+        if HERE.name.endswith('_clone'):
+            pads = (KIT5, 'kit5-walk-pad.service')
+            if not pause_path.exists():
+                previous = [unit for unit in pads if status(unit).get('ActiveState') == 'active']
+                pause_path.write_text(json.dumps({'active_units': previous}))
+                pause_path.chmod(0o600)
+            for unit in pads:
+                if status(unit).get('ActiveState') not in ('inactive', 'failed'):
+                    change('stop', unit)
+            print('Boot pads temporarily paused for clone setup; startup files unchanged.')
+            return
         # Used BEFORE stopping a HOME-selection host: no gap in which a pad
         # input or idle-rest timeout can take the arm back to the old HOME.
         if not pause_path.exists():
@@ -110,6 +127,21 @@ def main():
         print(f'KitPad paused for {args.pause_reason}; boot enablement and stance flag unchanged.')
     elif args.mode == 'resume-kitpad':
         if kit5_running():raise SystemExit('Finish the HOME/host process before resuming KitPad.')
+        if HERE.name.endswith('_clone'):
+            if pause_path.exists():
+                previous = json.loads(pause_path.read_text())['active_units']
+                if any(unit not in (KIT5, 'kit5-walk-pad.service') for unit in previous):
+                    raise SystemExit('Invalid clone setup handoff marker.')
+                if other_pause.exists():
+                    outer = json.loads(other_pause.read_text())
+                    outer['active_units'] = sorted(set(outer['active_units']) | set(previous))
+                    other_pause.write_text(json.dumps(outer))
+                else:
+                    for unit in previous:
+                        change('start', unit)
+                pause_path.unlink()
+            print('Previous boot-pad activity restored after clone setup.')
+            return
         if pause_path.exists():
             previous=json.loads(pause_path.read_text())
             if previous['was_active']:

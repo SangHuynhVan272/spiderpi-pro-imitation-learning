@@ -1,9 +1,9 @@
-"""Copy a walk dataset with the 3 gait channels of observation.state set to 0 (19/11/2026).
+"""Copy a walk dataset with the 3 gait channels of observation.state set to 0 (walk v2, 19/11/2026).
 
     python tools/mask_gait_state.py SRC_ROOT OUT_ROOT
 
-Why: a policy trained with the gait state copied its own leg state (it walked when the legs were already walking)
-and, on the robot, stopped one beat near the station and never moved again. With the
+Why: walk v1 copied its own leg state (P(walk | legs walking) 0.82, P(walk | legs standing) 0.022 in the 40 walk
+episodes); on the robot it stopped one beat near the station and never moved again (evidence/06_eval). With the
 gait state constant 0 the policy must decide walk / stop / arm from the camera. `action` keeps all 8 channels, so the
 policy still drives the legs; the setup contract, features and videos are unchanged (videos are copied as files).
 Stats of the masked channels: mean 0, std 1, min/max/quantiles 0, so the normalised input is exactly 0 and the
@@ -51,7 +51,7 @@ def main(src, out):
         e.to_parquet(f, index=False)
     (out / 'KIT5_STATE_MASK.json').write_text(json.dumps(dict(
         source=str(src), masked=names[5:8], value=0.0,
-        reason='a policy trained with the gait state copied its leg state and froze on the robot (19/11/2026)'), indent=1))
+        reason='walk v1 copied its leg state and froze on the robot (evidence/06_eval, 19/11/2026)'), indent=1))
     print(f'{out}: observation.state {names[5:8]} = 0 in {info["total_frames"]} frames')
 
 

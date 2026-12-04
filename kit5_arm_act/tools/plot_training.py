@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Training/validation loss curves (CSV + PNG) from a lerobot-train log (evidence for rubric step 5).
 
-    plot_training.py evidence/05_training/act_spiderpi_stand.log evidence/05_training/act_spiderpi_stand_curves.png
+    plot_training.py evidence/05_training/act_spiderpi_v1.log evidence/05_training/act_spiderpi_v1_curves.png
 """
 import re
 import sys

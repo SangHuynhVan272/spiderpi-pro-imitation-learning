@@ -9,7 +9,7 @@ is why the dataset has them. Here the client's feature dicts return the gait key
 suffix test; the key text, order and values are unchanged, so the policy sees exactly the recorded layout. Nothing in
 the plugin, LeRobot or the arm task's eval code is modified.
 
---zero-gait-state (models trained on tools/mask_gait_state.py data): the gait channels of the observation the
+--zero-gait-state (walk v2 models, trained on tools/mask_gait_state.py data): the gait channels of the observation the
 policy sees are set to 0, as in training. The host still runs the legs from the policy's gait actions.
 
 --carry-setup reads the existing setup contract into the carry guard. With --carry-stop-reference,
@@ -75,7 +75,7 @@ CARRY_ELBOW_MAX = 110.0  # carry HOME H3 elbow 80 (feedback ~73); the F cup pose
 
 
 def carry_done_at_home():
-    """Carry policy (20/11): the release happens at the carry HOME, not at the arm task's cup pose. --stop-when-done's task_done
+    """Carry policy (20/11): the release happens at the carry HOME, not at F's cup pose. --stop-when-done's task_done
     'at_cup' test becomes shoulder >= 440 (not a floor grasp) and elbow <= CARRY_ELBOW_MAX, so grasp -> hold -> open at
     HOME ends the run 1 s later instead of at the 120 s timeout. The arm task's task_done.py is unchanged."""
     import task_done

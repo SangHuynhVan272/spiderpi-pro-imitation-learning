@@ -42,7 +42,7 @@ Datasets and checkpoints are not part of this repository. You record your own de
 **Get the code.** Install the system tools, then clone this repository:
 
 ```bash
-sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg
+sudo apt install git openssh-client rsync network-manager iproute2 ffmpeg iw
 git clone https://github.com/SangHuynhVan272/spiderpi-pro-imitation-learning.git
 cd spiderpi-pro-imitation-learning
 ```
@@ -141,7 +141,7 @@ ssh-copy-id pi@192.168.149.1
 ssh -o BatchMode=yes pi@192.168.149.1 true
 ```
 
-`00_find_pi.sh` updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and sets the Pi clock from the PC when it is off by more than 2 s (the hotspot has no Internet, so the Pi cannot sync its clock). Run it again whenever you switch between cable and Wi-Fi.
+`00_find_pi.sh` updates `PI_HOST` and `CAMERA_INDEX` in `config.env`, and reports the Pi clock offset without changing its system clock. Run it again whenever you switch between cable and Wi-Fi.
 
 Wi-Fi notes:
 
@@ -153,20 +153,19 @@ On the course robot, after the hotspot fix, 25 minutes of a 15 Hz stream of 60 K
 
 ## 3. Robot setup: deploy, calibrate, HOME
 
-The carry task reuses the arm task's Pi environment, calibration and measured HOME, so do these steps first. Run them from the repository root.
+Deployment uses separate Pi folders `~/kit5_clone` and `~/kit5walk_clone`, each with its own `.venv` and `calibration/`. It does not overwrite the original runtime, calibration cache or startup unit files. Controller sessions temporarily pause an existing boot pad and restore its previous activity when they finish. Keep only one controller session open.
+
+The carry task reuses the arm task's measured calibration and HOME, with a separate Pi environment, so do these steps first. Run them from the repository root.
 
 ```bash
-bash kit5_arm_act/scripts/01_deploy_pi.sh           # code to ~/kit5 on the Pi, venv with pyzmq + pygame
+bash kit5_arm_act/scripts/01_deploy_pi.sh           # code to ~/kit5_clone on the Pi, venv with pyzmq + pygame
 bash kit5_arm_act/scripts/02_kit_check.sh           # SDK, vendor services, servos 21-25, camera, battery (no motion)
 bash kit5_arm_act/scripts/03_calibrate.sh           # SUPPORT THE ARM: torque is released, move each joint through its range
 bash kit5_arm_act/scripts/03_home.sh --default      # arm moves to the fixed HOME 499,470,60,240,111, Enter saves it
-bash kit5_arm_act/scripts/01_vendor_mode.sh --boot-kit5   # once: the Pi boots the KIT5 pad instead of the vendor programs
 ```
 
 - `03_calibrate.sh` writes `kit5_arm_act/calibration/<ROBOT_ID>.json`.
 - `03_home.sh --default` moves the arm to the fixed HOME `499,470,60,240,111` (the pose of the reference data; no hand placement), checks the sag (at most 20 pulses) and the camera view, then writes `kit5_arm_act/calibration/task_home.json` and sets `HOME_PULSES` and `HOME_VERIFIED="true"` in `config.env`.
-- Until `--boot-kit5`, scripts pause the vendor pad program for each session. `sudo` on the Pi may ask for its password.
-- `--boot-kit5` disables the vendor `joystick`/`spiderpi` boot services without removing them; `--boot-vendor` restores them. Step 4 then replaces the arm task's boot pad with the carry boot pad.
 
 ## 4. Carry HOME and boot pad
 
@@ -174,7 +173,7 @@ All commands from here run in `kit5_walk_act/`.
 
 ```bash
 cd kit5_walk_act
-bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5walk (~/kit5 is not touched)
+bash scripts/01_deploy_pi.sh                        # walk/carry code to ~/kit5walk_clone (~/kit5_clone is not touched)
 ```
 
 **Carry HOME.** The carry task keeps its own HOME file with the same fixed pose `499,470,60,240,111`: the start pose of every episode, and the pose the arm returns to when START is pressed after the grasp (gripper still closed on the block). Start a host with the arm task's HOME. Then let `carry_set_home.py` move the arm to a goal, average one second of servo feedback and save it. It refuses a goal that sags more than 20 pulses or is not a stable XYZ start. It also saves one camera frame to `evidence/carry/`.
@@ -185,24 +184,36 @@ python tools/carry_set_home.py --ip 192.168.149.1 --goal 499,470,60,240,111   # 
 bash scripts/04_start_host.sh --stop
 ```
 
-Look at the saved frame. The block square must be visible and the gripper open. `HOME_PULSES` in `carry.env` is already `499,470,60,240,111`; the scripts refuse a mismatch with the saved file. Copy the carry code and HOME to the Pi and install the carry boot pad:
+Look at the saved frame. The block square must be visible and the gripper open. `HOME_PULSES` in `carry.env` is already `499,470,60,240,111`; the scripts refuse a mismatch with the saved file. Copy the carry code and HOME to the private Pi runtime and open the interactive pad test:
 
 ```bash
 KIT5_TASK=carry bash scripts/01_deploy_pi.sh        # also copies calibration/carry_home.json
-KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # boot pad: XYZ at boot, START -> HOME keeping the grip -> WALK
-bash scripts/02_boot_pad.sh --status
+KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk  # foreground test: keep terminal open
 ```
 
-**Gait.** Every carry dataset (`spiderpi_carry_<name>`) uses the calibrated gait from the course robot:
+### Required: check the gamepad before recording
+
+**Test the gamepad while the second command is running; keep this terminal open.** In another terminal, run `bash scripts/02_boot_pad.sh --status` from `kit5_walk_act/`: `clone_pad_pids` should contain a PID. This test does not install an autostart service. After checking, press **Ctrl+C**, wait for the previous boot pad to resume, then continue to step 6.
+
+1. Put the robot at the start of the line, facing along it. The carry boot pad opens in XYZ arm mode (2 beeps). Gently test the sticks and R2: check that the arm and gripper respond as described in section 5.
+2. Press **START**. Check that the arm returns to HOME, keeps the current grip, and switches to WALK mode (1 beep).
+3. Hold **D-pad up for 9 forward steps**, then release it. Watch whether the robot follows the line without manual steering. The brief right turns after forward steps 2, 5 and 8 are automatic drift correction; do not count them as forward steps.
+4. Press **R1** in WALK mode and check that the gripper opens.
+
+**To control the arm again:** from WALK, press **MODE once** to return to XYZ (2 beeps), release the button and centre the sticks, then move the arm. START is not a toggle: in carry XYZ it returns the arm to HOME and switches to WALK. In WALK the sticks do not move the arm.
+
+**Continue to recording only after these controls work and the robot follows the line.** If a control does not respond or the robot drifts off course, stop and resolve it before recording.
+
+**Gait settings.** Every carry dataset (`spiderpi_carry_<name>`) uses the calibrated gait from the course robot:
 
 - forward step 51 mm, turn 10°;
 - a 2.5° right turn after forward steps 2, 5 and 8, to cancel a left drift of about 1.1° per step.
 
-Check your robot with the boot pad before recording: hold D-pad up for 9 steps along the line. If the stride or drift differs, set `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`) for recording **and** evaluation. The gait is stored in the dataset and the checkpoint (setup contract). A mismatch stops the run.
+If the stride or drift differs, adjust `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`), stop and reopen the interactive pad test with the command above to apply the settings, and repeat the check. Keep the same settings for recording **and** evaluation. The gait is stored in the dataset and the checkpoint (setup contract). A mismatch stops the run.
 
 ## 5. Teleoperation
 
-Practise on the boot pad first; it needs no PC. Recording uses the same buttons.
+Practise in the interactive pad test first; keep its PC terminal open. Recording uses the same buttons.
 
 | Mode | Button | Effect |
 |---|---|---|
@@ -218,13 +229,15 @@ START and R1 are short scripted arm motions. The rollout guard runs the same mot
 
 ## 6. Record demonstrations
 
+**Before running the recorder, complete the gamepad and 9-step walking check in section 4.**
+
 Choose a dataset name of the form `spiderpi_carry_<name>`, for example `spiderpi_carry_team1`, and use it for every session:
 
 ```bash
 KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh 10
 ```
 
-- Each run records 10 episodes and appends them to the same dataset. The course model was trained on 39 demonstrations recorded in 4 sessions.
+- Each run records 10 episodes and appends them to the same dataset. The course model retained 39 of 50 raw recordings: 34 train and 5 validation.
 - READY shows the row of `eval/recording_plan_carry.csv` for the next episode: red and green blocks in turn, straight, in the centre of the square.
 - After each session the script checks the new episodes (`tools/check_walk_dataset.py`) and appends a line to `evidence/03_recording/sessions.csv`.
 
@@ -234,7 +247,7 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 - Final correction: at most one 10° turn and one extra step. No side steps, no fine (L1) buttons.
 - Press R1 as soon as the block is over the cup, then SELECT.
 - Reset: robot on the start line, block in the centre of the square, arm at HOME, cup at the end of the line.
-- Every saved episode is used for training. Record a failed or out-of-order episode again with X before saving. Keep an episode with a re-grasp.
+- Build uses every saved episode by default. Review quality first; optionally select raw indices with `KIT5_CARRY_KEEP` before building. Do not apply reference indices to a new recording.
 
 **Between sessions** (battery, servo heat), support the body and arm, then:
 
@@ -277,7 +290,7 @@ This runs two tools on all recorded episodes:
 **Validation split.** By default LeRobot holds out the last 20 % of the episodes (`EVAL_SPLIT` in `config.env`). To choose them yourself, list about 5 episodes spread over the sessions before `train`:
 
 ```bash
-export KIT5_VAL_HOLD_OUT=6,14,24,31,35     # the course split: 34 train / 5 validation episodes
+export KIT5_VAL_HOLD_OUT=1,7,12     # example: use valid indices in your filtered dataset
 ```
 
 ## 9. Train ACT
@@ -417,3 +430,5 @@ Read the result with these limits:
 | Setup contract mismatch at record or eval | Gait, HOME, camera or FPS differ from the dataset/checkpoint: use the same values, or record a new dataset |
 | `Another recording is already running` | Stop the other recorder with B (one recorder per host) |
 | Robot walks crooked after a rest | Check the leg horns and servos against the mirror leg; re-check the 9-step drift |
+
+Source provenance and the reference 50 → 39 episode pipeline: [Reference reproduction](REFERENCE_REPRODUCTION.md).

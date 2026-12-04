@@ -73,7 +73,7 @@ heading = {ep: start_pose(first_frames[s]) if s in first_frames else None for ep
 
 def carry_report():
     """Carry task (20/11): grasp at the start -> START ramp to HOME (gripper kept) -> walk -> R1 release. Flags the
-    lessons from earlier walk runs: waits > 1 s between phases, tapped D-pad, gripper moving while walking, no release."""
+    lessons of walk v1/v2: waits > 1 s between phases, tapped D-pad, gripper moving while walking, no release."""
     print(' ep   len  grasp+ramp  wait  walk s       grip  arm@HOME  release  tail  presses fwd side turn  start tag')
     for ep, g in table.groupby('episode_index'):
         A, n = np.stack(g['action'].values), len(g)

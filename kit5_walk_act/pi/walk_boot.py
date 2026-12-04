@@ -50,6 +50,8 @@ def main():
     p.add_argument('command', choices=('status', 'install', 'arm', 'pause', 'resume'))
     p.add_argument('--args', default='', help='install: arguments for kit5_walk_pad_service.py')
     a = p.parse_args()
+    if HERE.name.endswith('_clone') and a.command in ('install', 'arm'):
+        raise SystemExit('Clone runtime cannot install or switch original boot services.')
     if a.command == 'status':
         print(json.dumps({WALK: state(WALK), ARM: state(ARM), 'session_pause': json.loads(PAUSE.read_text())
                           if PAUSE.exists() else None}, indent=2))
@@ -63,11 +65,7 @@ def main():
         subprocess.run(['sudo', 'cp', str(tmp), str(UNIT)], check=True)
         systemctl('daemon-reload')
         switch(stop=ARM, start=WALK)
-        if '--carry' in a.args.split():
-            print('Boot pad: KIT5 CARRY (boots in XYZ, 2 beeps; START -> HOME keeping the gripper -> WALK, 1 beep; '
-                  'R1 in WALK opens the gripper). Back: 02_boot_pad.sh --arm')
-        else:
-            print('Boot pad: KIT5 WALK (MODE: walk 1 / XYZ 2 / legs 3 / joints 4). Back: 02_boot_pad.sh --arm')
+        print('Boot pad: KIT5 WALK (MODE: walk 1 / XYZ 2 / legs 3 / joints 4). Back: walk_boot.py arm')
     elif a.command == 'arm':
         switch(stop=WALK, start=ARM)
         print('Boot pad: arm task kit5-pad.service (MODE: XYZ 1 / legs 2 / joints 3)')
