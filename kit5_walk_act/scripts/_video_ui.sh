@@ -1,4 +1,4 @@
-# Terminal UI for the recorded carry demo (15_eval_carry_v4.sh video and 09_eval_walk.sh with KIT5_EVAL_QUICK=1).
+# Terminal UI for the recorded carry demo (11_carry_eval.sh demo and 09_eval_walk.sh with KIT5_EVAL_QUICK=1).
 # Every line is short and English, at most 64 columns: the terminal is screen-recorded at half of a 1080p
 # frame beside the phone camera and spliced into the robot video.
 # Sourced; uses KIT5_VIDEO_INDEX / TOTAL / GROUP / CONDITION from the session loop.

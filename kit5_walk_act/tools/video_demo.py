@@ -1,4 +1,4 @@
-"""CSV helpers for the recorded carry demo session (scripts/15_eval_carry_v4.sh video). Pure Python, no LeRobot.
+"""CSV helpers for the recorded carry demo session (scripts/11_carry_eval.sh demo). Pure Python, no LeRobot.
 
     video_demo.py list     CASES_CSV TRIALS_CSV          cases not logged yet: id, group, colour, condition (tab-separated)
     video_demo.py layouts  CASES_CSV OUT_CSV             layouts file for 09_eval_walk.sh (one layout per case)
@@ -15,7 +15,7 @@ import datetime
 import sys
 from pathlib import Path
 
-GROUPS = ('standard', 'variation', 'demo')  # demo: free trials (15_eval_carry_v4.sh demo --N), color any, condition -
+GROUPS = ('standard', 'variation', 'demo')  # demo: free trials (11_carry_eval.sh demo --N), color any, condition -
 COLORS = ('red', 'green')
 
 

@@ -318,42 +318,13 @@
     "kit5_walk_act/scripts/09_eval_walk.sh": {
       "reference_sha256": "11c5acbd89875010bc2828b84fd2dc6044a62c6f0529ca1fd334804cf3ea1926",
       "base_commit_sha256": "877136f2d080ab1d574efc37aeef8bd984b994307574bdea78ec4edc5a0fa8e9",
-      "shipped_sha256": "11c5acbd89875010bc2828b84fd2dc6044a62c6f0529ca1fd334804cf3ea1926"
+      "shipped_sha256": "b5285b2364fc6163206de17c031f8d49c4755b36872234021d2519279a83ce3e",
+      "adaptation": "Comment points to 11_carry_eval.sh; the internal evaluation scripts are not part of the public export."
     },
     "kit5_walk_act/scripts/10_eval_pair.sh": {
       "reference_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02",
       "base_commit_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02",
       "shipped_sha256": "f841a95bbda0cbc1d656cb3237829d2657047a4aa73d5b866ee4396ea51f6b02"
-    },
-    "kit5_walk_act/scripts/11_eval_carry_pilot.sh": {
-      "reference_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4",
-      "base_commit_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4",
-      "shipped_sha256": "fb41460304e1338adebe19e9cf1d261fabef0009d8514e8520fd7c33cd2ff3b4"
-    },
-    "kit5_walk_act/scripts/12_eval_carry_v2_shortline.sh": {
-      "reference_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f",
-      "base_commit_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f",
-      "shipped_sha256": "dcb86d1b77cc35ea00e9baea97b1df2a6dc5ae5b77964f5ad0c13f531ce3132f"
-    },
-    "kit5_walk_act/scripts/13_eval_carry_styleB.sh": {
-      "reference_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4",
-      "base_commit_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4",
-      "shipped_sha256": "85994d7e3d8c1d3ea33ca3f46e1d358a7f59cbab5fad4fbb4381f642d4943ac4"
-    },
-    "kit5_walk_act/scripts/14_eval_carry_v3A.sh": {
-      "reference_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b",
-      "base_commit_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b",
-      "shipped_sha256": "d626ab96c050194154e17ac815afd80e917824547cf2f58d44df7621b197937b"
-    },
-    "kit5_walk_act/scripts/15_eval_carry_v4.sh": {
-      "reference_sha256": "1395b539d6c7b2609adefa6431f662a369f0689563c4f236a28f797df1a5cab2",
-      "base_commit_sha256": "3632ed22d8802d6d518972ec4652528661cc842e806fbd95a5a4adc6d197e50a",
-      "shipped_sha256": "1395b539d6c7b2609adefa6431f662a369f0689563c4f236a28f797df1a5cab2"
-    },
-    "kit5_walk_act/scripts/16_carry_v4_pipeline.sh": {
-      "reference_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c",
-      "base_commit_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c",
-      "shipped_sha256": "b1b8175bcca760330a0016d2007f73ab926342611a7ac53f80768c8857cbe30c"
     },
     "kit5_walk_act/scripts/plan.sh": {
       "reference_sha256": "360421e674e1c2a508cbed22b6ee91c382bbd6237a2ae205dc08ff1b815f1753",
@@ -375,7 +346,8 @@
     "kit5_walk_act/scripts/_video_ui.sh": {
       "reference_sha256": "379e1fd3fe8746d1a928f4e2972c532ee833975c15ed7ef207e704f5e3fb82da",
       "base_commit_sha256": "9fd925444473c9cc766c5ebee83abf8bce70e395e1151dac87ead99382261caf",
-      "shipped_sha256": "379e1fd3fe8746d1a928f4e2972c532ee833975c15ed7ef207e704f5e3fb82da"
+      "shipped_sha256": "50ca81d7601a6b88ebd42265ac9067f4ed145d4e698110fcfce9ac70c0ac2acc",
+      "adaptation": "Comment points to 11_carry_eval.sh; the internal evaluation scripts are not part of the public export."
     },
     "kit5_walk_act/tools/analyze_walk.py": {
       "reference_sha256": "5bbf232ce2844279feaee4f64e93ee69b83b931d9a0cf44eb521d599d99ec8f3",
@@ -478,7 +450,8 @@
     "kit5_walk_act/tools/video_demo.py": {
       "reference_sha256": "0038777e07e3b669a75f2aa6baa1b0540e70e693488e5fb25962a22d5f6ec384",
       "base_commit_sha256": "0708c1bfd8eae6957ee94aa455c7af5324f58aaf1b61abe2b566fd2352340073",
-      "shipped_sha256": "0038777e07e3b669a75f2aa6baa1b0540e70e693488e5fb25962a22d5f6ec384"
+      "shipped_sha256": "b27eb00e4087c564c6826f6609b0560b9b8a44488fb67b77f18df99686f41a26",
+      "adaptation": "Comment points to 11_carry_eval.sh; the internal evaluation scripts are not part of the public export."
     },
     "kit5_walk_act/tools/walk_rollout.py": {
       "reference_sha256": "dcf5642ac8b1dca0bb13c691b31c3c93bbe2ea580332e9670b929634ff01fa4b",
@@ -654,11 +627,6 @@
       "reference_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84",
       "base_commit_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84",
       "shipped_sha256": "75b543cf761f2d1534aeebe7c5a88f72fd3749f63682b10b30bb80c9c6f08c84"
-    },
-    "kit5_walk_act/eval/layouts_walk_carry_v2_shortline.csv": {
-      "reference_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1",
-      "base_commit_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1",
-      "shipped_sha256": "4bda841a4601b006b001d077f703dc904ab874d4bc9159084658d972e6e2c0c1"
     },
     "kit5_walk_act/eval/layouts_walk_v1.csv": {
       "reference_sha256": "59172edea67b021f0bf897a1a9d0091239746f5f8b06e89a02ef4428215db5f1",
