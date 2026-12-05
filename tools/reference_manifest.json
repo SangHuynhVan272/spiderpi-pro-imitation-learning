@@ -267,8 +267,8 @@
     "kit5_walk_act/pi/kit5_walk_pad_service.py": {
       "reference_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
       "base_commit_sha256": "39549b6facbf8898368bf695d1e53f31f361f57b28ace1024abf99f5b3a54f8e",
-      "shipped_sha256": "12517e8e4785d81a4fb791016b331c7e8f720c4d1ebfda76e8ff96e2a669f45f",
-      "adaptation": "Apply reference forward-trim after steps 2,5,8 in pad test and private calibration default; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
+      "shipped_sha256": "d04fb6ca2502da4c6cf79775b289089479129af53ca7cc8a45e4f26a85692f02",
+      "adaptation": "Apply reference forward-trim after steps 2,5,8 in pad test and private calibration default; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch. Carry START also works with the arm away from HOME (HOME keeping the present grip -> WALK); one terminal line per mode entry."
     },
     "kit5_walk_act/pi/pad_walk.py": {
       "reference_sha256": "f79015f0f1b36331b1ed0be486b6f323e934a4eb1434ed1621d06148c2330b8b",
@@ -296,8 +296,8 @@
     "kit5_walk_act/scripts/02_boot_pad.sh": {
       "reference_sha256": "1190121fa4d61b97f60c8b26aa8f968f8da2ab4a1f550d52326a9965e9736d3a",
       "base_commit_sha256": "1190121fa4d61b97f60c8b26aa8f968f8da2ab4a1f550d52326a9965e9736d3a",
-      "shipped_sha256": "2ee8c434f587b9468950f47613b52979363b985eb1b1789c30b6090556497326",
-      "adaptation": "Foreground private pad test with reference gait flags and checked cleanup; no autostart installation."
+      "shipped_sha256": "a22beeb11505b2942712a8c60099dc2f35d1d97af4aa301380f8b61064cb46f9",
+      "adaptation": "Foreground private pad test with reference gait flags and checked cleanup; no autostart installation. Carry pad test prints a 4-step gamepad checklist with the terminal line each step produces."
     },
     "kit5_walk_act/scripts/04_start_host.sh": {
       "reference_sha256": "8605d3e7337901f541ee4132126aa30ebecc82033b8f632d8c5ca0dfaccabe31",
@@ -651,8 +651,8 @@
     "tests/test_kit5_carry.py": {
       "reference_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
       "base_commit_sha256": "6116c383d26eb8af4eb05799d45509c78294f980e3a144724499a2e198b49f62",
-      "shipped_sha256": "e0375ccba6c3f81cc7725ba36a4a365720cbeb6bad8978106df09f3f6fa86fa0",
-      "adaptation": "Carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
+      "shipped_sha256": "e143393cf94a4d81a928b0a98a23584a25c920c8498fade527c61211d699fc1c",
+      "adaptation": "Carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch. Tests for START away from HOME, mode hints and the pad-test checklist."
     },
     "tests/test_kit5_pad_service.py": {
       "reference_sha256": "0d0c321e766d0b5bec9c61a38ed25d84cf41822c6fcf1d06cca514a51f587082",

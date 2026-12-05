@@ -80,6 +80,18 @@ def load_home(directory, limits=None, first='task_home.json'):
     return dict(LOOK_DOWN_HOME), 'built-in look-down pose (run 03_home.sh --default)'
 
 
+def mode_hint(mode, carry=False):
+    """One terminal line per mode entry, so the operator sees what the beeps meant and what to press next."""
+    n = BEEPS[mode]
+    if carry and mode == 'xyz':
+        return (f'XYZ mode ({n} beeps): left stick / D-pad move the gripper, right stick up/down = Z, '
+                'R2 close, R1 open. START = arm HOME (grip kept) -> WALK.')
+    if carry and mode == 'walk':
+        return (f'WALK mode ({n} beep): D-pad up = forward, right stick left/right = turn, R1 = open the gripper. '
+                'MODE = back to XYZ.')
+    return f'{mode.upper()} mode ({n} beep{"s" if n > 1 else ""})'
+
+
 def find_mode_button(snapshot, setting='auto'):
     """Index of the MODE button, or None when the pad does not report one."""
     count = len(snapshot['buttons'])
@@ -200,8 +212,16 @@ def xyz_mode(pad, arm, kin, home, rest, args, mode_button=None, interrupt=None, 
             ready = not any(pressed) and not any(hat) and all(abs(v) < d['deadzone'] for v in axes)
             home_count = count(buttons['home'])
         elif tick >= busy_until:
-            arm.observe()
+            present = arm.observe()
             moving = pad_motion(snapshot, buttons, d['deadzone'], tilt_buttons)
+            if away and carry and count(buttons['home']) > home_count:
+                # Carry, START with the arm away from HOME (boot, power-up): HOME keeping the present grip -> WALK.
+                # Without this START waited, silent, for a first stick motion (fresh clone run 04/12).
+                gripper = float(present['gripper'])
+                arm.move_to({**home, 'gripper': gripper}, args.transit_s)
+                sleep(args.transit_s + .2)
+                logging.info('Carry: START -> arm HOME keeping gripper %.0f -> WALK', gripper)
+                return 'carry home'
             if away and moving:
                 arm.move_to(home, args.transit_s)
                 cart.reset()
@@ -590,6 +610,7 @@ def main(argv=None, *, pad_factory=None, bus=None, ik=None, agc=None, run_xyz=No
                 while not should_stop():
                     if not entered:
                         beep(bus.board, BEEPS[mode])
+                        logging.info('%s', mode_hint(mode, args.carry))
                         entered = True
                     if mode == 'walk':
                         if not args.carry:

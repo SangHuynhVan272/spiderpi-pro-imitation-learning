@@ -426,3 +426,30 @@ def test_carry_recording_turns_manual_tilt_off():
     from pathlib import Path
     script = (Path(__file__).resolve().parents[1] / 'kit5_walk_act/scripts/_common.sh').read_text()
     assert '--teleop.pitch_speed=0 --teleop.tilt_up_button=-1 --teleop.tilt_down_button=-1' in script
+
+
+def test_boot_xyz_carry_start_away_from_home_goes_home_then_walk():
+    """Fresh clone run 04/12: START with the arm away from HOME (boot / power-up pose) waited, silent, for a stick."""
+    from test_kit5_phase2 import HOME as P_HOME, REST, LIMITS, SnapPad, FakeArm, Clock
+    import pad_test_kit5
+    away = dict(REST, gripper=430)  # not at HOME, gripper closed on something
+    frames = [([0.] * 4, [], {})] * 3 + [([0.] * 4, [PAD_START], {PAD_START: 1})] * 3
+    arm, clock = FakeArm(away, LIMITS), Clock()
+    reason = walk.xyz_mode(SnapPad(frames + [([0.] * 4, [], {12: 1, PAD_START: 1})]), arm,
+                           pad_test_kit5.load_kinematics(), P_HOME, REST,
+                           NS(linear_speed=None, fps=15., transit_s=1.5, idle_rest_s=0.), mode_button=12,
+                           clock=clock, sleep=lambda s: setattr(clock, 't', clock.t + s), carry=True)
+    assert reason == 'carry home' and arm.moves == [(dict(P_HOME, gripper=430.), 1.5)]
+
+
+def test_boot_mode_hints_name_the_next_step():
+    assert walk.mode_hint('xyz', carry=True).startswith('XYZ mode (2 beeps)') and 'START' in walk.mode_hint('xyz', True)
+    assert 'R1 = open' in walk.mode_hint('walk', carry=True) and walk.mode_hint('legs') == 'LEGS mode (3 beeps)'
+
+
+def test_boot_pad_walk_prints_the_carry_checklist():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / 'kit5_walk_act/scripts/02_boot_pad.sh').read_text()
+    for line in ('Gamepad check before recording', 'Carry: START -> arm HOME', 'Forward drift trim: step 2',
+                 'Carry: R1 -> gripper open'):
+        assert line in text

@@ -276,23 +276,19 @@ KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
 ```
 
 > [!NOTE]
-> Expected result: `Clone pad test: keep this terminal open. Ctrl+C ends the test and restores the previous boot pad.`
-> and `Pad USB WirelessGamepad: xyz mode, MODE = button 12`. While you test: `Carry: START -> arm HOME keeping
-> gripper ... -> WALK` and `Forward drift trim: step 2, right 2.50 deg` (steps 2, 5, 8). The test never ends by
-> itself: Ctrl+C prints `KIT5 pad service stopped` and `Boot pad resumed after clone session: [...]`.
+> Expected result: `Clone pad test: keep this terminal open. ...`, a 4-step gamepad checklist, then
+> `Pad USB WirelessGamepad: xyz mode, MODE = button 12` and `XYZ mode (2 beeps): ...`.
 
 ### Required: check the gamepad before recording
 
-**Test the gamepad while the second command is running; keep this terminal open.** In another terminal, run `bash scripts/02_boot_pad.sh --status` from `kit5_walk_act/`: `clone_pad_pids` should contain a PID. This test does not install an autostart service. After checking, press **Ctrl+C**, wait for the previous boot pad to resume, then continue to step 6.
+Follow the checklist the command prints; every step answers with a beep and a line in the terminal:
 
-1. Put the robot at the start of the line, facing along it. The carry boot pad opens in XYZ arm mode (2 beeps). Gently test the sticks and R2: check that the arm and gripper respond as described in section 5.
-2. Press **START**. Check that the arm returns to HOME, keeps the current grip, and switches to WALK mode (1 beep).
-3. Hold **D-pad up for 9 forward steps**, then release it. Watch whether the robot follows the line without manual steering. The brief right turns after forward steps 2, 5 and 8 are automatic drift correction; do not count them as forward steps.
-4. Press **R1** in WALK mode and check that the gripper opens.
+1. XYZ mode (2 beeps): sticks and R2 / R1 move the arm and gripper as in section 5.
+2. **START**: arm to HOME keeping the grip, then WALK (1 beep) → `Carry: START -> arm HOME keeping gripper ... -> WALK`.
+3. Hold **D-pad up for 9 steps**: the robot follows the line → `Forward drift trim: step 2, right 2.50 deg` (steps 2, 5, 8; these short right turns are automatic).
+4. **R1**: the gripper opens → `Carry: R1 -> gripper open ...`.
 
-**To control the arm again:** from WALK, press **MODE once** to return to XYZ (2 beeps), release the button and centre the sticks, then move the arm. START is not a toggle: in carry XYZ it returns the arm to HOME and switches to WALK. In WALK the sticks do not move the arm.
-
-**Continue to recording only after these controls work and the robot follows the line.** If a control does not respond or the robot drifts off course, stop and resolve it before recording.
+MODE in WALK returns to XYZ (2 beeps). When everything works, press **Ctrl+C** (`KIT5 pad service stopped`, `Boot pad resumed after clone session: [...]`) and go to section 6. If a step gets no beep or line, or the robot leaves the line, fix it first.
 
 **Gait settings.** `carry.env` uses a 51 mm forward step, a 10° turn, and a 2.5° right turn after forward steps 2, 5 and 8 to cancel straight-line drift. If the robot drifts, adjust `KIT5_GAIT_STRIDE_MM` or `KIT5_GAIT_FORWARD_TRIM_DEG` (and `..._EVERY`, `..._FIRST`), stop and reopen the interactive pad test with the command above to apply the settings, and repeat the check. Keep the same settings for recording **and** evaluation. Gait, HOME, camera and FPS are stored in the dataset and checkpoint (setup contract); commands stop on a mismatch.
 

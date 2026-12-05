@@ -278,23 +278,19 @@ KIT5_TASK=carry bash scripts/02_boot_pad.sh --walk
 ```
 
 > [!NOTE]
-> Kết quả mong đợi: `Clone pad test: keep this terminal open. Ctrl+C ends the test and restores the previous boot pad.`
-> và `Pad USB WirelessGamepad: xyz mode, MODE = button 12`. Trong lúc thử: `Carry: START -> arm HOME keeping
-> gripper ... -> WALK` và `Forward drift trim: step 2, right 2.50 deg` (bước 2, 5, 8). Bài thử không tự kết thúc:
-> nhấn Ctrl+C, terminal in `KIT5 pad service stopped` và `Boot pad resumed after clone session: [...]`.
+> Kết quả mong đợi: `Clone pad test: keep this terminal open. ...`, danh sách 4 bước kiểm tra tay cầm, rồi
+> `Pad USB WirelessGamepad: xyz mode, MODE = button 12` và `XYZ mode (2 beeps): ...`.
 
 ### Bắt buộc: kiểm tra tay cầm trước khi thu dữ liệu
 
-**Dùng tay cầm điều khiển thử khi lệnh thứ hai đang chạy; giữ terminal này mở.** Ở terminal khác, chạy `bash scripts/02_boot_pad.sh --status` trong `kit5_walk_act/`: `clone_pad_pids` phải có PID. Phiên này không cài dịch vụ tự khởi động. Kiểm tra xong, nhấn **Ctrl+C**, chờ boot pad trước đó được khôi phục rồi mới sang bước 6.
+Làm theo danh sách lệnh in ra; mỗi bước đều có tiếng bíp và một dòng trong terminal:
 
-1. Đặt robot ở đầu vạch, hướng thẳng dọc vạch. Boot pad carry mở ở chế độ tay XYZ (2 tiếng bíp). Thử nhẹ các cần và R2: kiểm tra tay và kẹp phản hồi theo hướng dẫn ở mục 5.
-2. Nhấn **START**. Kiểm tra tay về HOME, giữ nguyên trạng thái kẹp và chuyển sang chế độ đi WALK (1 tiếng bíp).
-3. Giữ **D-pad lên đủ 9 bước tiến**, rồi thả. Quan sát robot có bám theo vạch mà không cần bẻ lái không. Các lần xoay phải ngắn sau bước tiến 2, 5 và 8 là bù trôi tự động; không tính chúng là bước tiến.
-4. Nhấn **R1** trong chế độ WALK và kiểm tra kẹp mở ra.
+1. Chế độ XYZ (2 tiếng bíp): cần và R2 / R1 điều khiển tay và kẹp như mục 5.
+2. **START**: tay về HOME, giữ nguyên kẹp, rồi sang WALK (1 tiếng bíp) → `Carry: START -> arm HOME keeping gripper ... -> WALK`.
+3. Giữ **D-pad lên đủ 9 bước**: robot bám theo vạch → `Forward drift trim: step 2, right 2.50 deg` (bước 2, 5, 8; các lần xoay phải ngắn này là tự động).
+4. **R1**: kẹp mở ra → `Carry: R1 -> gripper open ...`.
 
-**Muốn điều khiển tay trở lại:** từ WALK, nhấn **MODE một lần** để về XYZ (2 tiếng bíp), thả nút và đưa cần về giữa rồi điều khiển tay. START không phải nút chuyển qua lại: trong XYZ của bài carry, nó đưa tay về HOME rồi chuyển sang WALK. Ở WALK, các cần không dùng để di chuyển tay.
-
-**Chỉ chuyển sang thu dữ liệu khi các nút hoạt động đúng và robot đi bám vạch.** Nếu nút không phản hồi hoặc robot đi lệch hướng, dừng lại xử lý trước khi thu.
+Ở WALK, nhấn MODE để về XYZ (2 tiếng bíp). Mọi thứ đúng thì nhấn **Ctrl+C** (`KIT5 pad service stopped`, `Boot pad resumed after clone session: [...]`) rồi sang mục 6. Bước nào không có tiếng bíp hoặc không in dòng nào, hay robot lệch vạch, thì xử lý trước khi thu.
 
 **Thông số bước đi.** `carry.env` dùng bước tiến 51 mm, quay 10°, và xoay phải 2,5° sau bước tiến 2, 5 và 8 để bù trôi khi đi thẳng. Nếu robot lệch, chỉnh `KIT5_GAIT_STRIDE_MM` hoặc `KIT5_GAIT_FORWARD_TRIM_DEG` (và `..._EVERY`, `..._FIRST`), dừng rồi mở lại phiên kiểm tra tay cầm ở trên để áp dụng rồi kiểm tra lại. Giữ đúng giá trị đó cho cả lúc thu **và** lúc đánh giá. Thông số bước đi, HOME, camera và FPS được lưu trong dataset và checkpoint (setup contract); lệnh sẽ dừng nếu không khớp.
 
