@@ -2,6 +2,7 @@
 # Check the robot's Pi on its Wi-Fi hotspot: SSH, the PC's Wi-Fi power saving and the arm camera; update config.env.
 # Servos sit on the Pi's internal UART (/dev/ttyAMA0, never changes) and the pad receiver can use any Pi USB port.
 # What can change: the camera's /dev/video number on the Pi.
+# Last: a Wi-Fi link test under camera-like load (tools/wifi_link_check.py); exit 1 if the link is too weak.
 # Usage: bash scripts/00_find_pi.sh                 check the hotspot address 192.168.149.1, update PI_HOST / CAMERA_INDEX
 #        bash scripts/00_find_pi.sh 192.168.149.1   the same with an explicit address
 #        bash scripts/00_find_pi.sh --check         report only, do not change config.env
@@ -98,3 +99,7 @@ else
   PI_HOST="$PI_USER@$IP"
   if host_running 2>/dev/null; then echo "Note: a KIT5 host is already running on the Pi."; fi
 fi
+
+echo "== Wi-Fi link to the robot =="
+# The camera stream (~20 Mbit/s) starts only when recording or evaluating; a weak adapter passes every step before.
+python3 "$REPO_DIR/tools/wifi_link_check.py" "$PI_USER@$IP"

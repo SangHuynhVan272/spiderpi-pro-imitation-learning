@@ -177,11 +177,22 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 
 > [!NOTE]
 > Expected result: `== SSH ==` shows `raspberrypi | Raspberry Pi 5 Model B ... | Python 3.11.2`, `== PC Wi-Fi ==`
-> shows `power saving off`, `== Cameras on the Pi ==` lists `/dev/video0`, and the last line is
-> `Set PI_HOST=...` (first run) or `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`.
+> shows `power saving off`, `== Cameras on the Pi ==` lists `/dev/video0`, `== config.env ==` shows
+> `Set PI_HOST=...` (first run) or `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`, and the last line is
+> `[PASS] Wi-Fi link is fast and steady enough for recording.`
 > `Pi clock offset: ... s (report only)` is normal on the hotspot.
 
 The script checks SSH, the camera and the PC's Wi-Fi power saving (it prints the fix if power saving is still on), updates `config.env`, and reports the Pi clock offset without changing it.
+
+The last section tests the Wi-Fi link for about 10 s. It downloads from the Pi as the camera stream will (about 20 Mbit/s) and pings the Pi meanwhile. The steps before recording send little data, so a weak adapter passes them all and fails only at section 6. Read the verdict:
+
+| Last line | Meaning | What to do |
+|---|---|---|
+| `[PASS] Wi-Fi link ...` | Fast and steady enough | Go on |
+| `[WARN] Wi-Fi link is marginal ...` | Recording runs, control may lag | Try the numbered steps it prints, then run the check again |
+| `[FAIL] Wi-Fi link too weak ...` | Recording would lag, then stop | Follow the numbered steps it prints (replug the adapter, change USB port, move closer) and run the check again until `[PASS]` or `[WARN]` |
+
+Above the verdict it prints the adapter (`USB 2.0 port`, `USB 3 port`, `built-in`, signal in dBm), the download speed, the ping loss and worst delay, and any `Driver:` error the adapter logged during the test. The same test runs for 4 s at the start of `06_record.sh` and `11_carry_eval.sh robot|demo` and stops them on `[FAIL]`.
 
 ## 3. Robot setup: deploy, calibration, HOME
 
@@ -321,7 +332,8 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 ```
 
 > [!NOTE]
-> Expected result: for each episode `[SAVED] ... frames=...`, at the end `[DONE] ...`,
+> Expected result: first `[PASS] Wi-Fi link: ... Mbit/s ...` (on `[FAIL]` the session does not start: see
+> section 2.4), then for each episode `[SAVED] ... frames=...`, at the end `[DONE] ...`,
 > `Saved episodes 0-9 (dataset now has 10).`,
 > `Integrity: OK (8 channels, frames/videos, every episode starts at HOME)`, a table with one line per episode
 > (grip about 650, `arm@HOME ok`) and `Boot pad resumed after clone session: [...]`. Warnings
@@ -493,7 +505,8 @@ Results depend on calibration, demonstrations, gait and lighting; this guide doe
 |---|---|
 | `Pi ... not reachable` | Robot on and the Pi booted (~40 s), PC on `HW-54001210`; run `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` from the repository root |
 | `Robot is resting; run 00_start_session.sh --wake` | All servos were left without torque by a rest. Support the body and arm, clear the legs, then from the repository root `bash kit5_arm_act/scripts/00_start_session.sh --wake` (the legs return to the vendor stance) |
-| `No action acknowledgement from Pi` | Usually Wi-Fi power saving on the PC: run `00_find_pi.sh` (step 2.4) and apply the fix it prints, then move `data/<dataset>/KIT5_CAPTURE_ERROR.json` out of the dataset folder and record again (saved episodes are kept). Otherwise the Wi-Fi link is too slow for the camera stream (30 fps JPEG needs about 20 Mbit/s). Test it: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` should take under about 7 s. Move the PC closer or use a better Wi-Fi adapter; as a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
+| `No action acknowledgement from Pi` | The Wi-Fi link could not carry the camera stream (control lagged first). Run `00_find_pi.sh` (step 2.4): apply the power-saving fix if it prints one, and follow the numbered steps under its `[WARN]`/`[FAIL]` line. Then move `data/<dataset>/KIT5_CAPTURE_ERROR.json` out of the dataset folder and record again (saved episodes are kept). As a last resort add `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` to `kit5_arm_act/config.env` (about half the bandwidth, slightly softer images) |
+| `[FAIL] Wi-Fi link too weak for recording` | Printed by `00_find_pi.sh`, `06_record.sh` or `11_carry_eval.sh`. Follow its numbered steps. A `Driver:` line (for example `failed to get tx report from firmware`) means the USB adapter hung: unplug and replug it. A USB adapter in a USB 3 port disturbs 2.4 GHz Wi-Fi: use a USB 2.0 port or a short extension cable. If it keeps failing, use a PC with built-in Wi-Fi or another adapter. `KIT5_SKIP_LINK_CHECK=1` starts anyway (expect lag) |
 | `No action acknowledgement from Pi` together with `[HINT] ... arm servos stopped answering`, or the host log shows `Position feedback incomplete` / `No position feedback from servo 21` | The servo bus stopped answering (battery or servo power), not the network; it stays dead until a power cycle (the boot pad then restarts in a loop). Support the robot, switch it off and on, charge the battery (about 12.4 V or more at rest; 12.0 V failed while walking), run `bash kit5_arm_act/scripts/02_kit_check.sh` from the repository root (all five servos must read), then record again. If it repeats on a full battery, check the arm servo cables |
 | `[FAIL] The last session into <dataset> stopped with an error` | Printed by `06_record.sh` after a failed session. If no episode was saved it prints the `rm -rf` command for the empty folder; otherwise check the saved episodes (section 7), then remove `KIT5_CAPTURE_ERROR.json` to continue, or record under a new name |
 | `[HINT] The Pi could not be reached` / `ssh: ... No route to host` during a session | The PC lost the link. A USB Wi-Fi adapter can hang (`journalctl -k` shows `failed to get tx report from firmware`, a Wi-Fi scan finds no network at all): unplug and replug it or reboot the PC, `nmcli con up HW-54001210`, then `bash scripts/04_start_host.sh --stop`. If it keeps happening, use a PC with built-in Wi-Fi or another adapter |

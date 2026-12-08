@@ -76,8 +76,8 @@
     "kit5_arm_act/scripts/00_find_pi.sh": {
       "reference_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
       "base_commit_sha256": "86f3a19288d8970aa9ff3a02e0e52cdd0a36128111317e65e6aefdec426a1466",
-      "shipped_sha256": "ac092435feabb2171ea5f7457d98fcf60ea724db507d9ce8d4442777fb9c2acd",
-      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
+      "shipped_sha256": "5a200f8124dff5cda76fe7db825c46a5e9652a7a35b7824ab600483a25183a30",
+      "adaptation": "Portable IP/MAC placeholders, optional iw diagnostic, report-only Pi clock check; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; Ends with the Wi-Fi link test (tools/wifi_link_check.py): download and ping under camera-like load, [PASS]/[WARN]/[FAIL] with steps."
     },
     "kit5_arm_act/scripts/00_rest_robot.sh": {
       "reference_sha256": "80f0680559708cf45131f1a2d34ad356548dad80fbc664b093a881af78dc392c",
@@ -307,8 +307,8 @@
     "kit5_walk_act/scripts/06_record.sh": {
       "reference_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
       "base_commit_sha256": "3553967cec90400cb8acfb70cd12c97d204bf5e7ca9cbb783412faa1fce803cd",
-      "shipped_sha256": "e44274ff93a8e1f036d78fa06e9cacbf74756e45cdaf80f70f2c94122f7faa25",
-      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures; public paths/messages; live viewer off without a desktop (KIT5_DISPLAY_DATA); after a failed session show only this session's host log with a servo-bus or network hint; explain an unresolved KIT5_CAPTURE_ERROR.json; comment points to README section 6; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search."
+      "shipped_sha256": "b5ab0db5b53f5cebd5235dc7305185138f8f7954b91287f7d2674f49f600db25",
+      "adaptation": "Preserve recorder exit status, stop host after startup/runtime failure and show saved Pi error log; propagate post-session dataset validation failures; public paths/messages; live viewer off without a desktop (KIT5_DISPLAY_DATA); after a failed session show only this session's host log with a servo-bus or network hint; explain an unresolved KIT5_CAPTURE_ERROR.json; comment points to README section 6; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; Runs check_link before starting the host: a weak link stops the session before any episode."
     },
     "kit5_walk_act/scripts/08_train.sh": {
       "reference_sha256": "614822481c0a3b6245aba85017e9681a1116860b79399c62130c8479cf8d41f6",
@@ -335,8 +335,8 @@
     "kit5_walk_act/scripts/_common.sh": {
       "reference_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
       "base_commit_sha256": "233546303539e308bd2e4007391932042bad92fb546c92b024b384d9bf835e62",
-      "shipped_sha256": "bd6683f2ccfb722ec9bb76c3b924a4dd47886aee46642afb033471e54adcf1df",
-      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch."
+      "shipped_sha256": "81a9d91aa4f8c03fe9d3c6c74dcdd79b81e5467ddc9902190c163e65bbbdff42",
+      "adaptation": "Clone-relative config, private runtime guards/calibration/process matching; optional iw diagnostic; no clock mutation; log output without inherited-stdout hang; propagate resume failures; rotate host logs in bash for zsh login shells; Wi-Fi only (robot hotspot): no Ethernet cable profile or MAC search; carry: no manual wrist tilt (right stick Z only, Y/A unused); the reach schedule still sets the pitch; check_link: 4 s Wi-Fi link test before the camera stream starts (KIT5_SKIP_LINK_CHECK=1 skips it)."
     },
     "kit5_walk_act/scripts/_lerobot.sh": {
       "reference_sha256": "7f0675c3c410d698c252ad76df00be4b16427b3acc525325142804f8fc8b89b1",
@@ -820,6 +820,18 @@
       "base_commit_sha256": null,
       "shipped_sha256": "c9e5fd510dd86e406b4a1b3208d6312f1c31b9510c21a0d6f27db663c6b030f8",
       "adaptation": "New post-calibration check: names each joint whose measured range does not reach the fixed HOME; software only."
+    },
+    "tools/wifi_link_check.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "c142c14ce8d0ed325892283314cabf363ced274d806c9ed672bbff4e2a442e15",
+      "adaptation": "New: Wi-Fi link test under camera-like load (README 2.4), run by 00_find_pi.sh, 06_record.sh and 11_carry_eval.sh."
+    },
+    "tests/test_wifi_link_check.py": {
+      "reference_sha256": null,
+      "base_commit_sha256": null,
+      "shipped_sha256": "af146ee18a53ab7ba68434affb857acaa4d9cf2a4bb64afeb11b8a3626bd1219",
+      "adaptation": "New: tests for the Wi-Fi link test and where the scripts run it."
     }
   }
 }

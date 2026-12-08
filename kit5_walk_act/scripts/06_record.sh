@@ -45,6 +45,7 @@ if [[ -f "$DATASET_ROOT/KIT5_CAPTURE_ERROR.json" ]]; then
   exit 1
 fi
 "$PY" -m lerobot_robot_spiderpi.setup_contract check-dataset "$DATASET_ROOT" --expected "$EXPECTED_SETUP_FILE"
+check_link  # before the host streams the camera: a weak link would make the pad lag, then stop the session
 
 RESUME=()
 if [[ -d "$DATASET_ROOT/meta" ]]; then

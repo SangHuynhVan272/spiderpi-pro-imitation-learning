@@ -83,6 +83,7 @@ case "$mode" in
       variant="$2"
     fi
     [[ "$mode" == demo ]] || printf '%s\n' "Robot: inference mode $variant."
+    [[ "$mode" == demo && "$dry" == 1 ]] || check_link  # once per session, before the camera stream starts
     export KIT5_MAX_OBS_AGE_S="${KIT5_MAX_OBS_AGE_S:-1.5}"
     # Carry guard settings (tools/carry_guard.py). Each was added after a failed robot trial; the guide's section 12
     # lists what is learned and what is a rule. Change one only as a named ablation (the result file name shows it).

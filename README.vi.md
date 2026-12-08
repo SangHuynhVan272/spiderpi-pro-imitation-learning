@@ -177,11 +177,22 @@ bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1
 
 > [!NOTE]
 > Kết quả mong đợi: `== SSH ==` có `raspberrypi | Raspberry Pi 5 Model B ... | Python 3.11.2`, `== PC Wi-Fi ==` có
-> `power saving off`, `== Cameras on the Pi ==` có `/dev/video0`, dòng cuối là `Set PI_HOST=...` (lần đầu) hoặc
-> `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`. Dòng `Pi clock offset: ... s (report only)` là bình
+> `power saving off`, `== Cameras on the Pi ==` có `/dev/video0`, `== config.env ==` có `Set PI_HOST=...` (lần đầu)
+> hoặc `Up to date: PI_HOST=pi@192.168.149.1 CAMERA_INDEX=0`, và dòng cuối là
+> `[PASS] Wi-Fi link is fast and steady enough for recording.` Dòng `Pi clock offset: ... s (report only)` là bình
 > thường khi dùng hotspot.
 
 Script kiểm tra SSH, camera và tiết kiệm pin Wi-Fi của PC (nếu còn bật, script in lệnh sửa), cập nhật `config.env` và báo độ lệch đồng hồ Pi; không tự đổi đồng hồ hệ thống.
+
+Phần cuối đo đường Wi-Fi khoảng 10 s: tải dữ liệu từ Pi giống luồng camera lúc thu (khoảng 20 Mbit/s) và ping Pi cùng lúc. Các bước trước khi thu gửi rất ít dữ liệu, nên card Wi-Fi yếu vẫn qua hết và chỉ lỗi ở mục 6. Đọc kết luận:
+
+| Dòng cuối | Ý nghĩa | Làm gì |
+|---|---|---|
+| `[PASS] Wi-Fi link ...` | Đủ nhanh và ổn định | Làm tiếp |
+| `[WARN] Wi-Fi link is marginal ...` | Thu được, điều khiển có thể hơi trễ | Thử các bước đánh số nó in ra, rồi chạy lại lệnh kiểm tra |
+| `[FAIL] Wi-Fi link too weak ...` | Thu sẽ giật rồi dừng | Làm theo các bước đánh số nó in ra (rút cắm lại card, đổi cổng USB, đặt gần robot) và chạy lại tới khi được `[PASS]` hoặc `[WARN]` |
+
+Phía trên kết luận, script in card Wi-Fi (`USB 2.0 port`, `USB 3 port`, `built-in`, tín hiệu dBm), tốc độ tải, tỉ lệ mất ping, độ trễ lớn nhất, và các dòng `Driver:` nếu driver card báo lỗi trong lúc đo. Phép đo này cũng tự chạy 4 s khi bắt đầu `06_record.sh` và `11_carry_eval.sh robot|demo`, và dừng lệnh nếu `[FAIL]`.
 
 ## 3. Chuẩn bị robot: deploy, hiệu chuẩn, HOME
 
@@ -323,7 +334,8 @@ KIT5_TASK=carry KIT5_DATASET_NAME=spiderpi_carry_team1 bash scripts/06_record.sh
 ```
 
 > [!NOTE]
-> Kết quả mong đợi: mỗi lượt có `[SAVED] ... frames=...`, cuối phiên `[DONE] ...`,
+> Kết quả mong đợi: đầu tiên `[PASS] Wi-Fi link: ... Mbit/s ...` (nếu `[FAIL]` thì phiên không bắt đầu: xem
+> mục 2.4), sau đó mỗi lượt có `[SAVED] ... frames=...`, cuối phiên `[DONE] ...`,
 > `Saved episodes 0-9 (dataset now has 10).`,
 > `Integrity: OK (8 channels, frames/videos, every episode starts at HOME)`, bảng mỗi lượt một dòng (kẹp khoảng
 > 650, `arm@HOME ok`) và `Boot pad resumed after clone session: [...]`. Cảnh báo
@@ -494,7 +506,8 @@ Kết quả phụ thuộc hiệu chuẩn, dữ liệu mẫu, gait và ánh sáng
 |---|---|
 | `Pi ... not reachable` | Robot đã bật và Pi đã khởi động (~40 s), PC đang ở `HW-54001210`; chạy `bash kit5_arm_act/scripts/00_find_pi.sh 192.168.149.1` từ thư mục gốc |
 | `Robot is resting; run 00_start_session.sh --wake` | Lần nghỉ trước đã tắt lực mọi servo. Đỡ thân và cánh tay, để trống vùng chân, rồi từ thư mục gốc chạy `bash kit5_arm_act/scripts/00_start_session.sh --wake` (chân về tư thế của hãng) |
-| `No action acknowledgement from Pi` | Thường do tiết kiệm pin Wi-Fi trên PC: chạy `00_find_pi.sh` (Bước 2.4) và làm theo lệnh sửa nó in ra, rồi chuyển `data/<dataset>/KIT5_CAPTURE_ERROR.json` ra khỏi thư mục dataset và thu lại (các lượt đã lưu vẫn giữ). Nếu không, Wi-Fi quá chậm cho luồng camera (JPEG 30 fps cần khoảng 20 Mbit/s). Kiểm tra: `time ssh pi@192.168.149.1 "head -c 20000000 /dev/urandom" > /dev/null` nên xong dưới khoảng 7 s. Đặt PC gần robot hơn hoặc dùng card Wi-Fi tốt hơn; cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
+| `No action acknowledgement from Pi` | Đường Wi-Fi không tải nổi luồng camera (điều khiển giật trước đó). Chạy `00_find_pi.sh` (Bước 2.4): làm theo lệnh tắt tiết kiệm pin nếu nó in ra, và các bước đánh số dưới dòng `[WARN]`/`[FAIL]`. Sau đó chuyển `data/<dataset>/KIT5_CAPTURE_ERROR.json` ra khỏi thư mục dataset và thu lại (các lượt đã lưu vẫn giữ). Cách cuối cùng là thêm `HOST_EXTRA="${HOST_EXTRA:-} --jpeg-quality 80"` vào `kit5_arm_act/config.env` (băng thông giảm khoảng một nửa, ảnh hơi mờ hơn) |
+| `[FAIL] Wi-Fi link too weak for recording` | Do `00_find_pi.sh`, `06_record.sh` hoặc `11_carry_eval.sh` in ra. Làm theo các bước đánh số. Có dòng `Driver:` (ví dụ `failed to get tx report from firmware`) nghĩa là card USB bị treo: rút ra cắm lại. Card USB cắm cổng USB 3 gây nhiễu Wi-Fi 2,4 GHz: dùng cổng USB 2.0 hoặc dây nối USB ngắn. Nếu vẫn lỗi, dùng PC có Wi-Fi gắn trong hoặc card khác. `KIT5_SKIP_LINK_CHECK=1` để vẫn chạy (sẽ trễ) |
 | `No action acknowledgement from Pi` kèm `[HINT] ... arm servos stopped answering`, hoặc log host có `Position feedback incomplete` / `No position feedback from servo 21` | Servo bus ngừng trả lời (pin hoặc nguồn servo), không phải lỗi mạng; bus giữ nguyên trạng thái lỗi tới khi tắt/bật nguồn (boot pad khởi động lại liên tục). Đỡ robot, tắt rồi bật lại, sạc pin (khoảng 12,4 V trở lên khi đứng yên; 12,0 V đã lỗi khi đi), từ thư mục gốc chạy `bash kit5_arm_act/scripts/02_kit_check.sh` (đọc được cả 5 servo), rồi thu lại. Nếu pin đầy vẫn lặp lại, kiểm tra dây servo tay |
 | `[FAIL] The last session into <dataset> stopped with an error` | `06_record.sh` in ra sau một phiên lỗi. Nếu chưa lưu lượt nào, nó in lệnh `rm -rf` để xóa thư mục rỗng; nếu có, xem lại các lượt đã lưu (mục 7), rồi xóa `KIT5_CAPTURE_ERROR.json` để thu tiếp, hoặc thu với tên mới |
 | `[HINT] The Pi could not be reached` / `ssh: ... No route to host` trong phiên | PC mất kết nối. USB Wi-Fi có thể bị treo (`journalctl -k` có `failed to get tx report from firmware`, quét Wi-Fi không thấy mạng nào): rút ra cắm lại hoặc khởi động lại PC, `nmcli con up HW-54001210`, rồi `bash scripts/04_start_host.sh --stop`. Nếu lặp lại nhiều lần, dùng PC có Wi-Fi tích hợp hoặc card khác |

@@ -57,6 +57,16 @@ PY="${LEROBOT_PY:-python}"
 PAD_LOCATION="${PAD_LOCATION:-pi}"
 PAD_PROFILE="${PAD_PROFILE:-auto}"
 
+# Wi-Fi link test before the camera stream starts (06_record.sh, 11_carry_eval.sh robot/demo; full test in
+# 00_find_pi.sh). KIT5_SKIP_LINK_CHECK=1 skips it.
+check_link() {
+  if [[ "${KIT5_SKIP_LINK_CHECK:-0}" == 1 ]]; then echo 'Wi-Fi link check skipped (KIT5_SKIP_LINK_CHECK=1).'; return 0; fi
+  python3 "$REPO_DIR/tools/wifi_link_check.py" "$PI_HOST" --seconds 4 --quick || {
+    echo 'Fix the Wi-Fi link, then run the same command again (to start anyway, put KIT5_SKIP_LINK_CHECK=1 before it).' >&2
+    return 1
+  }
+}
+
 DATASET_REPO="local/$DATASET_NAME"
 DATASET_ROOT="$KIT_DIR/data/$DATASET_NAME"
 CALIB_FILE="$MAIN_KIT_DIR/calibration/$ROBOT_ID.json"   # arm calibration and HOME: shared with the arm task
